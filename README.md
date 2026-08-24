@@ -1,5 +1,5 @@
 Project Name:
-⚖️ Vidhi – AI-Powered Legal Assistant for Indian Criminal Law****
+⚖️ Vidhi – AI-Powered Legal Assistant for Indian Criminal Law
 
 Write a professional, clean and academic README suitable for a BE IT final-year major project.
 
