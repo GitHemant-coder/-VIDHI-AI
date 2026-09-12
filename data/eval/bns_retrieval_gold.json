@@ -1,0 +1,80 @@
+[
+  {
+    "id": "en_murder_punishment",
+    "query": "What is the punishment for murder?",
+    "language": "en",
+    "expected_section": "103"
+  },
+  {
+    "id": "hi_murder_punishment",
+    "query": "हत्या के लिए क्या सजा है?",
+    "language": "hi",
+    "expected_section": "103"
+  },
+  {
+    "id": "mr_murder_punishment",
+    "query": "हत्यासाठी शिक्षा काय आहे?",
+    "language": "mr",
+    "expected_section": "103"
+  },
+  {
+    "id": "hi_murder_khoon",
+    "query": "खून की सजा क्या है?",
+    "language": "hi",
+    "expected_section": "103"
+  },
+  {
+    "id": "en_theft",
+    "query": "What is theft under Indian criminal law?",
+    "language": "en",
+    "expected_section": "303"
+  },
+  {
+    "id": "hi_theft",
+    "query": "चोरी क्या है?",
+    "language": "hi",
+    "expected_section": "303"
+  },
+  {
+    "id": "mr_theft",
+    "query": "चोरी म्हणजे काय?",
+    "language": "mr",
+    "expected_section": "303"
+  },
+  {
+    "id": "en_rape",
+    "query": "What is rape under Indian criminal law?",
+    "language": "en",
+    "expected_section": "63"
+  },
+  {
+    "id": "hi_rape",
+    "query": "बलात्कार क्या है?",
+    "language": "hi",
+    "expected_section": "63"
+  },
+  {
+    "id": "mr_rape",
+    "query": "बलात्कार म्हणजे काय?",
+    "language": "mr",
+    "expected_section": "63"
+  },
+  {
+    "id": "en_kidnapping",
+    "query": "What is kidnapping under Indian criminal law?",
+    "language": "en",
+    "expected_section": "137"
+  },
+  {
+    "id": "hi_kidnapping",
+    "query": "अपहरण क्या है?",
+    "language": "hi",
+    "expected_section": "137"
+  },
+  {
+    "id": "mr_kidnapping",
+    "query": "अपहरण म्हणजे काय?",
+    "language": "mr",
+    "expected_section": "137"
+  }
+]

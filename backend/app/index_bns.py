@@ -12,6 +12,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 from app.services.embedding_service import get_embedding_service
+from app.services.section_passage import build_embedding_passage, stored_legal_document
 from app.services.vector_store import (
     get_legal_sections_collection,
     get_chroma_client,
@@ -87,18 +88,9 @@ def index_bns_sections(
                 sec_title = str(sec.get("section_title", "")).strip()
                 text = str(sec.get("text", "")).strip()
 
-                # Searchable text passage strongly representing title, offence name, chapter, and text
-                chap_num = str(sec.get("chapter_number", "")).strip()
-                chap_title = str(sec.get("chapter_title", "")).strip()
-                clean_title = sec_title.rstrip('.')
-
-                doc_text = (
-                    f"Legal Provision: Section {sec_num} of Bharatiya Nyaya Sanhita (BNS) - Indian Criminal Law.\n"
-                    f"Offence / Title: {clean_title}.\n"
-                    f"Chapter {chap_num}: {chap_title}.\n"
-                    f"Section Summary: Section {sec_num} ({clean_title}) defines and governs the criminal offence of {clean_title} under Indian criminal law.\n\n"
-                    f"Legal Text:\n{text}"
-                )
+                # Embed a title-weighted excerpt; store original statute text unchanged.
+                embedding_text = build_embedding_passage(sec)
+                stored_text = stored_legal_document(sec) or text
 
                 # Metadata formatting for ChromaDB (primitive types)
                 metadata = {
@@ -112,8 +104,8 @@ def index_bns_sections(
                 }
 
                 batch_ids.append(doc_id)
-                batch_passages.append(doc_text)
-                batch_documents.append(doc_text)
+                batch_passages.append(embedding_text)
+                batch_documents.append(stored_text)
                 batch_metadatas.append(metadata)
 
             # Generate embeddings with "passage: " prefix using E5 embedding service

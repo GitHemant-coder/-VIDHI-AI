@@ -27,8 +27,18 @@ huggingface/
 .env.*
 !.env.example
 
-# Logs
+# Local SQLite databases
+*.db
+*.sqlite3
+data/users.db
+
+# Logs & temporary files
 *.log
+*.tmp
+*.bak
+*.timestamp*
+*.timestamp-*.mjs
+.~lock.*#
 
 # Node
 node_modules/
@@ -38,3 +48,5 @@ frontend/build/
 # OS
 .DS_Store
 Thumbs.db
+
+".env" 

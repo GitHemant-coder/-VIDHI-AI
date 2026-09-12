@@ -1,0 +1,28 @@
+{
+    "total_articles": 505,
+    "first_article": "1",
+    "last_article": "395",
+    "duplicate_articles_count": 0,
+    "duplicate_articles": [],
+    "missing_fields_count": 0,
+    "missing_fields": [],
+    "out_of_order_articles_count": 0,
+    "out_of_order_articles": [],
+    "suspicious_records_count": 0,
+    "suspicious_records": [],
+    "alphanumeric_articles_count": 111,
+    "repealed_omitted_articles_count": 57,
+    "required_articles_found": {
+        "1": true,
+        "14": true,
+        "19": true,
+        "21": true,
+        "21A": true,
+        "32": true,
+        "39A": true,
+        "51A": true,
+        "370": true,
+        "395": true
+    },
+    "validation_status": "PASS"
+}

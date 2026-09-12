@@ -3,3 +3,8 @@ uvicorn
 pypdf
 chromadb
 sentence-transformers
+google-genai>=1.0.0
+python-dotenv
+bcrypt
+pyjwt
+httpx

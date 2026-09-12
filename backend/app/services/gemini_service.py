@@ -1,0 +1,372 @@
+"""
+gemini_service.py
+=================
+Document-Grounded Legal Synthesis and Translation Service for VIDHI.
+
+CORE ARCHITECTURAL PRINCIPLES:
+  1. All legal facts, section numbers, punishments, and statutory provisions come
+     EXCLUSIVELY from our indexed legal documents (ChromaDB / BNS corpus).
+  2. Gemini serves SOLELY as a natural language synthesis and translation layer.
+     It never decides legal facts, sections, or applies pretrained external legal knowledge.
+  3. Clean text formatting: Answers are structured without excessive markdown symbols
+     (###, **, ---).
+  4. Single-pass generation: Derives both the detailed Full Answer and concise Short Answer
+     in a single grounded pass for optimal performance and rate-limit safety.
+
+SDK: google-genai v2.20.0 (Interactions API / gemini-3.6-flash)
+"""
+
+import os
+import re
+import logging
+from pathlib import Path
+from typing import Optional, List, Dict, Any, Tuple
+
+from dotenv import load_dotenv
+
+logger = logging.getLogger("vidhi-gemini")
+
+# ---------------------------------------------------------------------------
+# Environment bootstrap: load .env and enforce GEMINI_API_KEY exclusivity
+# ---------------------------------------------------------------------------
+_backend_dir = Path(__file__).resolve().parent.parent.parent
+_env_path = _backend_dir / ".env"
+if _env_path.exists():
+    load_dotenv(dotenv_path=_env_path, override=True)
+
+# Clear any conflicting ambient environment variables
+os.environ.pop("GOOGLE_API_KEY", None)
+os.environ.pop("GOOGLE_GEMINI_API_KEY", None)
+
+# Load GEMINI_API_KEY exclusively
+_GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY", "").strip() or None
+
+if _GEMINI_API_KEY:
+    os.environ["GEMINI_API_KEY"] = _GEMINI_API_KEY
+
+_CLIENT_READY = False
+_genai_client = None
+
+if _GEMINI_API_KEY:
+    try:
+        from google import genai
+        _genai_client = genai.Client(api_key=_GEMINI_API_KEY)
+        _CLIENT_READY = True
+        logger.info("Gemini client initialized with GEMINI_API_KEY (Interactions API ready).")
+    except Exception as _init_err:
+        logger.error("Failed to initialise Gemini client: %s", _init_err)
+else:
+    logger.warning("GEMINI_API_KEY is not set in backend/.env.")
+
+
+# ---------------------------------------------------------------------------
+# Public: zero-cost health check (never exposes full key)
+# ---------------------------------------------------------------------------
+def gemini_health() -> dict:
+    masked_info = {
+        "present": bool(_GEMINI_API_KEY),
+        "env_var_used": "GEMINI_API_KEY"
+    }
+
+    return {
+        "gemini_configured": _CLIENT_READY,
+        "status": "ready" if _CLIENT_READY else "not_configured",
+        "mode": "Document-Grounded Synthesis & Translation (Interactions API)",
+        "key_diagnostics": masked_info,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Formatting Helper: Strip excessive markdown noise
+# ---------------------------------------------------------------------------
+def clean_markdown_formatting(text: str) -> str:
+    """
+    Cleans raw markdown headers, bold asterisks, and horizontal dividers
+    to produce elegant, professional plain-text legal responses.
+    """
+    if not text:
+        return ""
+
+    lines = text.split("\n")
+    cleaned_lines = []
+
+    for line in lines:
+        stripped = line.strip()
+        # Remove horizontal dividers
+        if stripped.startswith("---") or stripped.startswith("===") or stripped == "___":
+            cleaned_lines.append("")
+            continue
+
+        # Convert markdown headers (#, ##, ###) into clean readable title lines
+        m_head = re.match(r"^#{1,6}\s*(.*)$", stripped)
+        if m_head:
+            cleaned_lines.append(m_head.group(1).strip())
+            continue
+
+        cleaned_lines.append(line)
+
+    cleaned = "\n".join(cleaned_lines)
+
+    # Remove bold/italic markdown marks: **text** -> text, *text* -> text
+    cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", cleaned)
+    cleaned = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"\1", cleaned)
+    # Remove backtick code formatting
+    cleaned = re.sub(r"`([^`]+)`", r"\1", cleaned)
+    # Normalize multiple newlines
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+
+    return cleaned.strip()
+
+
+# ---------------------------------------------------------------------------
+# Unified Prompt Builder: Generates Full and Short Answers in 1 Step
+# ---------------------------------------------------------------------------
+def _build_unified_prompt(question: str, context_sections: List[Dict[str, Any]], language: str = "en") -> str:
+    context_blocks = []
+    for s in context_sections:
+        sec_num = s.get("section") or s.get("section_number", "?")
+        title = s.get("title") or s.get("section_title", "")
+        chapter = s.get("chapter", "")
+        content = s.get("content") or s.get("text", "")
+        act_name = s.get("act_name") or "Bharatiya Nyaya Sanhita, 2023"
+        block = (
+            f"Document Source: {act_name}\n"
+            f"Section {sec_num}: {title}\n"
+            f"Chapter: {chapter}\n"
+            f"Statutory Text:\n{content}"
+        )
+        context_blocks.append(block)
+
+    context_text = "\n\n".join(context_blocks)
+
+    if language == "hi":
+        lang_instruction = (
+            "LANGUAGE: HINDI (हिन्दी)\n"
+            "- Explain both the Full Answer and Short Answer entirely in Hindi.\n"
+            "- Clearly identify the BNS Section numbers (e.g., 'BNS Section 103 / बीएनएस धारा 103').\n"
+            "- Ground every statement strictly in the provided statutory text."
+        )
+    elif language == "mr":
+        lang_instruction = (
+            "LANGUAGE: MARATHI (मराठी)\n"
+            "- Explain both the Full Answer and Short Answer entirely in Marathi.\n"
+            "- Clearly identify the BNS Section numbers (e.g., 'BNS Section 103 / बीएनएस कलम १०३').\n"
+            "- Ground every statement strictly in the provided statutory text."
+        )
+    else:
+        lang_instruction = (
+            "LANGUAGE: ENGLISH\n"
+            "- Explain both the Full Answer and Short Answer in English.\n"
+            "- Clearly state the BNS Section numbers and preserve the exact statutory meaning.\n"
+            "- Ground every statement strictly in the provided statutory text."
+        )
+
+    return (
+        "You are the document-grounded legal assistant synthesis and translation component of VIDHI. "
+        "You are NOT the source of legal knowledge. "
+        "Use ONLY the supplied retrieved legal passages. Do not rely on pretrained knowledge, assumptions, or external laws. "
+        "If the supplied passages do not sufficiently answer the question, explicitly state: "
+        "'The provided legal documents do not contain sufficient information to answer this question.'\n\n"
+        "FORMATTING RULES:\n"
+        "- Do NOT use markdown symbols like ###, **, or ---.\n"
+        "- Format with clean line breaks and plain headings.\n"
+        f"{lang_instruction}\n\n"
+        "OUTPUT INSTRUCTIONS:\n"
+        "Provide your response in EXACTLY two labeled sections:\n\n"
+        "FULL ANSWER:\n"
+        "Relevant Provision: State the relevant BNS Section number and Title.\n"
+        "Explanation: Detailed, plain-language legal explanation based strictly on the retrieved text.\n"
+        "Statutory Text: Faithful quote or summary of the statutory text from the provided document.\n\n"
+        "SHORT ANSWER:\n"
+        "A concise, 2 to 4 sentence summary stating the BNS section and key provision/punishment clearly.\n\n"
+        "=== PROVIDED LEGAL SOURCE PASSAGES ===\n\n"
+        f"{context_text}\n\n"
+        "======================================\n\n"
+        f"User Question: {question}\n\n"
+        "Response:"
+    )
+
+
+def _parse_unified_response(raw_text: str) -> Tuple[str, str]:
+    if not raw_text:
+        return "", ""
+
+    if "SHORT ANSWER:" in raw_text:
+        parts = raw_text.split("SHORT ANSWER:", 1)
+        full_part = parts[0].replace("FULL ANSWER:", "").strip()
+        short_part = parts[1].strip()
+        return clean_markdown_formatting(full_part), clean_markdown_formatting(short_part)
+    elif "SHORT ANSWER" in raw_text:
+        parts = raw_text.split("SHORT ANSWER", 1)
+        full_part = parts[0].replace("FULL ANSWER", "").strip()
+        short_part = parts[1].strip()
+        return clean_markdown_formatting(full_part), clean_markdown_formatting(short_part)
+    else:
+        # Fallback: create short summary from first 2 sentences of full answer
+        full_clean = clean_markdown_formatting(raw_text.replace("FULL ANSWER:", "").strip())
+        sentences = [s.strip() for s in full_clean.split(".") if len(s.strip()) > 10]
+        short_clean = ". ".join(sentences[:3]) + ("." if sentences else "")
+        return full_clean, short_clean
+
+
+# ---------------------------------------------------------------------------
+# Public: Grounded Legal Answer Generation
+# ---------------------------------------------------------------------------
+def generate_legal_answer_pipeline(
+    question: str,
+    context_sections: List[Dict[str, Any]],
+    language: str = "en",
+    top_context: int = 5,
+    model_name: str = "gemini-3.5-flash",
+) -> Tuple[Optional[str], Optional[str]]:
+    """
+    Executes grounded answer generation and short-answer synthesis in a single
+    rate-efficient Interactions API call.
+
+    Returns:
+        (full_answer_clean, short_answer_clean)
+    """
+    if not _CLIENT_READY or not _genai_client:
+        logger.warning("Gemini client not configured.")
+        return None, None
+
+    question = (question or "").strip()
+    if not question or not context_sections:
+        return None, None
+
+    prompt = _build_unified_prompt(question, context_sections[:top_context], language=language)
+    raw_response = None
+
+    # Primary model (gemini-3.5-flash) and fallback (gemini-3.6-flash)
+    candidate_models = ["gemini-3.5-flash", "gemini-3.6-flash"]
+    if model_name not in candidate_models:
+        candidate_models.insert(0, model_name)
+
+    for cand_model in candidate_models:
+        try:
+            if hasattr(_genai_client, "interactions") and hasattr(_genai_client.interactions, "create"):
+                interaction = _genai_client.interactions.create(
+                    model=cand_model,
+                    input=prompt,
+                )
+                raw_response = getattr(interaction, "output_text", None)
+                if not raw_response and hasattr(interaction, "steps"):
+                    for step in getattr(interaction, "steps", []):
+                        if getattr(step, "type", "") == "model_output":
+                            for item in getattr(step, "content", []):
+                                t = getattr(item, "text", "")
+                                if t:
+                                    raw_response = t
+                                    break
+                if raw_response and raw_response.strip():
+                    break
+        except Exception as err:
+            logger.warning("Interactions API call with model '%s' failed: %s", cand_model, err)
+
+    if not raw_response:
+        try:
+            resp = _genai_client.models.generate_content(model="gemini-3.5-flash", contents=prompt)
+            raw_response = resp.text if resp and hasattr(resp, "text") else None
+        except Exception as err2:
+            logger.error("Models.generate_content fallback failed: %s", err2)
+
+    if not raw_response:
+        return None, None
+
+    return _parse_unified_response(raw_response)
+
+
+def generate_legal_answer(
+    question: str,
+    context_sections: List[Dict[str, Any]],
+    top_context: int = 5,
+    model_name: str = "gemini-3.5-flash",
+) -> Optional[str]:
+    """Compatibility wrapper returning just the full grounded answer."""
+    full, _ = generate_legal_answer_pipeline(
+        question=question,
+        context_sections=context_sections,
+        language="en",
+        top_context=top_context,
+        model_name=model_name
+    )
+    return full
+
+
+def analyze_uploaded_legal_document(
+    document_text: str,
+    filename: str,
+    model_name: str = "gemini-3.5-flash",
+) -> Optional[str]:
+    """
+    Performs analytical review and structured summary of user-uploaded legal document text.
+    """
+    if not _CLIENT_READY or not _genai_client:
+        logger.warning("Gemini client not configured.")
+        return None
+
+    cleaned_text = (document_text or "").strip()
+    if not cleaned_text:
+        return None
+
+    # Truncate text to fit context safely
+    max_chars = 15000
+    truncated_text = cleaned_text[:max_chars]
+
+    prompt = (
+        "You are VIDHI AI Document Intelligence Engine. You are analyzing a user-uploaded legal document.\n\n"
+        "IMPORTANT RULES:\n"
+        "1. Do NOT claim this document is an official government gazette or verified statutory law unless stated in the document.\n"
+        "2. Do NOT use markdown bold/italic formatting characters like ** or * or # in the output. Output clean plain text paragraphs with uppercase section headers.\n"
+        "3. Provide a structured legal review with the following sections:\n"
+        "DOCUMENT SUMMARY:\n"
+        "Nature and purpose of the uploaded document in 2-3 sentences.\n\n"
+        "KEY FACTS AND PROVISIONS:\n"
+        "Primary obligations, factual statements, or terms identified.\n\n"
+        "LEGAL OBSERVATIONS:\n"
+        "Relevant legal observations, potential liabilities, or criminal/civil law aspects under Indian Law.\n\n"
+        f"Document Name: {filename}\n\n"
+        "DOCUMENT CONTENT:\n"
+        "======================================\n"
+        f"{truncated_text}\n"
+        "======================================\n\n"
+        "Analysis:"
+    )
+
+    raw_response = None
+    candidate_models = ["gemini-3.5-flash", "gemini-3.6-flash"]
+    if model_name not in candidate_models:
+        candidate_models.insert(0, model_name)
+
+    for cand_model in candidate_models:
+        try:
+            if hasattr(_genai_client, "interactions") and hasattr(_genai_client.interactions, "create"):
+                interaction = _genai_client.interactions.create(
+                    model=cand_model,
+                    input=prompt,
+                )
+                raw_response = getattr(interaction, "output_text", None)
+                if not raw_response and hasattr(interaction, "steps"):
+                    for step in getattr(interaction, "steps", []):
+                        if getattr(step, "type", "") == "model_output":
+                            for item in getattr(step, "content", []):
+                                t = getattr(item, "text", "")
+                                if t:
+                                    raw_response = t
+                                    break
+                if raw_response and raw_response.strip():
+                    break
+        except Exception as err:
+            logger.warning("Interactions API call for document analysis '%s' failed: %s", cand_model, err)
+
+    if not raw_response:
+        try:
+            resp = _genai_client.models.generate_content(model="gemini-3.5-flash", contents=prompt)
+            raw_response = resp.text if resp and hasattr(resp, "text") else None
+        except Exception as err2:
+            logger.error("Models.generate_content fallback failed: %s", err2)
+
+    if not raw_response:
+        return None
+
+    return clean_markdown_formatting(raw_response)

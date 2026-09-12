@@ -1,53 +1,967 @@
-from fastapi import FastAPI
+import io
+import logging
+import re
+import sys
+from pathlib import Path
+from typing import List, Optional, Dict, Any
+
+# Ensure backend root is in sys.path
+backend_dir = Path(__file__).resolve().parent.parent
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
+
+import pypdf
+from fastapi import FastAPI, HTTPException, Depends, Header, Request, status, UploadFile, File, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from app.services.retriever import search_legal_sections
+from app.services.query_scope import classify_query_scope, get_scope_response_message
+from app.services.gemini_service import (
+    gemini_health, 
+    generate_legal_answer_pipeline,
+    analyze_uploaded_legal_document
+)
+from app.services.auth_service import (
+    get_google_auth_url,
+    verify_google_id_token,
+    exchange_google_code_for_user,
+    update_google_user,
+    get_user_by_email,
+    get_user_by_id,
+    create_user,
+    verify_password,
+    create_access_token,
+    verify_access_token,
+    GOOGLE_CLIENT_ID,
+    add_chat_history_entry,
+    get_user_chat_history,
+    get_user_chat_history_item,
+    delete_user_chat_history_item,
+    clear_user_chat_history,
+    add_user_bookmark,
+    get_user_bookmarks,
+    delete_user_bookmark
+)
+from app.services.bns_explorer_service import (
+    get_bns_sections,
+    get_bns_section_by_number,
+    get_total_bns_sections_count
+)
+from app.services.bns_comparison_service import (
+    compare_sections,
+    BnsSectionNotFoundError
+)
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("vidhi-backend")
 
 # Initialize FastAPI Application
 app = FastAPI(
-    title="AI-Powered Criminal Law Assistant API",
+    title="VIDHI – AI Legal Assistant API",
     description="Backend API for AI Legal Assistant specializing in Indian Criminal Law (BNS, BNSS, BSA, Constitution)",
     version="1.0.0"
 )
 
-# Configure CORS (Cross-Origin Resource Sharing) to allow requests from the frontend
+# Configure CORS for local frontend development server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins for development; narrow this in production
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
-    allow_methods=["*"],  # Allows all HTTP methods (GET, POST, PUT, DELETE, etc.)
-    allow_headers=["*"],  # Allows all HTTP headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
+# ================================================================
+# Pydantic Schemas
+# ================================================================
+
+class SearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="Legal search query in English, Hindi, or Marathi")
+    top_k: Optional[int] = Field(5, ge=1, le=20, description="Maximum number of sections to retrieve")
+
+
+class SectionResult(BaseModel):
+    section: str = Field(..., description="BNS section number (e.g. 103)")
+    title: str = Field(..., description="Section title (e.g. Punishment for murder.)")
+    chapter: str = Field(..., description="Chapter number and name")
+    content: str = Field(..., description="Full verified statutory text of the section")
+    distance: float = Field(..., description="Embedding semantic vector distance (lower is more relevant)")
+    act: str = Field("Bharatiya Nyaya Sanhita, 2023", description="Act name")
+    source_pages: Optional[List[int]] = Field(None, description="PDF page numbers")
+
+
+class SearchResponse(BaseModel):
+    query: str
+    total_results: int
+    results: List[SectionResult]
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=2000, description="Legal question in English, Hindi, or Marathi")
+    language: Optional[str] = Field("en", description="Target response language: 'en', 'hi', or 'mr'")
+
+
+class SourceSection(BaseModel):
+    section_number: str = Field(..., description="BNS section number")
+    section_title: str = Field(..., description="Section title")
+    chapter: str = Field(..., description="Chapter number and name")
+    content: str = Field(..., description="Full statutory text of the section")
+    act: str = Field("Bharatiya Nyaya Sanhita, 2023", description="Act name")
+    source_pages: Optional[List[int]] = Field(None, description="PDF gazette page numbers")
+    relevance_score: float = Field(..., description="Semantic similarity score (lower = more relevant)")
+
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    short_answer: Optional[str] = ""
+    language: str = "en"
+    grounding_tag: str = "Source: BNS 2023 • Document Grounded"
+    sources: List[SourceSection] = []
+    gemini_used: bool = True
+    disclaimer: str = (
+        "VIDHI provides informational legal assistance grounded strictly in provided legal documents "
+        "(Bharatiya Nyaya Sanhita, 2023) and is not a substitute for professional legal advice."
+    )
+    scope: str = "bns"
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    picture: Optional[str] = None
+    provider: str
+    created_at: Optional[str] = None
+
+
+class AuthResponse(BaseModel):
+    user: UserResponse
+    token: str
+    token_type: str = "Bearer"
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255, description="User email address")
+    name: str = Field(..., min_length=2, max_length=100, description="Full name")
+    password: str = Field(..., min_length=6, max_length=72, description="Password (6-72 chars)")
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255, description="User email address")
+    password: str = Field(..., min_length=1, max_length=72, description="Password")
+
+
+class GoogleCodeRequest(BaseModel):
+    code: str = Field(..., description="Google OAuth authorization code")
+    redirect_uri: Optional[str] = None
+
+
+class GoogleTokenRequest(BaseModel):
+    id_token: str = Field(..., description="Google ID Token")
+
+
+class BookmarkCreateRequest(BaseModel):
+    question: str = Field(..., description="Legal question")
+    answer: str = Field(..., description="Legal answer text")
+    short_answer: Optional[str] = Field("", description="Short answer summary")
+    language: str = Field("en", description="Answer language")
+    grounding_tag: Optional[str] = Field("", description="Grounding source tag")
+    sources: Optional[List[Dict[str, Any]]] = Field([], description="List of cited statutory sources")
+
+
+class DocumentAnalysisResponse(BaseModel):
+    filename: str
+    file_size_bytes: int
+    extracted_character_count: int
+    analysis: str
+    disclaimer: str = (
+        "Uploaded Document Analysis • Note: This is an analytical review of user-uploaded text, "
+        "not an official statutory publication or government gazette."
+    )
+
+
+# ================================================================
+# Authentication Dependency
+# ================================================================
+
+def get_current_user(authorization: Optional[str] = Header(None)) -> UserResponse:
+    if not authorization:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing Authorization Header",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    parts = authorization.split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Authorization Header Format. Use 'Bearer <token>'",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    token = parts[1]
+    payload = verify_access_token(token)
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    user_id = payload.get("sub")
+    user = get_user_by_id(user_id) if user_id else None
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User associated with token not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    return UserResponse(
+        id=user["id"],
+        email=user["email"],
+        name=user["name"],
+        picture=user.get("picture"),
+        provider=user.get("provider", "email"),
+        created_at=user.get("created_at")
+    )
+
+
+def get_current_user_optional(authorization: Optional[str] = Header(None)) -> Optional[UserResponse]:
+    if not authorization:
+        return None
+    try:
+        parts = authorization.split()
+        if len(parts) == 2 and parts[0].lower() == "bearer":
+            payload = verify_access_token(parts[1])
+            if payload and payload.get("sub"):
+                user = get_user_by_id(payload["sub"])
+                if user:
+                    return UserResponse(
+                        id=user["id"],
+                        email=user["email"],
+                        name=user["name"],
+                        picture=user.get("picture"),
+                        provider=user.get("provider", "email"),
+                        created_at=user.get("created_at")
+                    )
+    except Exception:
+        pass
+    return None
+
+
+# ================================================================
+# General & Health Endpoints
+# ================================================================
+
 @app.get("/")
 def read_root():
-    """
-    Root endpoint welcome message.
-    """
     return {
-        "message": "Welcome to AI-Powered Criminal Law Assistant API",
+        "message": "Welcome to VIDHI – AI-Powered Criminal Law Assistant API",
         "documentation": "/docs"
     }
 
 
 @app.get("/api/health")
 def health_check():
-    """
-    Health check endpoint to verify that the backend API is up and running.
-    """
     return {
         "status": "ok",
-        "message": "AI Legal Assistant backend is running"
+        "message": "AI Legal Assistant backend is running",
+        "corpus": "Bharatiya Nyaya Sanhita, 2023 (358 sections)",
+        "vector_store": "ChromaDB",
+        "auth": "Google OAuth2 + JWT Active"
     }
 
 
-# Future Modular Expansion Architecture:
-# -------------------------------------------------------------
-# 1. Document Processing: Parse & chunk legal PDFs (BNS, BNSS, BSA, Constitution)
-# 2. RAG Pipeline: Generate embeddings & query Vector DB (e.g. Chroma / FAISS)
-# 3. LLM Service: Interface with LLM (e.g. Gemini / OpenAI / Ollama)
-# 4. Authentication: User accounts, token management, secure endpoints
-# -------------------------------------------------------------
+@app.get("/api/gemini/health")
+def gemini_health_check():
+    """
+    Returns Gemini API configuration status (key presence only — never the key itself).
+    Zero cost: no Gemini API call is made.
+    """
+    return gemini_health()
+
+
+# ================================================================
+# Authentication Endpoints
+# ================================================================
+
+@app.get("/api/auth/google/url")
+def get_google_login_url(redirect_uri: Optional[str] = None):
+    """
+    Returns Google OAuth2 authorization URL.
+    """
+    is_configured = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID != "your_google_client_id_here.apps.googleusercontent.com")
+    auth_url = get_google_auth_url(redirect_uri=redirect_uri)
+    return {
+        "url": auth_url,
+        "client_id": GOOGLE_CLIENT_ID,
+        "is_configured": is_configured
+    }
+
+
+@app.post("/api/auth/google/callback", response_model=AuthResponse)
+async def google_oauth_callback(req: GoogleCodeRequest):
+    """
+    Exchanges Google authorization code for tokens, extracts user info,
+    and returns a VIDHI JWT session token.
+    """
+    user_info = await exchange_google_code_for_user(req.code, redirect_uri=req.redirect_uri)
+    if not user_info:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Failed to authenticate with Google. Verify Google Client ID and Secret in backend/.env"
+        )
+    
+    email = user_info.get("email")
+    name = user_info.get("name") or email.split("@")[0]
+    picture = user_info.get("picture")
+
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Google account did not provide a verified email address."
+        )
+
+    user = update_google_user(email=email, name=name, picture=picture)
+    token = create_access_token(user)
+
+    return AuthResponse(
+        user=UserResponse(
+            id=user["id"],
+            email=user["email"],
+            name=user["name"],
+            picture=user.get("picture"),
+            provider=user.get("provider", "google"),
+            created_at=user.get("created_at")
+        ),
+        token=token
+    )
+
+
+@app.post("/api/auth/google/token", response_model=AuthResponse)
+async def google_token_login(req: GoogleTokenRequest):
+    """
+    Direct Google ID token verification (for Google One Tap / SDK sign-in).
+    """
+    token_info = await verify_google_id_token(req.id_token)
+    if not token_info or not token_info.get("email"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google ID token"
+        )
+    
+    email = token_info.get("email")
+    name = token_info.get("name") or email.split("@")[0]
+    picture = token_info.get("picture")
+
+    user = update_google_user(email=email, name=name, picture=picture)
+    token = create_access_token(user)
+
+    return AuthResponse(
+        user=UserResponse(
+            id=user["id"],
+            email=user["email"],
+            name=user["name"],
+            picture=user.get("picture"),
+            provider=user.get("provider", "google"),
+            created_at=user.get("created_at")
+        ),
+        token=token
+    )
+
+
+@app.post("/api/auth/register", response_model=AuthResponse)
+def register_user(req: RegisterRequest):
+    """
+    Register a new user with email, name, and password.
+    """
+    existing = get_user_by_email(req.email)
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An account with this email address already exists. Please log in."
+        )
+    
+    user = create_user(
+        email=req.email,
+        name=req.name,
+        password=req.password,
+        provider="email"
+    )
+    token = create_access_token(user)
+
+    return AuthResponse(
+        user=UserResponse(
+            id=user["id"],
+            email=user["email"],
+            name=user["name"],
+            picture=user.get("picture"),
+            provider=user.get("provider", "email"),
+            created_at=user.get("created_at")
+        ),
+        token=token
+    )
+
+
+@app.post("/api/auth/login", response_model=AuthResponse)
+def login_user(req: LoginRequest):
+    """
+    Log in an existing user with email and password.
+    """
+    user = get_user_by_email(req.email)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+    
+    if not user.get("password_hash"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This account was registered via Google Sign-In. Please click 'Continue with Google'."
+        )
+
+    if not verify_password(req.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+
+    token = create_access_token(user)
+    return AuthResponse(
+        user=UserResponse(
+            id=user["id"],
+            email=user["email"],
+            name=user["name"],
+            picture=user.get("picture"),
+            provider=user.get("provider", "email"),
+            created_at=user.get("created_at")
+        ),
+        token=token
+    )
+
+
+@app.get("/api/auth/me", response_model=UserResponse)
+def get_current_user_profile(user: UserResponse = Depends(get_current_user)):
+    """
+    Returns the authenticated user's profile info.
+    """
+    return user
+
+
+@app.post("/api/auth/logout")
+def logout_user():
+    """
+    Logout endpoint.
+    """
+    return {"message": "Logged out successfully"}
+
+
+# ================================================================
+# User Chat History Endpoints
+# ================================================================
+
+@app.get("/api/history")
+def list_history(user: UserResponse = Depends(get_current_user)):
+    """
+    Returns user's question and answer history.
+    """
+    return get_user_chat_history(user.id)
+
+
+@app.get("/api/history/{history_id}")
+def get_history_item(history_id: str, user: UserResponse = Depends(get_current_user)):
+    """
+    Returns single history entry ensuring user ownership.
+    """
+    item = get_user_chat_history_item(user.id, history_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="History entry not found")
+    return item
+
+
+@app.delete("/api/history")
+def clear_history(user: UserResponse = Depends(get_current_user)):
+    """
+    Clears all chat history for the authenticated user.
+    """
+    clear_user_chat_history(user.id)
+    return {"message": "Chat history cleared successfully"}
+
+
+@app.delete("/api/history/{history_id}")
+def delete_history_item(history_id: str, user: UserResponse = Depends(get_current_user)):
+    """
+    Deletes single history entry ensuring user ownership.
+    """
+    success = delete_user_chat_history_item(user.id, history_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="History entry not found or unauthorized")
+    return {"message": "History entry deleted successfully"}
+
+
+# ================================================================
+# User Bookmarks Endpoints
+# ================================================================
+
+@app.get("/api/bookmarks")
+def list_bookmarks(user: UserResponse = Depends(get_current_user)):
+    """
+    Returns user's saved/bookmarked legal answers.
+    """
+    return get_user_bookmarks(user.id)
+
+
+@app.post("/api/bookmarks")
+def save_bookmark(req: BookmarkCreateRequest, user: UserResponse = Depends(get_current_user)):
+    """
+    Saves a legal answer to user's bookmarks.
+    """
+    return add_user_bookmark(
+        user_id=user.id,
+        question=req.question,
+        answer=req.answer,
+        short_answer=req.short_answer,
+        language=req.language,
+        grounding_tag=req.grounding_tag,
+        sources=req.sources
+    )
+
+
+@app.delete("/api/bookmarks/{bookmark_id}")
+def remove_bookmark(bookmark_id: str, user: UserResponse = Depends(get_current_user)):
+    """
+    Removes a bookmarked legal answer.
+    """
+    success = delete_user_bookmark(user.id, bookmark_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Bookmark not found or unauthorized")
+    return {"message": "Bookmark removed successfully"}
+
+
+# ================================================================
+# Document Upload & Legal Analysis Endpoint
+# ================================================================
+
+@app.post("/api/documents/analyze", response_model=DocumentAnalysisResponse)
+async def analyze_document(
+    file: UploadFile = File(...),
+    user: UserResponse = Depends(get_current_user)
+):
+    """
+    Uploads and analyzes a user-supplied legal document (PDF / TXT, max 5MB).
+    Extracts text and performs structured legal intelligence review via Gemini.
+    """
+    raw_filename = file.filename or "uploaded_document"
+    clean_base = Path(raw_filename).name
+    # Sanitize filename against path traversal and dangerous characters
+    safe_filename = re.sub(r'[^\w\.-]', '_', clean_base)
+    if not safe_filename:
+        safe_filename = "uploaded_document"
+
+    ext = Path(safe_filename).suffix.lower()
+    allowed_exts = {".pdf", ".txt"}
+    if ext not in allowed_exts:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file format '{ext}'. Allowed formats: PDF (.pdf) and Plain Text (.txt)."
+        )
+
+    # Safe chunked read to prevent memory exhaustion
+    max_size = 5 * 1024 * 1024  # 5 MB
+    chunk_size = 1024 * 512      # 512 KB
+    content = bytearray()
+    while True:
+        chunk = await file.read(chunk_size)
+        if not chunk:
+            break
+        content.extend(chunk)
+        if len(content) > max_size:
+            raise HTTPException(
+                status_code=400,
+                detail="File size exceeds 5MB limit. Please upload a smaller document."
+            )
+
+    if len(content) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    extracted_text = ""
+    try:
+        if ext == ".pdf":
+            reader = pypdf.PdfReader(io.BytesIO(bytes(content)))
+            pages_text = []
+            for p in reader.pages:
+                t = p.extract_text()
+                if t:
+                    pages_text.append(t)
+            extracted_text = "\n\n".join(pages_text)
+        else:
+            extracted_text = content.decode("utf-8", errors="replace")
+    except Exception as ex:
+        logger.error(f"Error extracting text from uploaded file {safe_filename}: {ex}")
+        raise HTTPException(status_code=400, detail="Failed to parse document text.")
+
+    if not extracted_text.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="No readable text could be extracted from the document. Please ensure it contains selectable text."
+        )
+
+    analysis_text = analyze_uploaded_legal_document(extracted_text, filename=safe_filename)
+    if not analysis_text:
+        analysis_text = (
+            "DOCUMENT SUMMARY:\n"
+            "Document parsed successfully. Automated analytical synthesis is temporarily unavailable.\n\n"
+            "EXTRACTED PREVIEW:\n"
+            f"{extracted_text[:600]}..."
+        )
+
+    return DocumentAnalysisResponse(
+        filename=safe_filename,
+        file_size_bytes=len(content),
+        extracted_character_count=len(extracted_text),
+        analysis=analysis_text,
+        disclaimer=(
+            "Uploaded Document Analysis • Note: This is an analytical review of user-uploaded text, "
+            "not an official statutory publication or government gazette."
+        )
+    )
+
+
+# ================================================================
+# Legal Search Endpoint
+# ================================================================
+
+@app.post("/api/search", response_model=SearchResponse)
+def search_bns(request: SearchRequest):
+    """
+    Semantic vector search endpoint over ChromaDB BNS legal corpus.
+    Accepts natural language questions in English, Hindi, or Marathi.
+    """
+    query_str = request.query.strip()
+    if not query_str:
+        raise HTTPException(status_code=400, detail="Search query cannot be empty.")
+
+    try:
+        raw_results = search_legal_sections(query=query_str, top_k=request.top_k or 5)
+        
+        formatted_results: List[SectionResult] = []
+        for r in raw_results:
+            chap_num = r.get("chapter_number", "")
+            chap_title = r.get("chapter_title", "")
+            chapter_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else "BNS Provisions"
+            
+            formatted_results.append(
+                SectionResult(
+                    section=str(r.get("section_number", "")),
+                    title=str(r.get("section_title", "")),
+                    chapter=chapter_str,
+                    content=str(r.get("text", "")),
+                    distance=round(float(r.get("distance", 0.0)), 4),
+                    act=r.get("act_name") or "Bharatiya Nyaya Sanhita, 2023",
+                    source_pages=r.get("source_pages")
+                )
+            )
+
+        return SearchResponse(
+            query=query_str,
+            total_results=len(formatted_results),
+            results=formatted_results
+        )
+
+    except Exception as e:
+        logger.error(f"Error executing semantic search for query '{query_str}': {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to retrieve legal sections from the vector database. Please check backend logs."
+        )
+
+
+# ================================================================
+# Legal Ask Endpoint (RAG: BNS Retrieval + Gemini Generation)
+# ================================================================
+
+def detect_language(text: str, requested_lang: Optional[str] = None) -> str:
+    """
+    Determines response language honoring explicit selector or input script.
+    """
+    req = (requested_lang or "").strip().lower()
+    if req in ["hi", "mr"]:
+        return req
+    
+    # If explicitly English, check if text is written in Devanagari
+    if not re.search(r"[\u0900-\u097f]", text):
+        return "en"
+
+    # Distinguish Marathi vs Hindi via common markers
+    marathi_markers = [
+        r"(?:काय|आहे|नाही|कशी|कसा|शिक्षा|खुनासाठी|हत्येसाठी|झाला|केला|केली|दिला|दिली)"
+    ]
+    for m in marathi_markers:
+        if re.search(m, text):
+            return "mr"
+    return "hi"
+
+
+@app.post("/api/ask", response_model=AskResponse)
+def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depends(get_current_user_optional)):
+    """
+    Full Document-Grounded RAG pipeline:
+      1. Language Selection / Detection.
+      2. ChromaDB semantic retrieval over 358 verified BNS legal provisions.
+      3. Format retrieved statutory passages.
+      4. Grounded answer generation + Translation for English, Hindi, or Marathi.
+      5. Auto-record to user's private chat history if authenticated.
+    """
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question cannot be empty.")
+
+    # Determine target response language ('en', 'hi', 'mr')
+    req_lang = detect_language(question, request.language)
+    logger.info(f"Pipeline Step 1 [Language Detection]: Query='{question}', Lang='{req_lang}'")
+
+    # ── Step 1b: Deterministic Query Scope Guard / Router ───────────────────────
+    scope_res = classify_query_scope(question, req_lang)
+    logger.info(f"Pipeline Step 1b [Query Scope]: Scope='{scope_res.scope}', Reason='{scope_res.reason}'")
+
+    if scope_res.scope != "bns":
+        # Non-BNS queries (constitution, out_of_scope, uncertain) bypass BNS retrieval and Gemini
+        full_answer, short_answer, grounding_tag = get_scope_response_message(scope_res.scope, req_lang)
+
+        if current_user:
+            try:
+                add_chat_history_entry(
+                    user_id=current_user.id,
+                    question=question,
+                    answer=full_answer,
+                    short_answer=short_answer,
+                    language=req_lang,
+                    grounding_tag=grounding_tag,
+                    sources=[]
+                )
+            except Exception as eh:
+                logger.warning(f"Failed to record history for user {current_user.id}: {eh}")
+
+        return AskResponse(
+            question=question,
+            answer=full_answer,
+            short_answer=short_answer or "",
+            language=req_lang,
+            grounding_tag=grounding_tag,
+            sources=[],
+            gemini_used=False,
+            scope=scope_res.scope,
+        )
+
+    # ── Step 2: BNS Semantic Retrieval from ChromaDB ───────────────────────────
+    try:
+        raw_results = search_legal_sections(query=question, top_k=5)
+    except Exception as e:
+        logger.error("BNS retrieval failed for ask endpoint: %s", e, exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to retrieve relevant BNS sections. Please check backend logs."
+        )
+
+    if not raw_results:
+        raise HTTPException(
+            status_code=404,
+            detail="No relevant BNS sections found for this question. Try rephrasing."
+        )
+
+    retrieved_sec_nums = [r.get("section_number", "") for r in raw_results]
+    logger.info(f"Pipeline Step 2 [Retrieved Sections]: {retrieved_sec_nums}")
+
+    # ── Step 2: Format retrieved sections as sources ─────────────────────────
+    sources: List[SourceSection] = []
+    for r in raw_results:
+        chap_num = r.get("chapter_number", "")
+        chap_title = r.get("chapter_title", "")
+        chapter_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else "BNS Provisions"
+        sources.append(SourceSection(
+            section_number=str(r.get("section_number", "")),
+            section_title=str(r.get("section_title", "")),
+            chapter=chapter_str,
+            content=str(r.get("text", "")),
+            act=r.get("act_name") or "Bharatiya Nyaya Sanhita, 2023",
+            source_pages=r.get("source_pages"),
+            relevance_score=round(float(r.get("distance", 0.0)), 4),
+        ))
+
+    context_for_gemini = [
+        {
+            "section": s.section_number,
+            "title": s.section_title,
+            "chapter": s.chapter,
+            "content": s.content,
+        }
+        for s in sources
+    ]
+
+    # ── Step 3 & 4: Grounded Answer + Short Answer + Language Processing ─────
+    logger.info(f"Pipeline Step 3 & 4 [Grounded Answer -> Translation/Simplification]: Target Lang='{req_lang}'")
+    full_answer, short_answer = generate_legal_answer_pipeline(
+        question=question,
+        context_sections=context_for_gemini,
+        language=req_lang,
+        top_context=5,
+    )
+
+    gemini_used = True
+    if full_answer is None:
+        gemini_used = False
+        full_answer = (
+            "Gemini language translation is currently unavailable. "
+            "Please review the relevant BNS sections listed in the Sources below."
+        )
+        short_answer = "Statutory source provisions retrieved directly from Bharatiya Nyaya Sanhita, 2023."
+        logger.warning("Gemini unavailable for ask endpoint — returning retrieval-only response.")
+
+    grounding_tag = (
+        "Source: BNS 2023 • Document Grounded"
+        if req_lang == "en"
+        else "Source: BNS 2023 • Translated from retrieved BNS source"
+    )
+
+    # ── Step 5: Record history if user is authenticated ───────────────────────
+    if current_user:
+        try:
+            add_chat_history_entry(
+                user_id=current_user.id,
+                question=question,
+                answer=full_answer,
+                short_answer=short_answer,
+                language=req_lang,
+                grounding_tag=grounding_tag,
+                sources=[
+                    {
+                        "section_number": s.section_number,
+                        "section_title": s.section_title,
+                        "chapter": s.chapter,
+                        "content": s.content,
+                        "act": s.act,
+                        "source_pages": s.source_pages,
+                        "relevance_score": s.relevance_score
+                    }
+                    for s in sources
+                ]
+            )
+        except Exception as eh:
+            logger.warning(f"Failed to record history for user {current_user.id}: {eh}")
+
+    return AskResponse(
+        question=question,
+        answer=full_answer,
+        short_answer=short_answer or "",
+        language=req_lang,
+        grounding_tag=grounding_tag,
+        sources=sources,
+        gemini_used=gemini_used,
+        scope="bns",
+    )
+
+
+# ================================================================
+# BNS Section Explorer Endpoints (Direct Structured Access)
+# ================================================================
+
+class BnsSectionSummary(BaseModel):
+    section_number: str = Field(..., description="BNS section number (e.g. 103)")
+    section_title: str = Field(..., description="BNS section title (e.g. Punishment for murder.)")
+    chapter_number: Optional[str] = Field(None, description="Chapter number (e.g. CHAPTER VI)")
+    chapter_title: Optional[str] = Field(None, description="Chapter title")
+    act: str = Field("BNS", description="Statute code")
+    act_name: str = Field("Bharatiya Nyaya Sanhita, 2023", description="Full Act name")
+    preview: str = Field(..., description="Short text preview snippet")
+    source_pages: Optional[List[int]] = Field(None, description="Gazette source page numbers")
+
+
+class BnsSectionDetail(BaseModel):
+    act: str = Field("BNS", description="Statute code")
+    act_name: str = Field("Bharatiya Nyaya Sanhita, 2023", description="Full Act name")
+    chapter_number: Optional[str] = Field(None, description="Chapter number")
+    chapter_title: Optional[str] = Field(None, description="Chapter title")
+    section_number: str = Field(..., description="BNS section number")
+    section_title: str = Field(..., description="BNS section title")
+    text: str = Field(..., description="Complete official statutory legal text")
+    source_pages: Optional[List[int]] = Field(None, description="Gazette source page numbers")
+    metadata: Optional[Dict[str, Any]] = Field(None, description="Corpus metadata")
+
+
+@app.get("/api/bns/sections", response_model=List[BnsSectionSummary])
+def list_bns_sections(q: Optional[str] = None):
+    """
+    Returns available BNS sections with optional search query parameter.
+    Searches by section number and section title directly against the structured dataset.
+    """
+    return get_bns_sections(query=q)
+
+
+@app.get("/api/bns/sections/{section_number}", response_model=BnsSectionDetail)
+def get_bns_section(section_number: str):
+    """
+    Returns the complete structured record for the requested BNS section.
+    Includes section number, title, complete legal text, source pages, and metadata.
+    """
+    record = get_bns_section_by_number(section_number)
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"BNS section '{section_number}' not found. Please verify the section number."
+        )
+    return record
+
+
+class BnsCompareResponse(BaseModel):
+    section1: BnsSectionDetail
+    section2: BnsSectionDetail
+
+
+@app.get("/api/bns/compare", response_model=BnsCompareResponse)
+def compare_bns_sections_endpoint(
+    section1: Optional[str] = Query(None, description="First BNS section number (e.g. 103)"),
+    section2: Optional[str] = Query(None, description="Second BNS section number (e.g. 105)")
+):
+    """
+    Returns complete structured records for two BNS sections for side-by-side comparison.
+    Validates both section numbers.
+    Returns 200 when both exist, 404 when either does not exist, 400 when parameter(s) missing.
+    """
+    if not section1 or not section1.strip() or not section2 or not section2.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Both 'section1' and 'section2' query parameters are required for comparison."
+        )
+
+    try:
+        return compare_sections(section1=section1, section2=section2)
+    except BnsSectionNotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )
+    except ValueError as ve:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(ve)
+        )
+
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=False)

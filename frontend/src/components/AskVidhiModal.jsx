@@ -1,0 +1,1273 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  X, 
+  Search, 
+  Scale, 
+  BookOpen, 
+  AlertCircle, 
+  ArrowRight, 
+  Sparkles, 
+  Globe, 
+  ChevronDown, 
+  RotateCcw, 
+  CheckCircle2, 
+  Copy, 
+  Check, 
+  FileText,
+  ChevronRight,
+  MessageSquare,
+  ShieldAlert,
+  ShieldCheck,
+  Minimize2,
+  Maximize2,
+  Bookmark,
+  Clock,
+  Trash2,
+  UploadCloud,
+  FileUp,
+  RefreshCw,
+  ExternalLink
+} from 'lucide-react';
+import { authService } from '../services/auth';
+
+const API_BASE_URL = 'http://127.0.0.1:8000';
+
+const DISCLAIMER =
+  'VIDHI provides informational legal assistance based strictly on our indexed legal documents (Bharatiya Nyaya Sanhita, 2023) and is not a substitute for professional legal advice.';
+
+export const AskVidhiModal = ({ 
+  isOpen, 
+  onClose, 
+  currentLang = 'en', 
+  onSelectLang, 
+  user = null, 
+  onRequireLogin,
+  initialTab = 'ask',
+  onOpenConstitutionDoc = null
+}) => {
+  const [activeTab, setActiveTab] = useState(initialTab); // 'ask' | 'doc_analysis' | 'history' | 'bookmarks'
+  const [query, setQuery] = useState('');
+  const [selectedLang, setSelectedLang] = useState(currentLang);
+  const [isLoading, setIsLoading] = useState(false);
+  const [askResult, setAskResult] = useState(null);
+  const [isShortMode, setIsShortMode] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [copiedSection, setCopiedSection] = useState(null);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [expandedSectionId, setExpandedSectionId] = useState(null);
+  const [bookmarkSaved, setBookmarkSaved] = useState(false);
+
+  // History & Bookmarks state
+  const [historyList, setHistoryList] = useState([]);
+  const [bookmarksList, setBookmarksList] = useState([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [isLoadingBookmarks, setIsLoadingBookmarks] = useState(false);
+
+  // Document Analysis state
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [docAnalysisResult, setDocAnalysisResult] = useState(null);
+  const [isAnalyzingDoc, setIsAnalyzingDoc] = useState(false);
+  const [docError, setDocError] = useState(null);
+
+  const inputRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  // Sync initial tab when modal opens or tab changes
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
+
+  // Clear private session data when user logs out
+  useEffect(() => {
+    if (!user) {
+      setHistoryList([]);
+      setBookmarksList([]);
+      setDocAnalysisResult(null);
+      setSelectedFile(null);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    setSelectedLang(currentLang);
+  }, [currentLang]);
+
+  useEffect(() => {
+    if (isOpen && activeTab === 'ask') {
+      setTimeout(() => {
+        if (inputRef.current) inputRef.current.focus();
+      }, 100);
+    }
+  }, [isOpen, activeTab]);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (activeTab === 'history') {
+        loadHistory();
+      } else if (activeTab === 'bookmarks') {
+        loadBookmarks();
+      }
+    }
+  }, [isOpen, activeTab]);
+
+  if (!isOpen) return null;
+
+  const languages = [
+    { code: 'en', label: 'English', native: 'English' },
+    { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
+    { code: 'mr', label: 'Marathi', native: 'मराठी' },
+  ];
+
+  const activeLanguage = languages.find(l => l.code === selectedLang) || languages[0];
+
+  const localizedContent = {
+    en: {
+      title: 'Ask Vidhi',
+      tabAsk: 'Ask Law (BNS)',
+      tabDoc: 'Document Analysis',
+      tabHistory: 'History',
+      tabBookmarks: 'Saved Bookmarks',
+      placeholder: 'Ask a question on Indian criminal law (e.g. What is the punishment for murder?)',
+      buttonText: 'Search Law',
+      exampleLabel: 'Sample legal inquiries:',
+      examples: [
+        'What is the punishment for murder?',
+        'What is the definition of murder?',
+        'What is theft under BNS?',
+        'What is the penalty for kidnapping under BNS?',
+      ],
+      answerHeading: 'Document-Grounded Legal Answer',
+      shortAnswerHeading: 'Concise Summary (Short Answer)',
+      shortAnswerBtn: 'Short Answer',
+      fullAnswerBtn: 'Full Detailed Answer',
+      legalSourceBanner: 'LEGAL SOURCE · BHARATIYA NYAYA SANHITA (BNS), 2023',
+      primarySourceLabel: 'Primary Legal Source',
+      additionalSourcesLabel: 'Additional Retrieved Sources',
+      sourcesHeading: 'Retrieved Legal Source Documents',
+      sourceLabel: 'Authoritative Source: Bharatiya Nyaya Sanhita, 2023',
+      emptyQueryError: 'Please enter a legal question to query the indexed documents.',
+      networkError: 'Unable to connect to VIDHI backend. Please ensure the server is running on port 8000.',
+      noResults: 'No matching legal sections found in our indexed documents.',
+      queryBadge: 'Legal Question',
+      saveBookmark: 'Save Answer',
+      savedBookmark: 'Saved!',
+    },
+    hi: {
+      title: 'विधि से पूछें',
+      tabAsk: 'कानून पूछें (BNS)',
+      tabDoc: 'दस्तावेज विश्लेषण',
+      tabHistory: 'इतिहास',
+      tabBookmarks: 'सहेजे गए उत्तर',
+      placeholder: 'भारतीय आपराधिक कानून पर प्रश्न पूछें (उदा. हत्या के लिए क्या सजा है?)',
+      buttonText: 'कानून खोजें',
+      exampleLabel: 'उदाहरण कानूनी प्रश्न:',
+      examples: [
+        'हत्या के लिए क्या सजा है?',
+        'हत्या की परिभाषा क्या है?',
+        'चोरी की परिभाषा क्या है?',
+        'अपहरण के लिए बीएनएस में क्या प्रावधान है?',
+      ],
+      answerHeading: 'दस्तावेज-आधारित कानूनी उत्तर',
+      shortAnswerHeading: 'संक्षिप्त कानूनी सारांश',
+      shortAnswerBtn: 'संक्षिप्त उत्तर (Short Answer)',
+      fullAnswerBtn: 'विस्तृत उत्तर (Full Answer)',
+      legalSourceBanner: 'कानूनी स्रोत · भारतीय न्याय संहिता (BNS), 2023',
+      primarySourceLabel: 'मुख्य कानूनी स्रोत',
+      additionalSourcesLabel: 'अतिरिक्त प्राप्त धाराएं',
+      sourcesHeading: 'संबंधित कानूनी स्रोत दस्तावेज',
+      sourceLabel: 'प्रामाणिक स्रोत: भारतीय न्याय संहिता, 2023',
+      emptyQueryError: 'कृपया कानूनी दस्तावेजों में खोजने के लिए प्रश्न दर्ज करें।',
+      networkError: 'विधि बैकएंड से कनेक्ट करने में असमर्थ। कृपया सुनिश्चित करें कि सर्वर चालू है।',
+      noResults: 'उपलब्ध कानूनी स्रोतों में कोई संबंधित धारा नहीं मिली।',
+      queryBadge: 'आपका प्रश्न',
+      saveBookmark: 'उत्तर सहेजें',
+      savedBookmark: 'सहेजा गया!',
+    },
+    mr: {
+      title: 'विधीला विचारा',
+      tabAsk: 'कायदे विचारा (BNS)',
+      tabDoc: 'दस्तऐवज विश्लेषण',
+      tabHistory: 'इतिहास',
+      tabBookmarks: 'जतन केलेली उत्तरे',
+      placeholder: 'भारतीय फौजदारी कायद्यावर प्रश्न विचारा (उदा. हत्यासाठी काय शिक्षा आहे?)',
+      buttonText: 'कायदे शोधा',
+      exampleLabel: 'उदाहरणे:',
+      examples: [
+        'हत्यासाठी शिक्षा काय आहे?',
+        'हत्या म्हणजे काय?',
+        'चोरी म्हणजे काय?',
+        'अपहरणासाठी बीएनएस मध्ये काय शिक्षा आहे?',
+      ],
+      answerHeading: 'दस्तऐवज-आधारित कायदेशीर उत्तर',
+      shortAnswerHeading: 'थोडक्यात कायदेशीर सारांश',
+      shortAnswerBtn: 'थोडक्यात उत्तर (Short Answer)',
+      fullAnswerBtn: 'सविस्तर उत्तर (Full Answer)',
+      legalSourceBanner: 'कायदेशीर स्रोत · भारतीय न्याय संहिता (BNS), २०२३',
+      primarySourceLabel: 'मुख्य कायदेशीर स्रोत',
+      additionalSourcesLabel: 'इतर संबंधित कलमे',
+      sourcesHeading: 'संबंधित कायदेशीर स्रोत कलमे',
+      sourceLabel: 'अधिकृत स्रोत: भारतीय न्याय संहिता, २०२३',
+      emptyQueryError: 'कृपया कायदेशीर शोध घेण्यासाठी प्रश्न प्रविष्ट करा.',
+      networkError: 'विधी बॅकएंडशी संपर्क साधता आला नाही. कृपया सर्व्हर तपासा.',
+      noResults: 'उपलब्ध कायदेशीर स्रोतांमध्ये संबंधित कलम आढळले नाही.',
+      queryBadge: 'तुमचा प्रश्न',
+      saveBookmark: 'उत्तर जतन करा',
+      savedBookmark: 'जतन झाले!',
+    },
+  };
+
+  const t = localizedContent[selectedLang] || localizedContent.en;
+
+  const handleAsk = async (questionText) => {
+    const q = (questionText || query).trim();
+    if (!q) {
+      setErrorMessage(t.emptyQueryError);
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage(null);
+    setAskResult(null);
+    setIsShortMode(false);
+    setBookmarkSaved(false);
+
+    try {
+      const token = authService.getToken();
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/ask`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ question: q, language: selectedLang }),
+        signal: AbortSignal.timeout(60000),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const detail = errData.detail || `Server error ${response.status}`;
+        throw new Error(detail);
+      }
+
+      const data = await response.json();
+      setAskResult(data);
+
+      if (data.sources && data.sources.length > 0) {
+        setExpandedSectionId(data.sources[0].section_number);
+      }
+    } catch (err) {
+      console.error('Ask Vidhi API error:', err);
+      if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+        setErrorMessage('The request timed out. Please try again.');
+      } else if (err.message && err.message.includes('fetch')) {
+        setErrorMessage(t.networkError);
+      } else {
+        setErrorMessage(err.message || t.networkError);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleBookmarkSave = async () => {
+    if (!askResult) return;
+    try {
+      await authService.addBookmark({
+        question: askResult.question,
+        answer: askResult.answer,
+        short_answer: askResult.short_answer || '',
+        language: askResult.language || selectedLang,
+        grounding_tag: askResult.grounding_tag || '',
+        sources: askResult.sources || []
+      });
+      setBookmarkSaved(true);
+      setTimeout(() => setBookmarkSaved(false), 3000);
+    } catch (e) {
+      setErrorMessage(e.message || "Please log in to save bookmarks.");
+    }
+  };
+
+  const loadHistory = async () => {
+    setIsLoadingHistory(true);
+    try {
+      const list = await authService.getHistory();
+      setHistoryList(list);
+    } catch (e) {
+      console.warn(e);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  };
+
+  const loadBookmarks = async () => {
+    setIsLoadingBookmarks(true);
+    try {
+      const list = await authService.getBookmarks();
+      setBookmarksList(list);
+    } catch (e) {
+      console.warn(e);
+    } finally {
+      setIsLoadingBookmarks(false);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    try {
+      await authService.clearHistory();
+      setHistoryList([]);
+    } catch (err) {
+      console.warn("Failed to clear history:", err);
+    }
+  };
+
+  const handleDeleteHistoryItem = async (e, historyId) => {
+    e.stopPropagation();
+    try {
+      await authService.deleteHistoryItem(historyId);
+      setHistoryList(prev => prev.filter(h => h.id !== historyId));
+    } catch (err) {
+      console.warn("Failed to delete history item:", err);
+    }
+  };
+
+  const handleDeleteBookmark = async (bId) => {
+    try {
+      await authService.removeBookmark(bId);
+      setBookmarksList(prev => prev.filter(b => b.id !== bId));
+    } catch (e) {
+      console.warn(e);
+    }
+  };
+
+  const handleRestoreHistoryItem = (item) => {
+    setQuery(item.question);
+    setAskResult({
+      question: item.question,
+      answer: item.answer,
+      short_answer: item.short_answer,
+      language: item.language,
+      grounding_tag: item.grounding_tag,
+      sources: item.sources || [],
+      gemini_used: true
+    });
+    if (item.sources && item.sources.length > 0) {
+      setExpandedSectionId(item.sources[0].section_number);
+    }
+    setActiveTab('ask');
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setDocError(null);
+      setDocAnalysisResult(null);
+    }
+  };
+
+  const handleAnalyzeDocument = async () => {
+    if (!selectedFile) return;
+    setIsAnalyzingDoc(true);
+    setDocError(null);
+    setDocAnalysisResult(null);
+
+    try {
+      const res = await authService.analyzeDocument(selectedFile);
+      setDocAnalysisResult(res);
+    } catch (e) {
+      setDocError(e.message || "Failed to analyze document.");
+    } finally {
+      setIsAnalyzingDoc(false);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    handleAsk(query);
+  };
+
+  const handleExampleClick = (ex) => {
+    setQuery(ex);
+    handleAsk(ex);
+  };
+
+  const handleCopyText = (sectionNum, text) => {
+    navigator.clipboard.writeText(text);
+    setCopiedSection(sectionNum);
+    setTimeout(() => setCopiedSection(null), 2000);
+  };
+
+  const handleReset = () => {
+    setQuery('');
+    setAskResult(null);
+    setErrorMessage(null);
+    setIsShortMode(false);
+    setExpandedSectionId(null);
+    setBookmarkSaved(false);
+    if (inputRef.current) inputRef.current.focus();
+  };
+
+  const toggleExpand = (sectionNum) => {
+    setExpandedSectionId(prev => prev === sectionNum ? null : sectionNum);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/90 backdrop-blur-2xl animate-fade-in">
+      <div className="relative w-full max-w-4xl h-[94vh] rounded-2xl glass-panel border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col bg-[#070A0F]/95">
+
+        {/* ═══════════════ HEADER ═══════════════ */}
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-white/10 bg-[#0B0F17]/95 shrink-0">
+
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 via-amber-900/10 to-transparent border border-amber-500/30 flex items-center justify-center shadow-md">
+              <Scale className="w-4 h-4 text-legal-gold" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-serif text-lg font-bold tracking-wide text-legal-ivory">{t.title}</span>
+                <span className="text-[9px] uppercase font-mono tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                  <ShieldCheck className="w-2.5 h-2.5" /> VIDHI RAG • Document Grounded
+                </span>
+              </div>
+              <p className="text-[10px] text-legal-ivory/50 font-sans tracking-wide">
+                Bharatiya Nyaya Sanhita, 2023 · 358 Validated Sections
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {activeTab === 'ask' && askResult && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg glass-panel-subtle text-xs text-legal-ivory/70 hover:text-legal-gold border border-white/10 hover:border-amber-400/30 transition-all"
+                title="New inquiry"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">New</span>
+              </button>
+            )}
+
+            {/* Language Selector */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setLangDropdownOpen(!langDropdownOpen)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-panel-subtle text-xs text-legal-ivory/90 hover:text-white border border-white/10 hover:border-amber-400/30 transition-all"
+              >
+                <Globe className="w-3.5 h-3.5 text-legal-gold" />
+                <span className="font-medium text-[11px]">{activeLanguage.native}</span>
+                <ChevronDown className={`w-3 h-3 text-legal-ivory/50 transition-transform ${langDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {langDropdownOpen && (
+                <div
+                  className="absolute right-0 mt-1.5 w-32 py-1 rounded-xl glass-panel border border-white/15 shadow-2xl z-50 animate-fade-in"
+                  onMouseLeave={() => setLangDropdownOpen(false)}
+                >
+                  {languages.map(l => (
+                    <button
+                      key={l.code}
+                      onClick={() => {
+                        setSelectedLang(l.code);
+                        if (onSelectLang) onSelectLang(l.code);
+                        setLangDropdownOpen(false);
+                      }}
+                      className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between transition-colors ${
+                        selectedLang === l.code
+                          ? 'text-legal-gold bg-amber-500/15 font-semibold'
+                          : 'text-legal-ivory/80 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <span>{l.native}</span>
+                      <span className="text-[9px] font-mono text-legal-ivory/40 uppercase">{l.code}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:bg-white/10 text-legal-ivory/70 hover:text-white transition-colors"
+              aria-label="Close Assistant"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* ═══════════════ NAVIGATION TABS ═══════════════ */}
+        <div className="flex items-center px-4 sm:px-6 py-2 border-b border-white/5 bg-[#090D15]/90 gap-2 shrink-0 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('ask')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+              activeTab === 'ask'
+                ? 'bg-amber-500/20 text-legal-gold border border-amber-500/40 shadow-sm'
+                : 'text-legal-ivory/60 hover:text-legal-ivory hover:bg-white/5 border border-transparent'
+            }`}
+          >
+            <Scale className="w-3.5 h-3.5" />
+            <span>{t.tabAsk}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('doc_analysis')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+              activeTab === 'doc_analysis'
+                ? 'bg-amber-500/20 text-legal-gold border border-amber-500/40 shadow-sm'
+                : 'text-legal-ivory/60 hover:text-legal-ivory hover:bg-white/5 border border-transparent'
+            }`}
+          >
+            <FileUp className="w-3.5 h-3.5" />
+            <span>{t.tabDoc}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+              activeTab === 'history'
+                ? 'bg-amber-500/20 text-legal-gold border border-amber-500/40 shadow-sm'
+                : 'text-legal-ivory/60 hover:text-legal-ivory hover:bg-white/5 border border-transparent'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>{t.tabHistory}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('bookmarks')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+              activeTab === 'bookmarks'
+                ? 'bg-amber-500/20 text-legal-gold border border-amber-500/40 shadow-sm'
+                : 'text-legal-ivory/60 hover:text-legal-ivory hover:bg-white/5 border border-transparent'
+            }`}
+          >
+            <Bookmark className="w-3.5 h-3.5" />
+            <span>{t.tabBookmarks}</span>
+          </button>
+        </div>
+
+        {/* ═══════════════ TAB BODY ═══════════════ */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 bg-gradient-to-b from-[#080C14] to-[#06090F]">
+
+          {/* ══════════════════════════════════════════════════════════ */}
+          {/* TAB 1: ASK LAW (BNS)                                       */}
+          {/* ══════════════════════════════════════════════════════════ */}
+          {activeTab === 'ask' && (
+            <div className="space-y-5">
+              {/* Search Input */}
+              <form onSubmit={handleFormSubmit} className="relative">
+                <div className="relative rounded-2xl glass-panel border border-white/15 focus-within:border-amber-400/50 focus-within:shadow-[0_0_25px_rgba(197,168,128,0.15)] transition-all overflow-hidden p-1.5 bg-black/50">
+                  <div className="flex items-center px-3 pt-2">
+                    <Search className="w-5 h-5 text-legal-gold/80 shrink-0 mr-2.5" />
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      value={query}
+                      onChange={e => {
+                        setQuery(e.target.value);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      placeholder={t.placeholder}
+                      className="w-full bg-transparent text-sm sm:text-base text-legal-ivory placeholder:text-legal-ivory/40 outline-none font-sans py-2"
+                    />
+                    {query && (
+                      <button
+                        type="button"
+                        onClick={() => setQuery('')}
+                        className="p-1 text-legal-ivory/40 hover:text-legal-ivory transition-colors mr-1"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 pb-1 px-3 border-t border-white/5 mt-1">
+                    <div className="flex items-center gap-2 text-[11px] text-legal-ivory/50">
+                      <BookOpen className="w-3.5 h-3.5 text-legal-gold/70" />
+                      <span>BNS 2023 Statutory Corpus · ChromaDB · E5 Multilingual</span>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isLoading || !query.trim()}
+                      className="flex items-center gap-2 px-5 py-2 rounded-xl bg-legal-ivory hover:bg-white disabled:opacity-40 text-legal-obsidian text-xs font-semibold shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                      <span>{isLoading ? 'Querying...' : `${t.buttonText} →`}</span>
+                      {!isLoading && <ArrowRight className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              {/* Example Queries */}
+              {!askResult && !isLoading && (
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-legal-gold block">
+                    {t.exampleLabel}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {t.examples.map((ex, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => handleExampleClick(ex)}
+                        className="px-3 py-1.5 rounded-xl glass-panel-subtle hover:bg-white/10 hover:border-amber-400/40 text-xs text-legal-ivory/80 hover:text-legal-ivory transition-all text-left border border-white/10"
+                      >
+                        {ex}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Error ─────────────────────────────────────────────────── */}
+              {errorMessage && (
+                <div className="p-4 rounded-xl glass-panel border border-red-500/30 bg-red-950/20 text-xs text-red-200 flex items-start gap-3 animate-fade-in">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="font-semibold text-red-300">Unable to query legal sources</p>
+                    <p className="mt-0.5 text-red-200/80 leading-relaxed">{errorMessage}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* ── Loading ───────────────────────────────────────────────── */}
+              {isLoading && (
+                <div className="p-8 rounded-2xl glass-panel border border-amber-400/20 flex flex-col items-center justify-center text-center space-y-4 animate-fade-in">
+                  <div className="relative w-12 h-12">
+                    <div className="absolute inset-0 rounded-full border-2 border-amber-400/20 animate-ping" />
+                    <div className="w-12 h-12 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
+                  </div>
+                  <div>
+                    <p className="font-serif text-base text-legal-ivory font-semibold">
+                      Retrieving Bharatiya Nyaya Sanhita, 2023 Provisions...
+                    </p>
+                    <p className="text-xs text-legal-ivory/50 mt-1">
+                      Querying vector database · Synthesizing grounded statutory answer
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* ── Results: Answer + Short Mode + Sources ─────────────────── */}
+              {askResult && !isLoading && (
+                <div className="space-y-5 animate-fade-in">
+
+                  {/* Question badge */}
+                  <div className="flex items-center justify-between gap-2 p-3.5 rounded-xl glass-panel border border-white/10 bg-black/40">
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-amber-500/15 text-legal-gold border border-amber-500/30 font-semibold shrink-0">
+                        {t.queryBadge}
+                      </span>
+                      <span className="font-serif text-sm text-legal-ivory italic truncate">
+                        &ldquo;{askResult.question}&rdquo;
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleBookmarkSave}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all shrink-0 ${
+                        bookmarkSaved
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                          : 'glass-panel-subtle text-amber-200/90 border-amber-500/30 hover:bg-amber-500/20 hover:text-white'
+                      }`}
+                    >
+                      <Bookmark className="w-3.5 h-3.5 text-legal-gold" />
+                      <span>{bookmarkSaved ? t.savedBookmark : t.saveBookmark}</span>
+                    </button>
+                  </div>
+
+                  {/* ── Constitution Scope Notice & Document Access ───────────── */}
+                  {askResult.scope === 'constitution' && (
+                    <div className="p-4 rounded-2xl glass-panel border border-blue-400/40 bg-gradient-to-br from-blue-950/25 via-[#0B0F17]/90 to-[#070A0F] shadow-lg shadow-blue-950/20 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-6 h-6 rounded-lg bg-blue-500/20 border border-blue-500/40 flex items-center justify-center">
+                            <BookOpen className="w-3.5 h-3.5 text-blue-300" />
+                          </div>
+                          <div>
+                            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-300 block">
+                              The Constitution of India
+                            </span>
+                            <span className="text-[10px] text-legal-ivory/50 font-sans">
+                              Semantic search is focused on BNS 2023. Browse the official Constitution document:
+                            </span>
+                          </div>
+                        </div>
+
+                        <span className="text-[9px] font-mono px-2.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                          Viewer Available
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                        {onOpenConstitutionDoc && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose();
+                              onOpenConstitutionDoc();
+                            }}
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-xs font-semibold text-blue-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                          >
+                            <BookOpen className="w-4 h-4 text-blue-300" />
+                            <span>Open Constitution Viewer</span>
+                          </button>
+                        )}
+                        <a
+                          href="/assets/Constitution.pdf"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 px-4 py-2 rounded-xl glass-panel-subtle hover:bg-white/10 border border-white/15 text-xs font-semibold text-legal-ivory/80 transition-all hover:text-white"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 text-legal-gold" />
+                          <span>View PDF Directly</span>
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── Prominent BNS Legal Source Area ────────────────────────── */}
+                  {askResult.sources && askResult.sources.length > 0 && (
+                    <div className="p-4 rounded-2xl glass-panel border border-amber-400/40 bg-gradient-to-br from-amber-950/25 via-[#0B0F17]/90 to-[#070A0F] shadow-lg shadow-amber-950/20 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                            <Scale className="w-3.5 h-3.5 text-legal-gold" />
+                          </div>
+                          <div>
+                            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-legal-gold block">
+                              {t.legalSourceBanner}
+                            </span>
+                            <span className="text-[10px] text-legal-ivory/50 font-sans">
+                              Statutory provisions retrieved directly from Bharatiya Nyaya Sanhita, 2023
+                            </span>
+                          </div>
+                        </div>
+
+                        <span className="text-[9px] font-mono px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                          <ShieldCheck className="w-2.5 h-2.5" />
+                          {askResult.grounding_tag || "Source: BNS 2023 • Document Grounded"}
+                        </span>
+                      </div>
+
+                      {/* Primary & Additional Retrieved Sections */}
+                      <div className="space-y-2">
+                        {/* Primary Source */}
+                        <div className="p-3 rounded-xl bg-black/50 border border-amber-500/30 flex items-start justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-500/40">
+                                Section {askResult.sources[0].section_number}
+                              </span>
+                              <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                {t.primarySourceLabel}
+                              </span>
+                            </div>
+                            <p className="font-serif text-base font-bold text-legal-ivory pt-0.5">
+                              {askResult.sources[0].section_title}
+                            </p>
+                            <p className="text-xs text-legal-gold/80 font-sans">
+                              {askResult.sources[0].chapter}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(askResult.sources[0].section_number)}
+                            className="px-3 py-1.5 rounded-lg glass-panel-subtle text-xs text-legal-gold hover:text-amber-200 border border-amber-400/30 hover:bg-amber-500/20 transition-all shrink-0 mt-0.5"
+                          >
+                            {expandedSectionId === askResult.sources[0].section_number ? 'Hide Provision' : 'View Provision'}
+                          </button>
+                        </div>
+
+                        {/* Additional Sources List */}
+                        {askResult.sources.length > 1 && (
+                          <div className="pt-2 px-1">
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-legal-gold/70 block mb-1.5">
+                              {t.additionalSourcesLabel} ({askResult.sources.length - 1}):
+                            </span>
+                            <ul className="space-y-1.5 text-xs text-legal-ivory/80 font-sans">
+                              {askResult.sources.slice(1).map((s, idx) => (
+                                <li key={idx} className="flex items-center justify-between gap-2 py-0.5 px-2 rounded-lg bg-black/30 border border-white/5 hover:border-white/10">
+                                  <div className="flex items-center gap-2 truncate">
+                                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/5 text-amber-200/90 border border-white/10 shrink-0">
+                                      BNS Section {s.section_number}
+                                    </span>
+                                    <span className="text-xs text-legal-ivory/90 truncate">
+                                      — {s.section_title}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleExpand(s.section_number)}
+                                    className="text-[11px] font-mono text-legal-gold/70 hover:text-legal-gold underline shrink-0"
+                                  >
+                                    {expandedSectionId === s.section_number ? 'Hide' : 'View'}
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── Document-Grounded Answer Panel ───────────────────────── */}
+                  <div className="rounded-2xl glass-panel border border-amber-400/30 overflow-hidden shadow-lg shadow-amber-950/20">
+                    {/* Answer header */}
+                    <div className="px-4 sm:px-5 py-3 border-b border-white/10 bg-[#0B0F17]/80 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
+                          <MessageSquare className="w-3.5 h-3.5 text-legal-gold" />
+                        </div>
+                        <span className="text-xs font-semibold text-legal-gold uppercase tracking-wider font-mono">
+                          {isShortMode ? t.shortAnswerHeading : t.answerHeading}
+                        </span>
+                      </div>
+
+                      <span className={`text-[9px] font-mono px-2 py-0.5 rounded border flex items-center gap-1 ${
+                        askResult.scope === 'constitution'
+                          ? 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+                          : askResult.scope === 'out_of_scope'
+                          ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+                          : askResult.scope === 'uncertain'
+                          ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                          : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
+                      }`}>
+                        <ShieldCheck className="w-2.5 h-2.5" />
+                        {askResult.grounding_tag || "Source: BNS 2023 • Document Grounded"}
+                      </span>
+                    </div>
+
+                    {/* Answer Content (Full vs Short) */}
+                    <div className="px-4 sm:px-5 py-4 text-sm text-legal-ivory/90 leading-relaxed whitespace-pre-wrap font-sans bg-black/30">
+                      {isShortMode ? (askResult.short_answer || askResult.answer) : askResult.answer}
+                    </div>
+
+                    {/* Short Answer Toggle Button Bar */}
+                    {askResult.short_answer && (
+                      <div className="px-4 sm:px-5 py-2.5 bg-black/40 border-t border-white/5 flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => setIsShortMode(!isShortMode)}
+                          className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs font-medium text-amber-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                          {isShortMode ? (
+                            <>
+                              <Maximize2 className="w-3.5 h-3.5 text-legal-gold" />
+                              <span>{t.fullAnswerBtn}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Minimize2 className="w-3.5 h-3.5 text-legal-gold" />
+                              <span>{t.shortAnswerBtn}</span>
+                            </>
+                          )}
+                        </button>
+
+                        <span className="text-[11px] font-mono text-legal-ivory/50">
+                          {askResult.grounding_tag || `Source: BNS Section ${askResult.sources?.[0]?.section_number}`}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Disclaimer */}
+                    <div className="px-4 sm:px-5 py-2.5 border-t border-white/5 bg-amber-950/10 flex items-start gap-2">
+                      <ShieldAlert className="w-3.5 h-3.5 text-amber-400/70 shrink-0 mt-0.5" />
+                      <p className="text-[10px] text-legal-ivory/50 leading-relaxed">
+                        {askResult.disclaimer || DISCLAIMER}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* ── Source Documents / Sections ──────────────────────────── */}
+                  {askResult.sources && askResult.sources.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-legal-gold">
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>{t.sourcesHeading} ({askResult.sources.length} Cited)</span>
+                      </div>
+
+                      {askResult.sources.map((src, index) => {
+                        const isExpanded = expandedSectionId === src.section_number;
+                        const isRankOne = index === 0;
+
+                        return (
+                          <div
+                            key={src.section_number || index}
+                            className={`rounded-2xl glass-panel border transition-all duration-300 overflow-hidden ${
+                              isRankOne
+                                ? 'border-amber-400/40 shadow-lg shadow-amber-950/20'
+                                : 'border-white/10 hover:border-amber-400/30'
+                            }`}
+                          >
+                            {/* Section card header */}
+                            <div
+                              onClick={() => toggleExpand(src.section_number)}
+                              className="p-4 sm:p-5 cursor-pointer flex items-start justify-between gap-3 bg-[#0B0F17]/60 hover:bg-[#0B0F17]/90 transition-colors"
+                            >
+                              <div className="space-y-1.5 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-500/40">
+                                    Section {src.section_number}
+                                  </span>
+                                  {isRankOne && (
+                                    <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                                      <CheckCircle2 className="w-3 h-3" /> Highest Relevance
+                                    </span>
+                                  )}
+                                  <span className="text-[10px] font-mono text-legal-ivory/40">
+                                    Similarity: {src.relevance_score}
+                                  </span>
+                                </div>
+
+                                <h3 className="font-serif text-lg sm:text-xl font-bold text-legal-ivory tracking-tight pt-1">
+                                  {src.section_title}
+                                </h3>
+                                <p className="text-xs text-legal-gold/90 font-sans">{src.chapter}</p>
+                              </div>
+
+                              <div className="flex items-center gap-2 text-legal-ivory/50 pt-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    handleCopyText(
+                                      src.section_number,
+                                      `BNS Section ${src.section_number}: ${src.section_title}\n\n${src.content}`
+                                    );
+                                  }}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-legal-ivory/60 hover:text-legal-gold transition-colors"
+                                  title="Copy statutory text"
+                                >
+                                  {copiedSection === src.section_number
+                                    ? <Check className="w-4 h-4 text-emerald-400" />
+                                    : <Copy className="w-4 h-4" />}
+                                </button>
+                                <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-90 text-legal-gold' : ''}`} />
+                              </div>
+                            </div>
+
+                            {/* Section statutory text */}
+                            <div className={`px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-legal-ivory/85 border-t border-white/5 bg-black/40 ${isExpanded ? 'block' : 'hidden'}`}>
+                              <div className="pt-3 pb-2 text-[11px] font-mono text-legal-ivory/50 uppercase tracking-wider flex items-center gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-legal-gold" />
+                                <span>Statutory Provision from Bharatiya Nyaya Sanhita, 2023:</span>
+                              </div>
+
+                              <div className="p-3.5 rounded-xl bg-black/60 border border-white/10 font-sans leading-relaxed text-legal-ivory/90 whitespace-pre-wrap selection:bg-amber-800/40">
+                                {src.content}
+                              </div>
+
+                              <div className="mt-3.5 pt-2.5 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-legal-ivory/50 font-sans">
+                                <div className="flex items-center gap-1.5 text-legal-gold/90 font-medium">
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                  <span>{t.sourceLabel}</span>
+                                </div>
+                                {src.source_pages && src.source_pages.length > 0 && (
+                                  <span className="font-mono text-[10px] text-legal-ivory/40">
+                                    PDF Gazette Page: {src.source_pages.join(', ')}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ══════════════════════════════════════════════════════════ */}
+          {/* TAB 2: DOCUMENT ANALYSIS                                   */}
+          {/* ══════════════════════════════════════════════════════════ */}
+          {activeTab === 'doc_analysis' && (
+            <div className="space-y-5 animate-fade-in">
+              <div className="p-5 rounded-2xl glass-panel border border-white/15 bg-black/40 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                    <FileUp className="w-4 h-4 text-legal-gold" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-base font-bold text-legal-ivory">
+                      Upload Legal Document for Analytical Intelligence
+                    </h3>
+                    <p className="text-xs text-legal-ivory/50">
+                      Upload PDF contracts, charge sheets, notices, or text files (Max 5MB)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Upload box */}
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="p-6 border-2 border-dashed border-white/15 hover:border-amber-500/40 rounded-2xl bg-black/30 flex flex-col items-center justify-center cursor-pointer transition-all hover:bg-black/50 text-center space-y-2"
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.txt"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <UploadCloud className="w-8 h-8 text-legal-gold/70" />
+                  <p className="text-sm font-semibold text-legal-ivory">
+                    {selectedFile ? selectedFile.name : 'Click to select or drag & drop file'}
+                  </p>
+                  <p className="text-xs text-legal-ivory/40">
+                    Supported formats: PDF (.pdf), Plain Text (.txt) · Maximum 5 MB
+                  </p>
+                </div>
+
+                {selectedFile && (
+                  <div className="flex items-center justify-between pt-2">
+                    <span className="text-xs font-mono text-legal-ivory/60">
+                      File: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isAnalyzingDoc}
+                      onClick={handleAnalyzeDocument}
+                      className="px-5 py-2 rounded-xl bg-legal-ivory hover:bg-white text-legal-obsidian font-semibold text-xs transition-all flex items-center gap-2 shadow-lg hover:scale-[1.02] disabled:opacity-40"
+                    >
+                      {isAnalyzingDoc ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Analyzing Document...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5 text-legal-gold" />
+                          <span>Analyze Document</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {docError && (
+                <div className="p-4 rounded-xl glass-panel border border-red-500/30 bg-red-950/20 text-xs text-red-200 flex items-start gap-3">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <p>{docError}</p>
+                </div>
+              )}
+
+              {docAnalysisResult && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="rounded-2xl glass-panel border border-amber-400/30 bg-[#0B0F17]/90 overflow-hidden shadow-lg">
+                    <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-legal-gold" />
+                        <span className="font-serif text-sm font-bold text-legal-ivory">
+                          Document Analysis Report: {docAnalysisResult.filename}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono text-legal-ivory/40">
+                        {docAnalysisResult.extracted_character_count} chars processed
+                      </span>
+                    </div>
+
+                    <div className="p-5 text-sm text-legal-ivory/90 leading-relaxed font-sans whitespace-pre-wrap bg-black/40">
+                      {docAnalysisResult.analysis}
+                    </div>
+
+                    <div className="px-5 py-2.5 border-t border-white/10 bg-amber-950/15 flex items-center gap-2 text-[10px] text-legal-ivory/60">
+                      <ShieldAlert className="w-3.5 h-3.5 text-amber-400/80 shrink-0" />
+                      <span>{docAnalysisResult.disclaimer}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ══════════════════════════════════════════════════════════ */}
+          {/* TAB 3: USER CHAT HISTORY                                   */}
+          {/* ══════════════════════════════════════════════════════════ */}
+          {activeTab === 'history' && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase text-legal-gold">
+                  <Clock className="w-4 h-4" />
+                  <span>Your Legal Inquiries History ({historyList.length})</span>
+                </div>
+                {historyList.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearHistory}
+                    className="flex items-center gap-1 text-xs text-red-400/80 hover:text-red-300 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Clear All</span>
+                  </button>
+                )}
+              </div>
+
+              {isLoadingHistory ? (
+                <div className="py-12 flex flex-col items-center justify-center text-center space-y-2">
+                  <RefreshCw className="w-6 h-6 text-legal-gold animate-spin" />
+                  <p className="text-xs text-legal-ivory/50">Loading inquiry history...</p>
+                </div>
+              ) : historyList.length === 0 ? (
+                <div className="py-16 text-center text-legal-ivory/40 space-y-2">
+                  <Clock className="w-8 h-8 mx-auto text-legal-gold/40" />
+                  <p className="text-sm">No inquiry history found.</p>
+                  <p className="text-xs">Ask any criminal law question to see it recorded here automatically.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {historyList.map(item => (
+                    <div
+                      key={item.id}
+                      onClick={() => handleRestoreHistoryItem(item)}
+                      className="p-4 rounded-xl glass-panel border border-white/10 hover:border-amber-500/40 bg-black/40 hover:bg-black/60 cursor-pointer transition-all space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-serif text-sm font-bold text-legal-ivory truncate max-w-[70%]">
+                          {item.question}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white/5 text-amber-200/80 border border-white/10">
+                            {item.language}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteHistoryItem(e, item.id)}
+                            className="p-1 rounded hover:bg-red-500/20 text-legal-ivory/40 hover:text-red-300 transition-colors"
+                            title="Delete this inquiry"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-legal-ivory/70 line-clamp-2">
+                        {item.short_answer || item.answer}
+                      </p>
+                      <div className="flex items-center justify-between pt-1 text-[10px] font-mono text-legal-ivory/40">
+                        <span>{new Date(item.created_at).toLocaleString()}</span>
+                        <span className="text-legal-gold hover:underline flex items-center gap-1">
+                          Restore Inquiry →
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ══════════════════════════════════════════════════════════ */}
+          {/* TAB 4: SAVED BOOKMARKS                                     */}
+          {/* ══════════════════════════════════════════════════════════ */}
+          {activeTab === 'bookmarks' && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase text-legal-gold">
+                  <Bookmark className="w-4 h-4" />
+                  <span>Saved Legal Answers ({bookmarksList.length})</span>
+                </div>
+              </div>
+
+              {isLoadingBookmarks ? (
+                <div className="py-12 flex flex-col items-center justify-center text-center space-y-2">
+                  <RefreshCw className="w-6 h-6 text-legal-gold animate-spin" />
+                  <p className="text-xs text-legal-ivory/50">Loading saved bookmarks...</p>
+                </div>
+              ) : bookmarksList.length === 0 ? (
+                <div className="py-16 text-center text-legal-ivory/40 space-y-2">
+                  <Bookmark className="w-8 h-8 mx-auto text-legal-gold/40" />
+                  <p className="text-sm">No saved bookmarks yet.</p>
+                  <p className="text-xs">Click &quot;Save Answer&quot; on any legal response to bookmark it for quick access.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {bookmarksList.map(b => (
+                    <div
+                      key={b.id}
+                      className="p-4 rounded-xl glass-panel border border-amber-500/30 bg-[#0B0F17]/90 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-legal-gold border border-amber-500/30 font-bold">
+                            Question
+                          </span>
+                          <h4 className="font-serif text-base font-bold text-legal-ivory pt-1">
+                            {b.question}
+                          </h4>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBookmark(b.id)}
+                          className="p-1.5 rounded-lg hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-colors"
+                          title="Remove bookmark"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="p-3 rounded-lg bg-black/50 border border-white/5 text-xs text-legal-ivory/85 leading-relaxed whitespace-pre-wrap">
+                        {b.answer}
+                      </div>
+
+                      {b.sources && b.sources.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {b.sources.map((s, idx) => (
+                            <span key={idx} className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-amber-200/90 border border-white/10">
+                              Section {s.section_number || s.section}: {s.section_title || s.title}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between pt-1 text-[10px] font-mono text-legal-ivory/40">
+                        <span>Saved: {new Date(b.created_at).toLocaleDateString()}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreHistoryItem(b)}
+                          className="text-legal-gold hover:underline flex items-center gap-1"
+                        >
+                          Open in Ask Law →
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+        </div>
+
+        {/* ═══════════════ FOOTER ═══════════════ */}
+        <div className="px-6 py-3 border-t border-white/10 bg-[#0B0F17]/95 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/50 shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span>VIDHI RAG • Answers grounded in provided legal documents (BNS, 2023)</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span>English · हिन्दी · मराठी Supported</span>
+            <span>•</span>
+            <span className="text-legal-gold font-medium">VIDHI Legal Tech</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};

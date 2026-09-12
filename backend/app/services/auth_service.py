@@ -1,0 +1,502 @@
+import os
+import sqlite3
+import uuid
+import datetime
+import logging
+from pathlib import Path
+from typing import Optional, Dict, Any
+import bcrypt
+import jwt
+import httpx
+from dotenv import load_dotenv
+
+logger = logging.getLogger("vidhi-auth")
+
+# Load environment variables
+backend_dir = Path(__file__).resolve().parent.parent.parent
+env_path = backend_dir / ".env"
+if env_path.exists():
+    load_dotenv(dotenv_path=env_path)
+
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
+STANDARD_OAUTH_REDIRECT_URI = "http://localhost:5174"
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", STANDARD_OAUTH_REDIRECT_URI)
+
+def get_standard_redirect_uri(redirect_uri: Optional[str] = None) -> str:
+    """
+    Standardizes the development OAuth redirect URI to EXACTLY http://localhost:5174.
+    Replaces 127.0.0.1, removes trailing slashes, and defaults to http://localhost:5174.
+    """
+    target = (redirect_uri or os.getenv("GOOGLE_REDIRECT_URI", STANDARD_OAUTH_REDIRECT_URI)).strip()
+    target = target.rstrip("/")
+    if "127.0.0.1:5174" in target or not target:
+        target = STANDARD_OAUTH_REDIRECT_URI
+    return target
+
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "vidhi_default_secure_secret_key_change_me")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+
+# Database path
+project_root = backend_dir.parent
+DB_DIR = project_root / "data"
+DB_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DB_DIR / "users.db"
+
+
+def get_db_connection():
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.execute("PRAGMA foreign_keys = ON;")
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+import json
+
+def init_user_db():
+    """
+    Initializes SQLite users, chat_history, and saved_bookmarks tables.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id TEXT PRIMARY KEY,
+            email TEXT UNIQUE NOT NULL,
+            name TEXT NOT NULL,
+            picture TEXT,
+            password_hash TEXT,
+            provider TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS chat_history (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            question TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            short_answer TEXT,
+            language TEXT NOT NULL,
+            grounding_tag TEXT,
+            sources_json TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS saved_bookmarks (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            question TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            short_answer TEXT,
+            language TEXT NOT NULL,
+            grounding_tag TEXT,
+            sources_json TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            UNIQUE(user_id, question)
+        )
+    """)
+    conn.commit()
+    conn.close()
+    logger.info(f"User database and tables initialized at: {DB_PATH}")
+
+
+# Initialize DB on module load
+init_user_db()
+
+
+def hash_password(password: str) -> str:
+    """
+    Hashes a plaintext password using bcrypt with salt rounds.
+    Clamps UTF-8 byte length to <= 72 bytes to adhere to bcrypt specification.
+    """
+    pw_bytes = password.encode("utf-8")[:72]
+    salt = bcrypt.gensalt(rounds=12)
+    hashed = bcrypt.hashpw(pw_bytes, salt)
+    return hashed.decode("utf-8")
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """
+    Verifies a plaintext password against its bcrypt hash.
+    """
+    try:
+        pw_bytes = plain_password.encode("utf-8")[:72]
+        return bcrypt.checkpw(pw_bytes, hashed_password.encode("utf-8"))
+    except Exception as e:
+        logger.error(f"Password verification error: {e}")
+        return False
+
+
+def create_access_token(user_data: Dict[str, Any], expires_delta: Optional[datetime.timedelta] = None) -> str:
+    """
+    Creates a signed JWT access token.
+    """
+    to_encode = {
+        "sub": user_data["id"],
+        "email": user_data["email"],
+        "name": user_data.get("name", ""),
+        "picture": user_data.get("picture", ""),
+        "provider": user_data.get("provider", "email")
+    }
+    
+    if expires_delta:
+        expire = datetime.datetime.now(datetime.timezone.utc) + expires_delta
+    else:
+        expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    
+    to_encode["exp"] = expire
+    encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
+    return encoded_jwt
+
+
+def verify_access_token(token: str) -> Optional[Dict[str, Any]]:
+    """
+    Decodes and validates a JWT access token.
+    """
+    try:
+        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+        return payload
+    except Exception as e:
+        logger.warning(f"Invalid or expired JWT token: {e}")
+        return None
+
+
+def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE email = ?", (email.lower().strip(),))
+    row = cursor.fetchone()
+    conn.close()
+    if row:
+        return dict(row)
+    return None
+
+
+def get_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+    row = cursor.fetchone()
+    conn.close()
+    if row:
+        return dict(row)
+    return None
+
+
+def create_user(email: str, name: str, password: Optional[str] = None, picture: Optional[str] = None, provider: str = "email") -> Dict[str, Any]:
+    """
+    Creates a new user record in SQLite.
+    """
+    user_id = str(uuid.uuid4())
+    email_clean = email.lower().strip()
+    password_hash = hash_password(password) if password else None
+    
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    cursor.execute("""
+        INSERT INTO users (id, email, name, picture, password_hash, provider, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (user_id, email_clean, name, picture, password_hash, provider, now, now))
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": user_id,
+        "email": email_clean,
+        "name": name,
+        "picture": picture,
+        "provider": provider,
+        "created_at": now
+    }
+
+
+def update_google_user(email: str, name: str, picture: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Updates or inserts a Google OAuth user.
+    """
+    existing = get_user_by_email(email)
+    if existing:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        cursor.execute("""
+            UPDATE users SET name = ?, picture = ?, updated_at = ? WHERE email = ?
+        """, (name, picture or existing.get("picture"), now, email.lower().strip()))
+        conn.commit()
+        conn.close()
+        return get_user_by_email(email)
+    else:
+        return create_user(email=email, name=name, picture=picture, provider="google")
+
+
+def get_google_auth_url(redirect_uri: Optional[str] = None, state: Optional[str] = None) -> str:
+    """
+    Generates the Google OAuth authorization URL.
+    """
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "")
+    target_redirect = get_standard_redirect_uri(redirect_uri)
+    state_param = state or str(uuid.uuid4())
+    logger.info(f"Generated Google OAuth URL with redirect_uri: {target_redirect}")
+    
+    url = (
+        f"https://accounts.google.com/o/oauth2/v2/auth?"
+        f"client_id={client_id}&"
+        f"redirect_uri={target_redirect}&"
+        f"response_type=code&"
+        f"scope=openid%20email%20profile&"
+        f"access_type=offline&"
+        f"prompt=select_account&"
+        f"state={state_param}"
+    )
+    return url
+
+
+async def verify_google_id_token(id_token: str) -> Optional[Dict[str, Any]]:
+    """
+    Verifies a Google ID token using Google's tokeninfo API endpoint.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(f"https://oauth2.googleapis.com/tokeninfo?id_token={id_token}")
+            if resp.status_code == 200:
+                data = resp.json()
+                client_id = os.getenv("GOOGLE_CLIENT_ID", "")
+                if client_id and data.get("aud") != client_id:
+                    logger.warning(f"Google token audience mismatch: {data.get('aud')} != {client_id}")
+                return data
+            else:
+                logger.error(f"Google token verification failed: {resp.status_code} {resp.text}")
+                return None
+    except Exception as e:
+        logger.error(f"Error during Google ID token verification: {e}")
+        return None
+
+
+async def exchange_google_code_for_user(code: str, redirect_uri: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """
+    Exchanges authorization code for Google userinfo.
+    """
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
+    target_redirect = get_standard_redirect_uri(redirect_uri)
+
+    if not client_id or not client_secret:
+        logger.error("GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET not configured in .env")
+        return None
+
+    logger.info(f"Exchanging Google OAuth code with redirect_uri: {target_redirect}")
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            # 1. Exchange code for tokens
+            token_resp = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code": code,
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "redirect_uri": target_redirect,
+                    "grant_type": "authorization_code",
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"}
+            )
+
+            if token_resp.status_code != 200:
+                logger.error(f"Failed to exchange Google code: {token_resp.status_code} {token_resp.text}")
+                return None
+
+            tokens = token_resp.json()
+            access_token = tokens.get("access_token")
+
+            # 2. Fetch User Profile
+            user_resp = await client.get(
+                "https://www.googleapis.com/oauth2/v3/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"}
+            )
+
+            if user_resp.status_code != 200:
+                logger.error(f"Failed to fetch Google user profile: {user_resp.status_code} {user_resp.text}")
+                return None
+
+            return user_resp.json()
+
+    except Exception as e:
+        logger.error(f"Error during Google OAuth exchange: {e}", exc_info=True)
+        return None
+
+
+# ================================================================
+# User History Data Access
+# ================================================================
+
+def add_chat_history_entry(
+    user_id: str,
+    question: str,
+    answer: str,
+    short_answer: Optional[str],
+    language: str,
+    grounding_tag: Optional[str],
+    sources: Optional[list] = None
+) -> Dict[str, Any]:
+    entry_id = str(uuid.uuid4())
+    sources_json = json.dumps(sources or [])
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO chat_history (id, user_id, question, answer, short_answer, language, grounding_tag, sources_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (entry_id, user_id, question, answer, short_answer or "", language, grounding_tag or "", sources_json, now))
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": entry_id,
+        "user_id": user_id,
+        "question": question,
+        "answer": answer,
+        "short_answer": short_answer,
+        "language": language,
+        "grounding_tag": grounding_tag,
+        "sources": sources or [],
+        "created_at": now
+    }
+
+
+def get_user_chat_history(user_id: str, limit: int = 50) -> list:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM chat_history WHERE user_id = ? ORDER BY created_at DESC LIMIT ?
+    """, (user_id, limit))
+    rows = cursor.fetchall()
+    conn.close()
+
+    results = []
+    for r in rows:
+        d = dict(r)
+        try:
+            d["sources"] = json.loads(d.get("sources_json") or "[]")
+        except Exception:
+            d["sources"] = []
+        results.append(d)
+    return results
+
+
+def get_user_chat_history_item(user_id: str, history_id: str) -> Optional[Dict[str, Any]]:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM chat_history WHERE id = ? AND user_id = ?", (history_id, user_id))
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return None
+    d = dict(row)
+    try:
+        d["sources"] = json.loads(d.get("sources_json") or "[]")
+    except Exception:
+        d["sources"] = []
+    return d
+
+
+def clear_user_chat_history(user_id: str) -> bool:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM chat_history WHERE user_id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    return True
+
+
+def delete_user_chat_history_item(user_id: str, history_id: str) -> bool:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM chat_history WHERE id = ? AND user_id = ?", (history_id, user_id))
+    affected = cursor.rowcount
+    conn.commit()
+    conn.close()
+    return affected > 0
+
+
+# ================================================================
+# User Bookmarks Data Access
+# ================================================================
+
+def add_user_bookmark(
+    user_id: str,
+    question: str,
+    answer: str,
+    short_answer: Optional[str],
+    language: str,
+    grounding_tag: Optional[str],
+    sources: Optional[list] = None
+) -> Dict[str, Any]:
+    bookmark_id = str(uuid.uuid4())
+    sources_json = json.dumps(sources or [])
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    # Replace/Insert on duplicate question for the user
+    cursor.execute("""
+        INSERT INTO saved_bookmarks (id, user_id, question, answer, short_answer, language, grounding_tag, sources_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(user_id, question) DO UPDATE SET
+            answer = excluded.answer,
+            short_answer = excluded.short_answer,
+            language = excluded.language,
+            grounding_tag = excluded.grounding_tag,
+            sources_json = excluded.sources_json,
+            created_at = excluded.created_at
+    """, (bookmark_id, user_id, question, answer, short_answer or "", language, grounding_tag or "", sources_json, now))
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": bookmark_id,
+        "user_id": user_id,
+        "question": question,
+        "answer": answer,
+        "short_answer": short_answer,
+        "language": language,
+        "grounding_tag": grounding_tag,
+        "sources": sources or [],
+        "created_at": now
+    }
+
+
+def get_user_bookmarks(user_id: str) -> list:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM saved_bookmarks WHERE user_id = ? ORDER BY created_at DESC
+    """, (user_id,))
+    rows = cursor.fetchall()
+    conn.close()
+
+    results = []
+    for r in rows:
+        d = dict(r)
+        try:
+            d["sources"] = json.loads(d.get("sources_json") or "[]")
+        except Exception:
+            d["sources"] = []
+        results.append(d)
+    return results
+
+
+def delete_user_bookmark(user_id: str, bookmark_id: str) -> bool:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM saved_bookmarks WHERE id = ? AND user_id = ?", (bookmark_id, user_id))
+    affected = cursor.rowcount
+    conn.commit()
+    conn.close()
+    return affected > 0

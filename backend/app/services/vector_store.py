@@ -7,6 +7,7 @@ SERVICES_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SERVICES_DIR.parent.parent.parent
 DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "vector_db"
 DEFAULT_COLLECTION_NAME = "legal_sections"
+CONSTITUTION_COLLECTION_NAME = "constitution_articles"
 
 
 def get_chroma_client(db_path: Optional[Path | str] = None) -> chromadb.ClientAPI:
@@ -24,7 +25,20 @@ def get_legal_sections_collection(
     db_path: Optional[Path | str] = None
 ) -> chromadb.Collection:
     """
-    Retrieves or creates the specified ChromaDB collection.
+    Retrieves or creates the specified ChromaDB collection (defaults to BNS 'legal_sections').
+    """
+    if client is None:
+        client = get_chroma_client(db_path=db_path)
+    return client.get_or_create_collection(name=collection_name)
+
+
+def get_constitution_collection(
+    client: Optional[chromadb.ClientAPI] = None,
+    collection_name: str = CONSTITUTION_COLLECTION_NAME,
+    db_path: Optional[Path | str] = None
+) -> chromadb.Collection:
+    """
+    Retrieves or creates the dedicated Constitution ChromaDB collection ('constitution_articles').
     """
     if client is None:
         client = get_chroma_client(db_path=db_path)

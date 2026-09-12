@@ -1,0 +1,362 @@
+"""
+Deterministic Legal Query Scope Guard / Router for VIDHI AI Legal Assistant.
+
+This module deterministically classifies a user query into one of four scopes:
+  1. 'bns'          -> Bharatiya Nyaya Sanhita, 2023 (criminal offences, punishments, BNS sections)
+  2. 'constitution' -> Constitution of India (Articles, Fundamental Rights, DPSP, amendments)
+  3. 'out_of_scope' -> Unrelated non-legal queries (weather, recipes, code, math, jokes, sports)
+  4. 'uncertain'    -> Ambiguous/situational legal queries needing clarification
+
+NO external LLM or Gemini API calls are used for classification.
+Rule matching supports English, Hindi, and Marathi.
+"""
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from typing import Optional, Tuple
+
+
+@dataclass
+class QueryScopeResult:
+    scope: str  # 'bns' | 'constitution' | 'out_of_scope' | 'uncertain'
+    confidence: float
+    reason: str
+
+
+# ─── REGEX / KEYWORD DEFINITIONS ─────────────────────────────────────────────
+
+# 1. OUT OF SCOPE PATTERNS
+RE_MATH = re.compile(
+    r"(?:\b\d+\s*(?:[\+\-\*\/×÷\^]|plus|minus|times|divided\s+by|multiplied\s+by)\s*\d+\b)"
+    r"|(?:\b(?:solve|calculate|evaluate|square\s+root|derivative|integral)\b(?!\s+(?:sentence|punishment|fine)))",
+    re.IGNORECASE,
+)
+
+RE_PROGRAMMING = re.compile(
+    r"\b(?:python|javascript|typescript|react|html|css|sql|java|c\+\+|golang|rust|"
+    r"write\s+code|debug|function|class\s+in|import\s+|npm|pip|compile|regex|algorithm|"
+    r"code\s+snippet|print\(|console\.log)\b",
+    re.IGNORECASE,
+)
+
+RE_WEATHER = re.compile(
+    r"\b(?:weather|temperature|forecast|rain\s+today|humidity|climate|rainfall|"
+    r"मौसम|तापमान|बारिश|हवामान|पाऊस)\b",
+    re.IGNORECASE,
+)
+
+RE_RECIPES = re.compile(
+    r"\b(?:recipe|biryani|cook|cooking|ingredients|how\s+to\s+make|bake|dish|"
+    r"रेसिपी|बिरयानी|पाककृती|कसे\s+बनवायचे|बनाने\s+की\s+विधि|जेवण)\b",
+    re.IGNORECASE,
+)
+
+RE_ENTERTAINMENT = re.compile(
+    r"\b(?:tell\s+me\s+a\s+joke|tell\s+a\s+joke|joke|riddle|funny\s+story|"
+    r"cricket\s+match|who\s+won|yesterday'?s\s+match|ipl|football|fifa|score|"
+    r"movie\s+review|box\s+office|song\s+lyrics|chutkula|चुटकुला|गाणे|सिनेमा)\b",
+    re.IGNORECASE,
+)
+
+RE_GENERAL_TRIVIA = re.compile(
+    r"\b(?:capital\s+of|distance\s+between|tallest\s+building|speed\s+of\s+light|"
+    r"who\s+is\s+(?:taylor\s+swift|elon\s+musk|messi|ronaldo))\b",
+    re.IGNORECASE,
+)
+
+
+# 2. CONSTITUTION PATTERNS
+RE_CONSTITUTION_CORE = re.compile(
+    r"\b(?:constitution(?:\s+of\s+india)?|constitutional|constituent\s+assembly|"
+    r"fundamental\s+rights?|fundamental\s+duties?|directive\s+principles?|dpsp|"
+    r"preamble|basic\s+structure|writ\s+petition|habeas\s+corpus|mandamus|certiorari|"
+    r"quo\s+warranto|constitutional\s+amendment|article\s+\d+[a-z]?)\b|"
+    r"(?:संविधान|भारतीय\s+संविधान|राज्यघटना|भारतीय\s+राज्यघटना|घटनेचे|घटनेतील|"
+    r"संवैधानिक|घटनात्मक|अनुच्छेद(?:\s+\d+[a-z]?)?|मूल\s+अधिकार|मौलिक\s+अधिकार|"
+    r"मूलभूत\s+हक्क|मूलभूत\s+अधिकार|नीति\s+निर्देशक|मार्गदर्शक\s+तत्त्वे|मार्गदर्शक\s+तत्व|"
+    r"समानता\s+का\s+अधिकार|समतेचा\s+हक्क|समतेचा\s+अधिकार|स्वातंत्र्याचा\s+हक्क|"
+    r"स्वातंत्र्याचा\s+अधिकार|प्रस्तावना|सरनामा)",
+    re.IGNORECASE,
+)
+
+
+# 3. UNCERTAIN / VAGUE SITUATIONAL PATTERNS
+RE_UNCERTAIN_SITUATIONAL = re.compile(
+    r"\b(?:tell\s+me\s+about\s+my\s+case|about\s+my\s+case|what\s+section\s+applies\s+to\s+my\s+situation|"
+    r"to\s+my\s+situation|i\s+have\s+a\s+legal\s+problem|my\s+legal\s+problem|legal\s+problem|"
+    r"my\s+neighbour\s+threatened\s+me|neighbour\s+threatened|neighbor\s+threatened|"
+    r"someone\s+threatened\s+me|threatened\s+me|harassing\s+me|cheated\s+me|"
+    r"what\s+should\s+i\s+do|how\s+to\s+file\s+a\s+case|help\s+with\s+my\s+case|need\s+legal\s+advice|"
+    r"legal\s+advice|need\s+a\s+lawyer|can\s+you\s+help\s+me\s+with\s+court)\b|"
+    r"(?:मेरा\s+केस|मेरी\s+स्थिति|मेरी\s+समस्या|कानूनी\s+समस्या|कानूनी\s+सलाह|"
+    r"पड़ोसी\s+ने\s+धमकी\s+दी|मुझे\s+धमकी\s+दी|मुझे\s+क्या\s+करना\s+चाहिए|"
+    r"माझा\s+केस|माझी\s+केस|माझी\s+परिस्थिती|माझी\s+समस्या|कायदेशीर\s+सल्ला|"
+    r"कायदेशीर\s+समस्या|शेजाऱ्याने\s+धमकी\s+दिली|मला\s+धमकी\s+दिली|मी\s+काय\s+करावे)",
+    re.IGNORECASE,
+)
+
+# Generic legal keywords indicating legal intent
+RE_GENERIC_LEGAL = re.compile(
+    r"\b(?:law|legal|court|lawyer|advocate|judge|fir|police|case|lawsuit|dispute|"
+    r"notice|hearing|bail|warrant|petition|justice|rights?|section|act)\b|"
+    r"(?:कानून|कानूनी|अदालत|न्यायालय|वकील|न्यायाधीश|पुलीस|पुलिस|मुकदमा|केस|"
+    r"कायदा|कायदेशीर|पोलीस|दावा|न्याय|अधिकार)",
+    re.IGNORECASE,
+)
+
+
+# 4. BNS PATTERNS (Criminal law, offences, punishments, statutory sections)
+RE_BNS_EXPLICIT = re.compile(
+    r"\b(?:bns|bharatiya\s+nyaya\s+sanhita|ipc|indian\s+penal\s+code|"
+    r"section\s+\d+[a-z]?|sec\.?\s*\d+[a-z]?)\b|"
+    r"(?:भारतीय\s+न्याय\s+संहिता|बीएनएस|धारा\s+\d+|कलम\s+\d+)",
+    re.IGNORECASE,
+)
+
+RE_CRIMINAL_TERMS = re.compile(
+    r"\b(?:theft|stolen|robbery|dacoity|extortion|burglary|trespass|snatching|"
+    r"murder|homicide|culpable\s+homicide|killing|killed|lynching|"
+    r"rape|sexual\s+assault|gang\s+rape|stalking|voyeurism|modesty|molestation|"
+    r"kidnapping|abduction|trafficking|hostage|"
+    r"assault|hurt|grievous\s+hurt|criminal\s+force|acid\s+attack|"
+    r"cheating|fraud|forgery|counterfeit|criminal\s+breach\s+of\s+trust|misappropriation|"
+    r"defamation|libel|slander|criminal\s+intimidation|"
+    r"riot|rioting|unlawful\s+assembly|affray|sedition|treason|waging\s+war|"
+    r"abetment|abetted|criminal\s+conspiracy|conspiracy|attempt|common\s+intention|"
+    r"self\s+defence|private\s+defence|insanity|unsound\s+mind|intoxication|"
+    r"crime|crimes|offence|offences|punishment|punishments|penalty|penalties|criminal\s+liability|"
+    r"imprisonment|fine|jail|dowry\s+death|cruelty)\b|"
+    r"(?:चोरी|लूट|डकैती|जबरन\s+वसूली|अतिचार|छीनाझपटी|"
+    r"हत्या|कत्ल|खून|मानव\s+वध|"
+    r"बलात्कार|लैंगिक\s+हमला|गैंग\s+रेप|छेड़छाड़|स्त्री\s+की\s+लज्जा|"
+    r"अपहरण|व्यपहरण|तस्करी|"
+    r"मारपीट|चोट|गंभीर\s+चोट|आपराधिक\s+बल|हमला|"
+    r"धोखा|धोखाधड़ी|जालसाजी|गबन|विश्वासघात|"
+    r"मानहानि|आपराधिक\s+धमकी|दंगा|बलवा|गैरकानूनी\s+जमाव|"
+    r"दुष्प्रेरण|आपराधिक\s+षड्यंत्र|षड्यंत्र|प्रयत्न|सामान्य\s+आशय|"
+    r"आत्मरक्षा|निजी\s+प्रतिरक्षा|विकृतचित्त|"
+    r"अपराध|सजा|दंड|कारावास|जेल|जुर्माना|दहेज\s+हत्या|क्रूरता|"
+    r"जबरी\s+चोरी|दरोडा|मारहाण|इजा|जखम|फसवणूक|बनावट|खोटेपणा|बदनामी|"
+    r"अपप्रेरणा|कट|कारस्थान|स्वसंरक्षण|खाजगी\s+बचाव|गुन्हा|शिक्षा|तुरुंगवास)",
+    re.IGNORECASE,
+)
+
+RE_CRIMINAL_QUESTION_PHRASES = re.compile(
+    r"\b(?:punishment\s+for|penalty\s+for|which\s+section|what\s+section|which\s+bns\s+section|"
+    r"deals\s+with|applies\s+to\s+(?:theft|murder|rape|fraud|cheating|kidnapping)|"
+    r"is\s+it\s+an?\s+offence|is\s+it\s+a\s+crime|definition\s+of)\b|"
+    r"(?:की\s+सजा|की\s+सज़ा|के\s+लिए\s+सजा|के\s+लिए\s+सज़ा|के\s+लिए\s+दंड|"
+    r"कौनसी\s+धारा|कौन\s+सी\s+धारा|किस\s+धारा|धारा\s+लागू|अपराध\s+है\s+क्या|"
+    r"शिक्षा\s+काय|साठी\s+शिक्षा|कोणते\s+कलम|कोणत्या\s+कलमात|गुन्हा\s+आहे\s+का)",
+    re.IGNORECASE,
+)
+
+
+# ─── NORMALIZATION ───────────────────────────────────────────────────────────
+
+def normalize_text(text: str) -> str:
+    """Normalize unicode and standardise whitespace."""
+    norm = unicodedata.normalize("NFKC", text or "")
+    # replace special typographic characters
+    norm = norm.replace("–", "-").replace("—", "-").replace("’", "'").replace("“", '"').replace("”", '"')
+    return norm.strip()
+
+
+# ─── QUERY SCOPE CLASSIFICATION ──────────────────────────────────────────────
+
+def classify_query_scope(query: str, lang: Optional[str] = None) -> QueryScopeResult:
+    """
+    Deterministically classify a user query into one of:
+      - 'bns'
+      - 'constitution'
+      - 'out_of_scope'
+      - 'uncertain'
+    
+    Order of evaluation:
+      1. Explicit Out-of-Scope (Math, Programming, Weather, Recipes, Jokes, Trivia).
+      2. Uncertain / Vague Situational checks (personal queries like 'tell me about my case').
+      3. Constitution checks (Articles, Fundamental Rights, Constitution terms).
+      4. BNS checks (Specific criminal offences, punishments, BNS sections).
+      5. Fallback:
+         - Generic legal intent without specifics -> 'uncertain'
+         - Completely unrelated text -> 'out_of_scope'
+    """
+    norm_q = normalize_text(query)
+    if not norm_q:
+        return QueryScopeResult(
+            scope="out_of_scope",
+            confidence=1.0,
+            reason="Empty query."
+        )
+
+    # ── Tier 1: Check Out-of-Scope non-legal queries ─────────────────────────
+    if (
+        RE_MATH.search(norm_q)
+        or RE_PROGRAMMING.search(norm_q)
+        or RE_WEATHER.search(norm_q)
+        or RE_RECIPES.search(norm_q)
+        or RE_ENTERTAINMENT.search(norm_q)
+        or RE_GENERAL_TRIVIA.search(norm_q)
+    ):
+        return QueryScopeResult(
+            scope="out_of_scope",
+            confidence=0.98,
+            reason="Query matches non-legal domain (math, programming, weather, recipe, entertainment, or trivia)."
+        )
+
+    # ── Tier 2: Check Uncertain / Ambiguous Personal Situations ──────────────
+    # (e.g. "Tell me about my case", "My neighbour threatened me", "I have a legal problem")
+    # Must precede BNS so vague statements aren't blindly routed to retrieval.
+    if RE_UNCERTAIN_SITUATIONAL.search(norm_q):
+        # Unless it specifically asks for a statutory definition, section number, or punishment
+        has_specific_crime = RE_CRIMINAL_TERMS.search(norm_q)
+        has_question_phrase = RE_CRIMINAL_QUESTION_PHRASES.search(norm_q)
+        has_explicit_bns = RE_BNS_EXPLICIT.search(norm_q)
+
+        # If it's a specific question asking section or punishment for an offence, route to BNS
+        # e.g., "What is the punishment for theft?" has crime and phrase, not uncertain.
+        # But "My neighbour threatened me" has crime-like word "threatened", but matches uncertain situational.
+        if (has_question_phrase or has_explicit_bns) and has_specific_crime and not re.search(r"\b(?:my\s+(?:case|situation|problem)|threatened\s+me)\b", norm_q, re.I):
+            pass  # Let BNS handle it
+        else:
+            return QueryScopeResult(
+                scope="uncertain",
+                confidence=0.95,
+                reason="Query is ambiguous or situational legal context requiring user clarification."
+            )
+
+    # ── Tier 3: Check Constitution queries ───────────────────────────────────
+    # (Articles, Fundamental Rights, Constitution of India, etc.)
+    has_constitution = bool(RE_CONSTITUTION_CORE.search(norm_q))
+    has_bns_named = bool(re.search(r"\b(?:bns|bharatiya\s+nyaya\s+sanhita|ipc|indian\s+penal\s+code)\b|(?:भारतीय\s+न्याय\s+संहिता|बीएनएस)", norm_q, re.I))
+
+    # If it refers to Constitution / Articles / Fundamental Rights and doesn't explicitly target BNS code
+    if has_constitution and not has_bns_named:
+        return QueryScopeResult(
+            scope="constitution",
+            confidence=0.96,
+            reason="Query refers to the Constitution of India, constitutional Articles, or Fundamental Rights."
+        )
+
+    # ── Tier 4: Check BNS queries ───────────────────────────────────────────
+    has_bns_explicit = bool(RE_BNS_EXPLICIT.search(norm_q))
+    has_crime_terms = bool(RE_CRIMINAL_TERMS.search(norm_q))
+    has_criminal_phrase = bool(RE_CRIMINAL_QUESTION_PHRASES.search(norm_q))
+
+    if has_bns_explicit or (has_crime_terms and has_criminal_phrase) or has_crime_terms:
+        # Check if the query is asking about criminal law / offences
+        return QueryScopeResult(
+            scope="bns",
+            confidence=0.95,
+            reason="Query relates to criminal offences, punishments, or Bharatiya Nyaya Sanhita (BNS) provisions."
+        )
+
+    # ── Tier 5: Fallback Analysis ────────────────────────────────────────────
+    # If generic legal words are present, but neither BNS offence nor Constitution Article matched
+    if RE_GENERIC_LEGAL.search(norm_q):
+        return QueryScopeResult(
+            scope="uncertain",
+            confidence=0.70,
+            reason="Query contains general legal terminology but lacks sufficient specifics for BNS retrieval."
+        )
+
+    # Completely unrelated query
+    return QueryScopeResult(
+        scope="out_of_scope",
+        confidence=0.90,
+        reason="Query does not relate to Indian criminal law or supported statutory legal documents."
+    )
+
+
+# ─── MULTILINGUAL CONTROLLED MESSAGES ────────────────────────────────────────
+
+def get_scope_response_message(scope: str, language: str = "en") -> Tuple[str, str, str]:
+    """
+    Returns (full_answer, short_answer, grounding_tag) for controlled responses.
+    Languages supported: 'en', 'hi', 'mr'.
+    """
+    lang = language.lower() if language else "en"
+
+    if scope == "constitution":
+        if lang == "hi":
+            full = (
+                "विधि (VIDHI) का सिमेंटिक सर्च और एआई रिट्रीवल वर्तमान में भारतीय न्याय संहिता, 2023 (BNS) "
+                "पर केंद्रित है। भारत के संविधान के अनुच्छेदों और मूल अधिकारों के लिए सिमेंटिक सर्च अभी सक्षम नहीं है। "
+                "आप संविधान व्यूअर के माध्यम से सीधे भारत के संविधान का आधिकारिक दस्तावेज देख व पढ़ सकते हैं।"
+            )
+            short = "संविधान सिमेंटिक सर्च अभी सक्षम नहीं है। आधिकारिक दस्तावेज संविधान व्यूअर में उपलब्ध है।"
+            tag = "Scope: Constitution Notice"
+        elif lang == "mr":
+            full = (
+                "विधी (VIDHI) चे सिमेंटिक सर्च आणि एआय रिट्रीव्हल सध्या भारतीय न्याय संहिता, 2023 (BNS) "
+                "वर केंद्रित आहे. भारताच्या संविधानासाठी सिमेंटिक शोध आणि इंडेक्सिंग अद्याप सक्षम केलेले नाही. "
+                "आपण संविधान व्ह्यूअर वापरून भारताचे संविधान थेट वाचू शकता."
+            )
+            short = "संविधान सिमेंटिक सर्च अद्याप सक्षम नाही. आपण संविधान व्ह्यूअरमध्ये दस्तऐवज पाहू शकता."
+            tag = "Scope: Constitution Notice"
+        else:
+            full = (
+                "VIDHI's semantic search and retrieval pipeline is currently focused on the Bharatiya Nyaya Sanhita, 2023 (BNS). "
+                "Semantic indexing for the Constitution of India (Articles and Fundamental Rights) is not enabled yet. "
+                "You can inspect and browse the official Constitution of India document directly using the Constitution Viewer."
+            )
+            short = "Constitution semantic search is not enabled yet. The document is available in the Constitution Viewer."
+            tag = "Scope: Constitution Notice"
+
+    elif scope == "out_of_scope":
+        if lang == "hi":
+            full = (
+                "यह प्रश्न कार्यक्षेत्र से बाहर (Out of Scope) है। विधि (VIDHI) वर्तमान में भारतीय आपराधिक कानून "
+                "और संबंधित वैधानिक दस्तावेजों (भारतीय न्याय संहिता, 2023) पर केंद्रित है। "
+                "कृपया भारतीय आपराधिक कानून, अपराधों, सजाओं या बीएनएस धाराओं से संबंधित प्रश्न पूछें।"
+            )
+            short = "प्रश्न कार्यक्षेत्र से बाहर है। विधि केवल भारतीय आपराधिक कानून (BNS 2023) में सहायता प्रदान करती है।"
+            tag = "Scope: Out of Scope"
+        elif lang == "mr":
+            full = (
+                "हा प्रश्न कार्यकक्षेबाहेर (Out of Scope) आहे. विधी (VIDHI) सध्या भारतीय फौजदारी कायदा "
+                "आणि संबंधित कायदेशीर दस्तऐवजांवर (भारतीय न्याय संहिता, 2023) केंद्रित आहे. "
+                "कृपया भारतीय फौजदारी कायदा, गुन्हे, शिक्षा किंवा बीएनएस कलमांशी संबंधित प्रश्न विचारा."
+            )
+            short = "प्रश्न कार्यकक्षेबाहेर आहे. विधी केवळ भारतीय फौजदारी कायद्यासाठी (BNS 2023) सहाय्य करते."
+            tag = "Scope: Out of Scope"
+        else:
+            full = (
+                "This query is out of scope. VIDHI currently focuses on Indian criminal-law assistance and related "
+                "statutory legal documents (Bharatiya Nyaya Sanhita, 2023). "
+                "Please ask questions related to Indian criminal law, offences, penalties, or BNS sections."
+            )
+            short = "Query is out of scope. VIDHI currently focuses on Indian criminal law (BNS 2023)."
+            tag = "Scope: Out of Scope"
+
+    elif scope == "uncertain":
+        if lang == "hi":
+            full = (
+                "आपका प्रश्न कानूनी विषय से संबंधित प्रतीत होता है, लेकिन सटीक जानकारी देने के लिए अधिक विशिष्ट विवरण की आवश्यकता है। "
+                "कृपया अधिक संदर्भ प्रदान करें, जैसे कि विशिष्ट अपराध (उदा. चोरी, मारपीट, धोखाधड़ी), स्थिति, या बीएनएस धारा जिसके बारे में आप जानना चाहते हैं।"
+            )
+            short = "कृपया अधिक विवरण प्रदान करें ताकि विधि (VIDHI) आपकी सटीक बीएनएस धारा या कानूनी प्रावधान खोजने में मदद कर सके।"
+            tag = "Scope: Clarification Required"
+        elif lang == "mr":
+            full = (
+                "आपला प्रश्न कायदेशीर विषयाशी संबंधित वाटतो, परंतु अचूक माहिती देण्यासाठी अधिक स्पष्ट तपशीलाची आवश्यकता आहे. "
+                "कृपया अधिक संदर्भ द्या, जसे की विशिष्ट गुन्हा (उदा. चोरी, मारहाण, फसवणूक), परिस्थिती किंवा बीएनएस कलम ज्याबद्दल आपल्याला माहिती हवी आहे."
+            )
+            short = "कृपया अधिक तपशील द्या जेणेकरून विधी (VIDHI) आपल्याला योग्य बीएनएस तरतूद शोधण्यात मदत करू शकेल."
+            tag = "Scope: Clarification Required"
+        else:
+            full = (
+                "Your query appears to be legal-related, but requires more specific details before searching statutory provisions. "
+                "Please provide more context, such as the specific offence (e.g., theft, assault, cheating), factual situation, "
+                "or BNS section you are inquiring about."
+            )
+            short = "Please provide more specific details about the offence, situation, or BNS section."
+            tag = "Scope: Clarification Required"
+
+    else:
+        full = ""
+        short = ""
+        tag = ""
+
+    return full, short, tag

@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background-color: #080C14;
+    color: #F7F4EB;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+/* Premium Restrained Glassmorphism */
+.glass-panel {
+  background: rgba(10, 15, 25, 0.60);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 
+    0 20px 40px -15px rgba(0, 0, 0, 0.7),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.glass-panel-subtle {
+  background: rgba(10, 15, 25, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 
+    0 10px 25px -10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-pill {
+  background: rgba(10, 15, 25, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* Natural Cinematic Overlays (Keeps Supreme Court Clearly Visible & Architectural) */
+.cinematic-vignette-subtle {
+  background: radial-gradient(circle at 55% 45%, transparent 35%, rgba(8, 12, 20, 0.35) 75%, rgba(8, 12, 20, 0.75) 100%);
+}
+
+.cinematic-text-readability {
+  background: radial-gradient(circle at 15% 75%, rgba(8, 12, 20, 0.65) 0%, rgba(8, 12, 20, 0.3) 45%, transparent 70%);
+}
+
+.cinematic-bottom-subtle {
+  background: linear-gradient(to top, rgba(8, 12, 20, 0.8) 0%, rgba(8, 12, 20, 0.3) 25%, transparent 60%);
+}
+
+.cinematic-top-subtle {
+  background: linear-gradient(to bottom, rgba(8, 12, 20, 0.65) 0%, rgba(8, 12, 20, 0.2) 20%, transparent 40%);
+}
+
+/* 3D Depth Helpers */
+.perspective-container {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Custom Scrollbar for Modals */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(10, 15, 25, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(197, 168, 128, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(197, 168, 128, 0.6);
+}
