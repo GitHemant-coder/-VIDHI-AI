@@ -49,6 +49,8 @@ export const AskVidhiModal = ({
   const [query, setQuery] = useState('');
   const [selectedLang, setSelectedLang] = useState(currentLang);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState(1);
+  const [detectedScope, setDetectedScope] = useState(null);
   const [askResult, setAskResult] = useState(null);
   const [isShortMode, setIsShortMode] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -124,18 +126,18 @@ export const AskVidhiModal = ({
   const localizedContent = {
     en: {
       title: 'Ask Vidhi',
-      tabAsk: 'Ask Law (BNS)',
+      tabAsk: 'Ask Law (BNS + BNSS)',
       tabDoc: 'Document Analysis',
       tabHistory: 'History',
       tabBookmarks: 'Saved Bookmarks',
-      placeholder: 'Ask a question on Indian criminal law (e.g. What is the punishment for murder?)',
+      placeholder: 'Ask a question on Indian criminal law (e.g. What is the punishment for murder? / What is the procedure for arrest?)',
       buttonText: 'Search Law',
       exampleLabel: 'Sample legal inquiries:',
       examples: [
         'What is the punishment for murder?',
-        'What is the definition of murder?',
+        'What is the procedure for arrest?',
         'What is theft under BNS?',
-        'What is the penalty for kidnapping under BNS?',
+        'What is bail under BNSS?',
       ],
       answerHeading: 'Document-Grounded Legal Answer',
       shortAnswerHeading: 'Concise Summary (Short Answer)',
@@ -155,18 +157,18 @@ export const AskVidhiModal = ({
     },
     hi: {
       title: 'विधि से पूछें',
-      tabAsk: 'कानून पूछें (BNS)',
+      tabAsk: 'कानून पूछें (BNS + BNSS)',
       tabDoc: 'दस्तावेज विश्लेषण',
       tabHistory: 'इतिहास',
       tabBookmarks: 'सहेजे गए उत्तर',
-      placeholder: 'भारतीय आपराधिक कानून पर प्रश्न पूछें (उदा. हत्या के लिए क्या सजा है?)',
+      placeholder: 'भारतीय आपराधिक कानून पर प्रश्न पूछें (उदा. हत्या की सजा / गिरफ्तारी की प्रक्रिया)',
       buttonText: 'कानून खोजें',
       exampleLabel: 'उदाहरण कानूनी प्रश्न:',
       examples: [
         'हत्या के लिए क्या सजा है?',
-        'हत्या की परिभाषा क्या है?',
+        'गिरफ्तारी की प्रक्रिया क्या है?',
         'चोरी की परिभाषा क्या है?',
-        'अपहरण के लिए बीएनएस में क्या प्रावधान है?',
+        'जमानत क्या है?',
       ],
       answerHeading: 'दस्तावेज-आधारित कानूनी उत्तर',
       shortAnswerHeading: 'संक्षिप्त कानूनी सारांश',
@@ -186,18 +188,18 @@ export const AskVidhiModal = ({
     },
     mr: {
       title: 'विधीला विचारा',
-      tabAsk: 'कायदे विचारा (BNS)',
+      tabAsk: 'कायदे विचारा (BNS + BNSS)',
       tabDoc: 'दस्तऐवज विश्लेषण',
       tabHistory: 'इतिहास',
       tabBookmarks: 'जतन केलेली उत्तरे',
-      placeholder: 'भारतीय फौजदारी कायद्यावर प्रश्न विचारा (उदा. हत्यासाठी काय शिक्षा आहे?)',
+      placeholder: 'भारतीय फौजदारी कायद्यावर प्रश्न विचारा (उदा. हत्यासाठी शिक्षा / अटकेची प्रक्रिया)',
       buttonText: 'कायदे शोधा',
       exampleLabel: 'उदाहरणे:',
       examples: [
         'हत्यासाठी शिक्षा काय आहे?',
-        'हत्या म्हणजे काय?',
+        'अटकेची प्रक्रिया काय आहे?',
         'चोरी म्हणजे काय?',
-        'अपहरणासाठी बीएनएस मध्ये काय शिक्षा आहे?',
+        'जामीन म्हणजे काय?',
       ],
       answerHeading: 'दस्तऐवज-आधारित कायदेशीर उत्तर',
       shortAnswerHeading: 'थोडक्यात कायदेशीर सारांश',
@@ -227,6 +229,8 @@ export const AskVidhiModal = ({
     }
 
     setIsLoading(true);
+    setLoadingStage(1); // Stage 1: "Analyzing legal query..."
+    setDetectedScope(null);
     setErrorMessage(null);
     setAskResult(null);
     setIsShortMode(false);
@@ -238,6 +242,27 @@ export const AskVidhiModal = ({
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
+
+      // 1. Instant scope check for UI Stage 2 routing feedback
+      try {
+        const scopeRes = await fetch(`${API_BASE_URL}/api/scope`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q }),
+          signal: AbortSignal.timeout(4000),
+        });
+        if (scopeRes.ok) {
+          const scopeData = await scopeRes.json();
+          setDetectedScope(scopeData);
+          setLoadingStage(2); // Stage 2: Scope Selected
+          await new Promise(r => setTimeout(r, 450));
+        }
+      } catch (scopeErr) {
+        console.warn('Scope API call non-blocking fallback:', scopeErr);
+      }
+
+      // 2. Stage 3: Retrieving provisions
+      setLoadingStage(3);
 
       const response = await fetch(`${API_BASE_URL}/api/ask`, {
         method: 'POST',
@@ -252,8 +277,18 @@ export const AskVidhiModal = ({
         throw new Error(detail);
       }
 
+      // 3. Stage 4: Preparing grounded explanation
+      setLoadingStage(4);
+      await new Promise(r => setTimeout(r, 300));
+
       const data = await response.json();
       setAskResult(data);
+      if (data.scope) {
+        setDetectedScope({
+          scope: data.scope,
+          act_name: data.act_name || (data.scope === 'bnss' ? 'BNSS 2023' : 'BNS 2023')
+        });
+      }
 
       if (data.sources && data.sources.length > 0) {
         setExpandedSectionId(data.sources[0].section_number);
@@ -433,7 +468,7 @@ export const AskVidhiModal = ({
                 </span>
               </div>
               <p className="text-[10px] text-legal-ivory/50 font-sans tracking-wide">
-                Bharatiya Nyaya Sanhita, 2023 · 358 Validated Sections
+                Document-Grounded Legal Assistant · BNS + BNSS
               </p>
             </div>
           </div>
@@ -559,7 +594,7 @@ export const AskVidhiModal = ({
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 bg-gradient-to-b from-[#080C14] to-[#06090F]">
 
           {/* ══════════════════════════════════════════════════════════ */}
-          {/* TAB 1: ASK LAW (BNS)                                       */}
+          {/* TAB 1: ASK LAW (BNS + BNSS)                                */}
           {/* ══════════════════════════════════════════════════════════ */}
           {activeTab === 'ask' && (
             <div className="space-y-5">
@@ -593,7 +628,7 @@ export const AskVidhiModal = ({
                   <div className="flex items-center justify-between pt-2 pb-1 px-3 border-t border-white/5 mt-1">
                     <div className="flex items-center gap-2 text-[11px] text-legal-ivory/50">
                       <BookOpen className="w-3.5 h-3.5 text-legal-gold/70" />
-                      <span>BNS 2023 Statutory Corpus · ChromaDB · E5 Multilingual</span>
+                      <span>Document-Grounded Corpus (BNS + BNSS) · ChromaDB · E5 Multilingual</span>
                     </div>
                     <button
                       type="submit"
@@ -639,20 +674,85 @@ export const AskVidhiModal = ({
                 </div>
               )}
 
-              {/* ── Loading ───────────────────────────────────────────────── */}
+              {/* ── Loading (Dynamic Scope Routing & 4-Stage UX) ─────────── */}
               {isLoading && (
                 <div className="p-8 rounded-2xl glass-panel border border-amber-400/20 flex flex-col items-center justify-center text-center space-y-4 animate-fade-in">
                   <div className="relative w-12 h-12">
                     <div className="absolute inset-0 rounded-full border-2 border-amber-400/20 animate-ping" />
                     <div className="w-12 h-12 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
                   </div>
-                  <div>
-                    <p className="font-serif text-base text-legal-ivory font-semibold">
-                      Retrieving Bharatiya Nyaya Sanhita, 2023 Provisions...
-                    </p>
-                    <p className="text-xs text-legal-ivory/50 mt-1">
-                      Querying vector database · Synthesizing grounded statutory answer
-                    </p>
+
+                  <div className="space-y-2 max-w-md">
+                    {/* Stage 1 */}
+                    {loadingStage === 1 && (
+                      <>
+                        <p className="font-serif text-base text-legal-ivory font-semibold">
+                          Analyzing legal query...
+                        </p>
+                        <p className="text-xs text-legal-ivory/50">
+                          Classifying statutory domain &amp; legal scope
+                        </p>
+                      </>
+                    )}
+
+                    {/* Stage 2 */}
+                    {loadingStage === 2 && (
+                      <>
+                        <p className="font-serif text-base text-amber-300 font-semibold flex items-center justify-center gap-2">
+                          <Sparkles className="w-4 h-4 text-legal-gold" />
+                          {detectedScope?.scope === 'bnss' ? 'BNSS 2023 selected' :
+                           detectedScope?.scope === 'bns' ? 'BNS 2023 selected' :
+                           detectedScope?.scope === 'constitution' ? 'Constitution of India selected' :
+                           detectedScope?.scope === 'out_of_scope' ? 'Out of scope query detected' :
+                           'Legal source could not be determined'}
+                        </p>
+                        <p className="text-xs text-legal-ivory/60">
+                          {detectedScope?.scope === 'bnss' ? 'Searching BNSS provisions...' :
+                           detectedScope?.scope === 'bns' ? 'Searching BNS provisions...' :
+                           detectedScope?.scope === 'constitution' ? 'Opening Constitution references...' :
+                           detectedScope?.scope === 'out_of_scope' ? 'Evaluating query relevance...' :
+                           'Please clarify your criminal law query...'}
+                        </p>
+                      </>
+                    )}
+
+                    {/* Stage 3 */}
+                    {loadingStage === 3 && (
+                      <>
+                        <p className="font-serif text-base text-legal-ivory font-semibold">
+                          Retrieving relevant legal provision...
+                        </p>
+                        <p className="text-xs text-legal-ivory/50">
+                          {detectedScope?.scope === 'bnss'
+                            ? 'Searching BNSS provisions...'
+                            : 'Searching BNS provisions...'}
+                        </p>
+                      </>
+                    )}
+
+                    {/* Stage 4 */}
+                    {loadingStage === 4 && (
+                      <>
+                        <p className="font-serif text-base text-emerald-300 font-semibold flex items-center justify-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          Preparing grounded explanation...
+                        </p>
+                        <p className="text-xs text-legal-ivory/50">
+                          Synthesizing statutory text &amp; generating clear guidance
+                        </p>
+                      </>
+                    )}
+
+                    {/* Dynamic Footer Badge */}
+                    <div className="pt-2">
+                      <span className="text-[10px] font-mono px-3 py-1 rounded-full bg-black/40 text-legal-gold/80 border border-amber-500/20">
+                        {detectedScope?.scope === 'bnss'
+                          ? 'BNSS 2023 · ChromaDB · E5 Multilingual'
+                          : detectedScope?.scope === 'bns'
+                          ? 'BNS 2023 · ChromaDB · E5 Multilingual'
+                          : 'BNS + BNSS Corpus · ChromaDB · E5 Multilingual'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               )}
@@ -699,7 +799,7 @@ export const AskVidhiModal = ({
                               The Constitution of India
                             </span>
                             <span className="text-[10px] text-legal-ivory/50 font-sans">
-                              Semantic search is focused on BNS 2023. Browse the official Constitution document:
+                              Semantic search is focused on criminal statutory acts (BNS &amp; BNSS). Browse the official Constitution document:
                             </span>
                           </div>
                         </div>
@@ -736,7 +836,7 @@ export const AskVidhiModal = ({
                     </div>
                   )}
 
-                  {/* ── Prominent BNS Legal Source Area ────────────────────────── */}
+                  {/* ── Dynamic Legal Source Banner & Primary Source Card ───────── */}
                   {askResult.sources && askResult.sources.length > 0 && (
                     <div className="p-4 rounded-2xl glass-panel border border-amber-400/40 bg-gradient-to-br from-amber-950/25 via-[#0B0F17]/90 to-[#070A0F] shadow-lg shadow-amber-950/20 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
@@ -746,17 +846,21 @@ export const AskVidhiModal = ({
                           </div>
                           <div>
                             <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-legal-gold block">
-                              {t.legalSourceBanner}
+                              {askResult.scope === 'bnss'
+                                ? 'LEGAL SOURCE · BHARATIYA NAGARIK SURAKSHA SANHITA (BNSS), 2023'
+                                : askResult.scope === 'bns'
+                                ? 'LEGAL SOURCE · BHARATIYA NYAYA SANHITA (BNS), 2023'
+                                : `LEGAL SOURCE · ${askResult.act_name || 'STATUTORY CORPUS'}`}
                             </span>
                             <span className="text-[10px] text-legal-ivory/50 font-sans">
-                              Statutory provisions retrieved directly from Bharatiya Nyaya Sanhita, 2023
+                              Statutory provisions retrieved directly from {askResult.act_name || (askResult.scope === 'bnss' ? 'Bharatiya Nagarik Suraksha Sanhita, 2023' : 'Bharatiya Nyaya Sanhita, 2023')}
                             </span>
                           </div>
                         </div>
 
                         <span className="text-[9px] font-mono px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
                           <ShieldCheck className="w-2.5 h-2.5" />
-                          {askResult.grounding_tag || "Source: BNS 2023 • Document Grounded"}
+                          {askResult.grounding_tag || `Source: ${askResult.act_name || 'BNS/BNSS'} • Document Grounded`}
                         </span>
                       </div>
 
@@ -767,7 +871,7 @@ export const AskVidhiModal = ({
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-500/40">
-                                Section {askResult.sources[0].section_number}
+                                {askResult.sources[0].act_name || (askResult.scope === 'bnss' ? 'BNSS 2023' : 'BNS 2023')} Section {askResult.sources[0].section_number}
                               </span>
                               <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                                 {t.primarySourceLabel}
@@ -797,25 +901,28 @@ export const AskVidhiModal = ({
                               {t.additionalSourcesLabel} ({askResult.sources.length - 1}):
                             </span>
                             <ul className="space-y-1.5 text-xs text-legal-ivory/80 font-sans">
-                              {askResult.sources.slice(1).map((s, idx) => (
-                                <li key={idx} className="flex items-center justify-between gap-2 py-0.5 px-2 rounded-lg bg-black/30 border border-white/5 hover:border-white/10">
-                                  <div className="flex items-center gap-2 truncate">
-                                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/5 text-amber-200/90 border border-white/10 shrink-0">
-                                      BNS Section {s.section_number}
-                                    </span>
-                                    <span className="text-xs text-legal-ivory/90 truncate">
-                                      — {s.section_title}
-                                    </span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleExpand(s.section_number)}
-                                    className="text-[11px] font-mono text-legal-gold/70 hover:text-legal-gold underline shrink-0"
-                                  >
-                                    {expandedSectionId === s.section_number ? 'Hide' : 'View'}
-                                  </button>
-                                </li>
-                              ))}
+                              {askResult.sources.slice(1).map((s, idx) => {
+                                const sourceAct = s.act_name || (askResult.scope === 'bnss' ? 'BNSS 2023' : 'BNS 2023');
+                                return (
+                                  <li key={idx} className="flex items-center justify-between gap-2 py-0.5 px-2 rounded-lg bg-black/30 border border-white/5 hover:border-white/10">
+                                    <div className="flex items-center gap-2 truncate">
+                                      <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/5 text-amber-200/90 border border-white/10 shrink-0">
+                                        {sourceAct} Section {s.section_number}
+                                      </span>
+                                      <span className="text-xs text-legal-ivory/90 truncate">
+                                        — {s.section_title}
+                                      </span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleExpand(s.section_number)}
+                                      className="text-[11px] font-mono text-legal-gold/70 hover:text-legal-gold underline shrink-0"
+                                    >
+                                      {expandedSectionId === s.section_number ? 'Hide' : 'View'}
+                                    </button>
+                                  </li>
+                                );
+                              })}
                             </ul>
                           </div>
                         )}
@@ -846,7 +953,7 @@ export const AskVidhiModal = ({
                           : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
                       }`}>
                         <ShieldCheck className="w-2.5 h-2.5" />
-                        {askResult.grounding_tag || "Source: BNS 2023 • Document Grounded"}
+                        {askResult.grounding_tag || `Source: ${askResult.act_name || 'BNS/BNSS'} • Document Grounded`}
                       </span>
                     </div>
 
@@ -877,7 +984,7 @@ export const AskVidhiModal = ({
                         </button>
 
                         <span className="text-[11px] font-mono text-legal-ivory/50">
-                          {askResult.grounding_tag || `Source: BNS Section ${askResult.sources?.[0]?.section_number}`}
+                          {askResult.grounding_tag || `Source: ${askResult.act_name || 'BNS/BNSS'} Section ${askResult.sources?.[0]?.section_number}`}
                         </span>
                       </div>
                     )}
@@ -902,6 +1009,10 @@ export const AskVidhiModal = ({
                       {askResult.sources.map((src, index) => {
                         const isExpanded = expandedSectionId === src.section_number;
                         const isRankOne = index === 0;
+                        const actAbbr = src.act_name || (askResult.scope === 'bnss' ? 'BNSS 2023' : 'BNS 2023');
+                        const actFullName = src.act_name?.includes('Nagarik') || askResult.scope === 'bnss'
+                          ? 'Bharatiya Nagarik Suraksha Sanhita, 2023'
+                          : 'Bharatiya Nyaya Sanhita, 2023';
 
                         return (
                           <div
@@ -920,7 +1031,7 @@ export const AskVidhiModal = ({
                               <div className="space-y-1.5 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-500/40">
-                                    Section {src.section_number}
+                                    {actAbbr} Section {src.section_number}
                                   </span>
                                   {isRankOne && (
                                     <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
@@ -945,7 +1056,7 @@ export const AskVidhiModal = ({
                                     e.stopPropagation();
                                     handleCopyText(
                                       src.section_number,
-                                      `BNS Section ${src.section_number}: ${src.section_title}\n\n${src.content}`
+                                      `${actAbbr} Section ${src.section_number}: ${src.section_title}\n\n${src.content}`
                                     );
                                   }}
                                   className="p-1.5 rounded-lg hover:bg-white/10 text-legal-ivory/60 hover:text-legal-gold transition-colors"
@@ -963,7 +1074,7 @@ export const AskVidhiModal = ({
                             <div className={`px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-legal-ivory/85 border-t border-white/5 bg-black/40 ${isExpanded ? 'block' : 'hidden'}`}>
                               <div className="pt-3 pb-2 text-[11px] font-mono text-legal-ivory/50 uppercase tracking-wider flex items-center gap-1.5">
                                 <FileText className="w-3.5 h-3.5 text-legal-gold" />
-                                <span>Statutory Provision from Bharatiya Nyaya Sanhita, 2023:</span>
+                                <span>Statutory Provision from {actFullName}:</span>
                               </div>
 
                               <div className="p-3.5 rounded-xl bg-black/60 border border-white/10 font-sans leading-relaxed text-legal-ivory/90 whitespace-pre-wrap selection:bg-amber-800/40">
@@ -973,7 +1084,7 @@ export const AskVidhiModal = ({
                               <div className="mt-3.5 pt-2.5 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-legal-ivory/50 font-sans">
                                 <div className="flex items-center gap-1.5 text-legal-gold/90 font-medium">
                                   <BookOpen className="w-3.5 h-3.5" />
-                                  <span>{t.sourceLabel}</span>
+                                  <span>Authoritative Source: {actFullName}</span>
                                 </div>
                                 {src.source_pages && src.source_pages.length > 0 && (
                                   <span className="font-mono text-[10px] text-legal-ivory/40">
@@ -1258,7 +1369,7 @@ export const AskVidhiModal = ({
         <div className="px-6 py-3 border-t border-white/10 bg-[#0B0F17]/95 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/50 shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>VIDHI RAG • Answers grounded in provided legal documents (BNS, 2023)</span>
+            <span>VIDHI RAG • Answers grounded in provided legal documents (BNS &amp; BNSS, 2023)</span>
           </div>
           <div className="flex items-center gap-3">
             <span>English · हिन्दी · मराठी Supported</span>

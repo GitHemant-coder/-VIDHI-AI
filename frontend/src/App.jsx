@@ -11,6 +11,7 @@ import { AboutModal } from './components/AboutModal';
 import { AuthModal } from './components/AuthModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { BnsExplorerModal } from './components/BnsExplorerModal';
+import { BnssExplorerModal } from './components/BnssExplorerModal';
 import { BnsCompareModal } from './components/BnsCompareModal';
 import { authService } from './services/auth';
 import { Landmark } from 'lucide-react';
@@ -30,6 +31,7 @@ export default function App() {
   const [isLegalSourcesOpen, setIsLegalSourcesOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isBnsExplorerOpen, setIsBnsExplorerOpen] = useState(false);
+  const [isBnssExplorerOpen, setIsBnssExplorerOpen] = useState(false);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
 
   // Mouse Parallax Coordinates for 3D Layering
@@ -196,6 +198,7 @@ export default function App() {
           onOpenLegalSources={() => setIsLegalSourcesOpen(true)}
           onOpenAbout={() => setIsAboutOpen(true)}
           onOpenBnsExplorer={() => setIsBnsExplorerOpen(true)}
+          onOpenBnssExplorer={() => setIsBnssExplorerOpen(true)}
           onOpenCompare={() => setIsCompareOpen(true)}
           user={user}
           onOpenAuth={() => {
@@ -265,7 +268,7 @@ export default function App() {
           <div className="mt-6 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/60 font-sans">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              <span>Bharatiya Nyaya Sanhita (358 Sections) Indexed & Grounded</span>
+              <span>BNS (358) &amp; BNSS (531) Sections Indexed &amp; Grounded</span>
             </div>
 
             <div className="flex items-center gap-4">
@@ -364,12 +367,22 @@ export default function App() {
           setIsLegalSourcesOpen(false);
           setIsBnsExplorerOpen(true);
         }}
+        onOpenBnssExplorer={() => {
+          setIsLegalSourcesOpen(false);
+          setIsBnssExplorerOpen(true);
+        }}
       />
 
       {/* BNS Section Explorer Modal (Direct Structured Access) */}
       <BnsExplorerModal 
         isOpen={isBnsExplorerOpen}
         onClose={() => setIsBnsExplorerOpen(false)}
+      />
+
+      {/* BNSS Section Explorer Modal (Direct Structured Access) */}
+      <BnssExplorerModal 
+        isOpen={isBnssExplorerOpen}
+        onClose={() => setIsBnssExplorerOpen(false)}
       />
 
       {/* BNS Section Comparison Modal (Side-by-Side Structured Comparison) */}

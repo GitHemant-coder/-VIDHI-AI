@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.services.retriever import search_legal_sections
+from app.services.bnss_retriever import retrieve_bnss
 from app.services.query_scope import classify_query_scope, get_scope_response_message
 from app.services.gemini_service import (
     gemini_health, 
@@ -47,6 +48,11 @@ from app.services.bns_explorer_service import (
     get_bns_sections,
     get_bns_section_by_number,
     get_total_bns_sections_count
+)
+from app.services.bnss_explorer_service import (
+    get_bnss_sections,
+    get_bnss_section_by_number,
+    get_total_bnss_sections_count
 )
 from app.services.bns_comparison_service import (
     compare_sections,
@@ -132,9 +138,21 @@ class AskResponse(BaseModel):
     gemini_used: bool = True
     disclaimer: str = (
         "VIDHI provides informational legal assistance grounded strictly in provided legal documents "
-        "(Bharatiya Nyaya Sanhita, 2023) and is not a substitute for professional legal advice."
+        "(Bharatiya Nyaya Sanhita, 2023 and Bharatiya Nagarik Suraksha Sanhita, 2023) and is not a substitute for professional legal advice."
     )
     scope: str = "bns"
+
+
+class ScopeRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=2000, description="Legal question")
+    language: Optional[str] = Field("en", description="Target response language")
+
+
+class ScopeCheckResponse(BaseModel):
+    question: str
+    scope: str
+    act_name: str
+    reason: str
 
 
 class UserResponse(BaseModel):
@@ -717,6 +735,35 @@ def detect_language(text: str, requested_lang: Optional[str] = None) -> str:
     return "hi"
 
 
+@app.post("/api/scope", response_model=ScopeCheckResponse)
+def check_scope_endpoint(request: ScopeRequest):
+    """
+    Fast deterministic query scope & legal act router check (<1ms response time).
+    Exposes backend query_scope routing decision directly to frontend for dynamic UI states.
+    """
+    q = request.question.strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="Question cannot be empty.")
+    
+    req_lang = detect_language(q, request.language)
+    res = classify_query_scope(q, req_lang)
+    
+    act_name_map = {
+        "bns": "BNS 2023",
+        "bnss": "BNSS 2023",
+        "constitution": "Constitution of India",
+        "out_of_scope": "Out of Scope",
+        "uncertain": "Uncertain Scope"
+    }
+    
+    return ScopeCheckResponse(
+        question=q,
+        scope=res.scope,
+        act_name=act_name_map.get(res.scope, "BNS 2023"),
+        reason=res.reason
+    )
+
+
 @app.post("/api/ask", response_model=AskResponse)
 def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depends(get_current_user_optional)):
     """
@@ -739,8 +786,8 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
     scope_res = classify_query_scope(question, req_lang)
     logger.info(f"Pipeline Step 1b [Query Scope]: Scope='{scope_res.scope}', Reason='{scope_res.reason}'")
 
-    if scope_res.scope != "bns":
-        # Non-BNS queries (constitution, out_of_scope, uncertain) bypass BNS retrieval and Gemini
+    if scope_res.scope in ["constitution", "out_of_scope", "uncertain"]:
+        # Non-retrieval queries (constitution, out_of_scope, uncertain) bypass retrieval and Gemini
         full_answer, short_answer, grounding_tag = get_scope_response_message(scope_res.scope, req_lang)
 
         if current_user:
@@ -768,40 +815,78 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
             scope=scope_res.scope,
         )
 
-    # ── Step 2: BNS Semantic Retrieval from ChromaDB ───────────────────────────
-    try:
-        raw_results = search_legal_sections(query=question, top_k=5)
-    except Exception as e:
-        logger.error("BNS retrieval failed for ask endpoint: %s", e, exc_info=True)
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to retrieve relevant BNS sections. Please check backend logs."
-        )
+    # ── Step 2: Semantic Retrieval from ChromaDB based on Scope ─────────────
+    if scope_res.scope == "bnss":
+        try:
+            raw_results = retrieve_bnss(query=question, top_k=5)
+        except Exception as e:
+            logger.error("BNSS retrieval failed for ask endpoint: %s", e, exc_info=True)
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to retrieve relevant BNSS sections. Please check backend logs."
+            )
 
-    if not raw_results:
-        raise HTTPException(
-            status_code=404,
-            detail="No relevant BNS sections found for this question. Try rephrasing."
-        )
+        if not raw_results:
+            raise HTTPException(
+                status_code=404,
+                detail="No relevant BNSS sections found for this question. Try rephrasing."
+            )
 
-    retrieved_sec_nums = [r.get("section_number", "") for r in raw_results]
-    logger.info(f"Pipeline Step 2 [Retrieved Sections]: {retrieved_sec_nums}")
+        sources: List[SourceSection] = []
+        for r in raw_results:
+            chap_title = r.get("chapter", "")
+            chapter_str = chap_title if chap_title else "BNSS Provisions"
+            sources.append(SourceSection(
+                section_number=str(r.get("section_number", "")),
+                section_title=str(r.get("section_title", "")),
+                chapter=chapter_str,
+                content=str(r.get("text", "")),
+                act=r.get("act") or "Bharatiya Nagarik Suraksha Sanhita, 2023",
+                source_pages=r.get("source_pages"),
+                relevance_score=round(float(r.get("final_dist", r.get("distance", 0.0))), 4),
+            ))
 
-    # ── Step 2: Format retrieved sections as sources ─────────────────────────
-    sources: List[SourceSection] = []
-    for r in raw_results:
-        chap_num = r.get("chapter_number", "")
-        chap_title = r.get("chapter_title", "")
-        chapter_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else "BNS Provisions"
-        sources.append(SourceSection(
-            section_number=str(r.get("section_number", "")),
-            section_title=str(r.get("section_title", "")),
-            chapter=chapter_str,
-            content=str(r.get("text", "")),
-            act=r.get("act_name") or "Bharatiya Nyaya Sanhita, 2023",
-            source_pages=r.get("source_pages"),
-            relevance_score=round(float(r.get("distance", 0.0)), 4),
-        ))
+        act_label = "BNSS 2023"
+        fallback_act_text = "Bharatiya Nagarik Suraksha Sanhita, 2023"
+        current_scope = "bnss"
+
+    else:  # scope_res.scope == "bns"
+        try:
+            raw_results = search_legal_sections(query=question, top_k=5)
+        except Exception as e:
+            logger.error("BNS retrieval failed for ask endpoint: %s", e, exc_info=True)
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to retrieve relevant BNS sections. Please check backend logs."
+            )
+
+        if not raw_results:
+            raise HTTPException(
+                status_code=404,
+                detail="No relevant BNS sections found for this question. Try rephrasing."
+            )
+
+        sources: List[SourceSection] = []
+        for r in raw_results:
+            chap_num = r.get("chapter_number", "")
+            chap_title = r.get("chapter_title", "")
+            chapter_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else "BNS Provisions"
+            sources.append(SourceSection(
+                section_number=str(r.get("section_number", "")),
+                section_title=str(r.get("section_title", "")),
+                chapter=chapter_str,
+                content=str(r.get("text", "")),
+                act=r.get("act_name") or "Bharatiya Nyaya Sanhita, 2023",
+                source_pages=r.get("source_pages"),
+                relevance_score=round(float(r.get("distance", 0.0)), 4),
+            ))
+
+        act_label = "BNS 2023"
+        fallback_act_text = "Bharatiya Nyaya Sanhita, 2023"
+        current_scope = "bns"
+
+    retrieved_sec_nums = [s.section_number for s in sources]
+    logger.info(f"Pipeline Step 2 [Retrieved {current_scope.upper()} Sections]: {retrieved_sec_nums}")
 
     context_for_gemini = [
         {
@@ -809,6 +894,7 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
             "title": s.section_title,
             "chapter": s.chapter,
             "content": s.content,
+            "act_name": s.act,
         }
         for s in sources
     ]
@@ -826,16 +912,16 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
     if full_answer is None:
         gemini_used = False
         full_answer = (
-            "Gemini language translation is currently unavailable. "
-            "Please review the relevant BNS sections listed in the Sources below."
+            f"Gemini language translation is currently unavailable. "
+            f"Please review the relevant {act_label} sections listed in the Sources below."
         )
-        short_answer = "Statutory source provisions retrieved directly from Bharatiya Nyaya Sanhita, 2023."
+        short_answer = f"Statutory source provisions retrieved directly from {fallback_act_text}."
         logger.warning("Gemini unavailable for ask endpoint — returning retrieval-only response.")
 
     grounding_tag = (
-        "Source: BNS 2023 • Document Grounded"
+        f"Source: {act_label} • Document Grounded"
         if req_lang == "en"
-        else "Source: BNS 2023 • Translated from retrieved BNS source"
+        else f"Source: {act_label} • Translated from retrieved {current_scope.upper()} source"
     )
 
     # ── Step 5: Record history if user is authenticated ───────────────────────
@@ -872,7 +958,7 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
         grounding_tag=grounding_tag,
         sources=sources,
         gemini_used=gemini_used,
-        scope="bns",
+        scope=current_scope,
     )
 
 
@@ -960,6 +1046,30 @@ def compare_bns_sections_endpoint(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(ve)
         )
+
+
+@app.get("/api/bnss/sections", response_model=List[BnsSectionSummary])
+def list_bnss_sections(q: Optional[str] = None):
+    """
+    Returns available BNSS sections with optional search query parameter.
+    Searches by section number, section title, and statutory text directly against the structured dataset.
+    """
+    return get_bnss_sections(query=q)
+
+
+@app.get("/api/bnss/sections/{section_number}", response_model=BnsSectionDetail)
+def get_bnss_section(section_number: str):
+    """
+    Returns the complete structured record for the requested BNSS section.
+    Includes section number, title, complete legal text, source pages, and metadata.
+    """
+    record = get_bnss_section_by_number(section_number)
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"BNSS section '{section_number}' not found. Please verify the section number."
+        )
+    return record
 
 
 if __name__ == "__main__":

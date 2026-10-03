@@ -106,7 +106,28 @@ RE_GENERIC_LEGAL = re.compile(
 )
 
 
-# 4. BNS PATTERNS (Criminal law, offences, punishments, statutory sections)
+# 4. BNS & BNSS PATTERNS (Criminal law, offences, punishments, procedural law)
+RE_BNSS_EXPLICIT = re.compile(
+    r"\b(?:bnss|bharatiya\s+nagarik\s+suraksha\s+sanhita|crpc|code\s+of\s+criminal\s+procedure)\b|"
+    r"(?:भारतीय\s+नागरिक\s+सुरक्षा\s+संहिता|बीएनएसएस|सीआरपीसी)",
+    re.IGNORECASE,
+)
+
+RE_BNSS_PROCEDURAL_TERMS = re.compile(
+    r"\b(?:arrest|procedure\s+for\s+arrest|arrest\s+procedure|duties\s+of\s+officer\s+making\s+arrest|"
+    r"bail|anticipatory\s+bail|bail\s+bond|in\s+what\s+cases\s+bail\s+to\s+be\s+taken|grant\s+of\s+bail|cancellation\s+of\s+bail|"
+    r"summons|how\s+is\s+a\s+summons\s+issued|form\s+of\s+summons|service\s+of\s+summons|warrant|search\s+warrant|"
+    r"proceedings|criminal\s+proceedings|how\s+are\s+criminal\s+proceedings\s+conducted|electronic\s+mode|trial\s+and\s+proceedings|"
+    r"investigation|police\s+custody|remand|judicial\s+remand|charge\s+sheet|fir|first\s+information\s+report|"
+    r"cognizable|non-bailable|bailable|search\s+and\s+seizure|inquiry|committal)\b|"
+    r"(?:गिरफ्तारी|अटक|अटकेची\s+प्रक्रिया|गिरफ्तारी\s+की\s+प्रक्रिया|"
+    r"जमानत|जामीन|अग्रिम\s+जमानत|अग्रिम\s+जामीन|जामीन\s+म्हणजे\s+काय|जमानत\s+क्या\s+है|"
+    r"समन|वारंट|समन\s+कैसे\s+जारी|समन\s+कसे\s+जारी|"
+    r"कार्यवाही|आपराधिक\s+कार्यवाही|फौजदारी\s+कार्यवाही|कार्यवाही\s+कैसे\s+संचालित|कार्यवाही\s+कशी\s+चालविली|"
+    r"जांच|तपास|चौकशी|पुलिस\s+हिरासत|पोलीस\s+कोठडी|रिमांड|चार्जशीट|एफआईआर|एफआयआर)",
+    re.IGNORECASE,
+)
+
 RE_BNS_EXPLICIT = re.compile(
     r"\b(?:bns|bharatiya\s+nyaya\s+sanhita|ipc|indian\s+penal\s+code|"
     r"section\s+\d+[a-z]?|sec\.?\s*\d+[a-z]?)\b|"
@@ -239,7 +260,18 @@ def classify_query_scope(query: str, lang: Optional[str] = None) -> QueryScopeRe
             reason="Query refers to the Constitution of India, constitutional Articles, or Fundamental Rights."
         )
 
-    # ── Tier 4: Check BNS queries ───────────────────────────────────────────
+    # ── Tier 4a: Check BNSS queries (Procedural Law / Arrest / Bail / Summons / Proceedings) ──
+    has_bnss_explicit = bool(RE_BNSS_EXPLICIT.search(norm_q))
+    has_bnss_procedural = bool(RE_BNSS_PROCEDURAL_TERMS.search(norm_q))
+
+    if has_bnss_explicit or has_bnss_procedural:
+        return QueryScopeResult(
+            scope="bnss",
+            confidence=0.96,
+            reason="Query relates to criminal procedure, arrest, bail, summons, or Bharatiya Nagarik Suraksha Sanhita (BNSS) provisions."
+        )
+
+    # ── Tier 4b: Check BNS queries (Substantive Criminal Law / Offences / Punishments) ─────────
     has_bns_explicit = bool(RE_BNS_EXPLICIT.search(norm_q))
     has_crime_terms = bool(RE_CRIMINAL_TERMS.search(norm_q))
     has_criminal_phrase = bool(RE_CRIMINAL_QUESTION_PHRASES.search(norm_q))

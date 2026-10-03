@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, BookOpen, Database, CheckCircle2, Shield, Layers, FileText, ArrowUpRight } from 'lucide-react';
 
-export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOpenBnsExplorer }) => {
+export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOpenBnsExplorer, onOpenBnssExplorer }) => {
   if (!isOpen) return null;
 
   const sources = [
@@ -15,10 +15,11 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
     },
     {
       title: "Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS)",
-      status: "Corpus Collected",
-      sections: "Procedural Safeguards & FIR",
-      description: "Replaces the Code of Criminal Procedure (CrPC), 1973. Dictates arrest guidelines, investigation protocols, and timeline requirements.",
-      badgeColor: "bg-blue-500/10 text-blue-300 border-blue-500/30",
+      status: "Validated & Vector Indexed",
+      sections: "531 Sections",
+      description: "Replaces the Code of Criminal Procedure (CrPC), 1973. Dictates arrest guidelines, investigation protocols, timeline requirements, and bail procedures.",
+      badgeColor: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
+      hasBnssAction: true,
     },
     {
       title: "Bharatiya Sakshya Adhiniyam, 2023 (BSA)",
@@ -101,7 +102,20 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                       }}
                       className="flex items-center gap-1 text-legal-gold hover:text-amber-200 text-xs font-medium transition-colors"
                     >
-                      <span>Explore Sections</span>
+                      <span>Explore BNS</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+
+                  {item.hasBnssAction && (
+                    <button
+                      onClick={() => {
+                        onClose();
+                        if (onOpenBnssExplorer) onOpenBnssExplorer();
+                      }}
+                      className="flex items-center gap-1 text-emerald-300 hover:text-emerald-200 text-xs font-medium transition-colors"
+                    >
+                      <span>Explore BNSS</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}

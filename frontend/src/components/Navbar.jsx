@@ -18,6 +18,7 @@ export const Navbar = ({
   onOpenLegalSources,
   onOpenAbout,
   onOpenBnsExplorer,
+  onOpenBnssExplorer,
   onOpenCompare,
   user,
   onOpenAuth,
@@ -79,45 +80,56 @@ export const Navbar = ({
         <nav className="hidden md:flex items-center gap-1 px-4 py-1.5 rounded-full glass-pill shadow-xl shadow-black/30">
           <button 
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="px-4 py-1.5 text-xs font-medium text-legal-ivory hover:text-legal-gold transition-colors duration-200 relative group"
+            className="px-3 py-1.5 text-xs font-medium text-legal-ivory hover:text-legal-gold transition-colors duration-200 relative group"
           >
             Home
-            <span className="absolute bottom-0 left-4 right-4 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
+            <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
           </button>
           
           <button 
             onClick={onOpenAbout}
-            className="px-4 py-1.5 text-xs font-medium text-legal-ivory/80 hover:text-legal-ivory transition-colors duration-200 relative group"
+            className="px-3 py-1.5 text-xs font-medium text-legal-ivory/80 hover:text-legal-ivory transition-colors duration-200 relative group"
           >
             About
-            <span className="absolute bottom-0 left-4 right-4 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
+            <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
           </button>
 
           <button 
             onClick={onOpenLegalSources}
-            className="px-4 py-1.5 text-xs font-medium text-legal-ivory/80 hover:text-legal-ivory transition-colors duration-200 relative group"
+            className="px-3 py-1.5 text-xs font-medium text-legal-ivory/80 hover:text-legal-ivory transition-colors duration-200 relative group"
           >
             Legal Sources
-            <span className="absolute bottom-0 left-4 right-4 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
+            <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
           </button>
 
           <button 
             onClick={onOpenBnsExplorer}
-            className="px-4 py-1.5 text-xs font-medium text-legal-gold/90 hover:text-legal-gold transition-colors duration-200 relative group flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs font-medium text-legal-gold/90 hover:text-legal-gold transition-colors duration-200 relative group flex items-center gap-1.5"
           >
             <span>BNS Explorer</span>
             <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-300 border border-amber-400/25">
               358
             </span>
-            <span className="absolute bottom-0 left-4 right-4 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
+            <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
+          </button>
+
+          <button 
+            onClick={onOpenBnssExplorer}
+            className="px-3 py-1.5 text-xs font-medium text-emerald-300/90 hover:text-emerald-300 transition-colors duration-200 relative group flex items-center gap-1.5"
+          >
+            <span>BNSS Explorer</span>
+            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              531
+            </span>
+            <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-emerald-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
           </button>
 
           <button 
             onClick={onOpenCompare}
-            className="px-4 py-1.5 text-xs font-medium text-legal-ivory/80 hover:text-legal-gold transition-colors duration-200 relative group flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs font-medium text-legal-ivory/80 hover:text-legal-gold transition-colors duration-200 relative group flex items-center gap-1.5"
           >
             <span>Compare</span>
-            <span className="absolute bottom-0 left-4 right-4 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
+            <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-amber-400/80 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-left rounded-full" />
           </button>
         </nav>
 
@@ -404,6 +416,18 @@ export const Navbar = ({
               <span>BNS Section Explorer</span>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200">
                 358 Sections
+              </span>
+            </button>
+            <button 
+              onClick={() => {
+                if (onOpenBnssExplorer) onOpenBnssExplorer();
+                setMobileMenuOpen(false);
+              }}
+              className="text-left px-3 py-2 text-sm text-emerald-300 font-medium hover:bg-white/5 rounded-lg flex items-center justify-between"
+            >
+              <span>BNSS Section Explorer</span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                531 Sections
               </span>
             </button>
             <button 

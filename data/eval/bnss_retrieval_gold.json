@@ -1,0 +1,86 @@
+[
+  {
+    "id": "en_arrest",
+    "query": "What is the procedure for arrest?",
+    "language": "en",
+    "expected_section": "36",
+    "concept": "arrest procedure"
+  },
+  {
+    "id": "hi_arrest",
+    "query": "गिरफ्तारी की प्रक्रिया क्या है?",
+    "language": "hi",
+    "expected_section": "36",
+    "concept": "arrest procedure"
+  },
+  {
+    "id": "mr_arrest",
+    "query": "अटकेची प्रक्रिया काय आहे?",
+    "language": "mr",
+    "expected_section": "36",
+    "concept": "arrest procedure"
+  },
+  {
+    "id": "en_bail",
+    "query": "What is bail?",
+    "language": "en",
+    "expected_section": "478",
+    "concept": "bail"
+  },
+  {
+    "id": "hi_bail",
+    "query": "जमानत क्या है?",
+    "language": "hi",
+    "expected_section": "478",
+    "concept": "bail"
+  },
+  {
+    "id": "mr_bail",
+    "query": "जामीन म्हणजे काय?",
+    "language": "mr",
+    "expected_section": "478",
+    "concept": "bail"
+  },
+  {
+    "id": "en_summons",
+    "query": "How is a summons issued?",
+    "language": "en",
+    "expected_section": "63",
+    "concept": "summons"
+  },
+  {
+    "id": "hi_summons",
+    "query": "समन कैसे जारी किया जाता है?",
+    "language": "hi",
+    "expected_section": "63",
+    "concept": "summons"
+  },
+  {
+    "id": "mr_summons",
+    "query": "समन कसे जारी केले जाते?",
+    "language": "mr",
+    "expected_section": "63",
+    "concept": "summons"
+  },
+  {
+    "id": "en_proceedings",
+    "query": "How are criminal proceedings conducted?",
+    "language": "en",
+    "expected_section": "530",
+    "concept": "criminal proceedings"
+  },
+  {
+    "id": "hi_proceedings",
+    "query": "आपराधिक कार्यवाही कैसे संचालित की जाती है?",
+    "language": "hi",
+    "expected_section": "530",
+    "concept": "criminal proceedings"
+  },
+  {
+    "id": "mr_proceedings",
+    "query": "फौजदारी कार्यवाही कशी चालविली जाते?",
+    "language": "mr",
+    "expected_section": "530",
+    "concept": "criminal proceedings"
+  }
+]
