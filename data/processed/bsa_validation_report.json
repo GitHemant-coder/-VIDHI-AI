@@ -1,0 +1,15 @@
+{
+  "act": "BSA",
+  "act_name": "Bharatiya Sakshya Adhiniyam, 2023",
+  "total_sections_parsed": 170,
+  "expected_sections_count": 170,
+  "is_valid": true,
+  "duplicates_count": 0,
+  "duplicates": [],
+  "missing_fields_count": 0,
+  "missing_fields": [],
+  "out_of_order_count": 0,
+  "out_of_order": [],
+  "suspicious_records_count": 0,
+  "suspicious_records": []
+}

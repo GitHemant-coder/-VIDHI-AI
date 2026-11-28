@@ -95,38 +95,83 @@ def get_bns_sections(query: Optional[str] = None) -> List[Dict[str, Any]]:
             for s in _SECTIONS_CACHE
         ]
 
-    raw_q = query.strip()
-    q_lower = raw_q.lower()
-
-    # Extract clean number if user searched "section 103" or "sec 103"
-    num_match = re.search(r"\b(\d+[A-Za-z]?)\b", q_lower)
+    raw_q = query.strip().lower()
+    num_match = re.search(r"\b(\d+[A-Za-z]?)\b", raw_q)
     extracted_num = num_match.group(1) if num_match else None
 
-    # Filter & rank
+    STOPWORDS = {
+        'what', 'is', 'the', 'a', 'an', 'how', 'to', 'for', 'of', 'in', 'on', 
+        'about', 'tell', 'me', 'explain', 'define', 'which', 'under', 'are', 
+        'does', 'can', 'do', 'i', 'we', 'you', 'give', 'offence', 'section', 'act'
+    }
+    clean_q = re.sub(r'[^\w\s]', ' ', raw_q)
+    words = [w for w in clean_q.split() if len(w) > 1 and w not in STOPWORDS]
+
+    def word_match(word: str, text: str) -> bool:
+        text_words = [re.sub(r'[^\w]', '', tw.lower()) for tw in text.split()]
+        for tw in text_words:
+            if len(tw) < 3:
+                continue
+            if tw == word:
+                return True
+            if len(word) >= 4 and len(tw) >= 4:
+                if word in tw or tw in word:
+                    return True
+                if len(word) >= 6 and len(tw) >= 6 and word[:6] == tw[:6]:
+                    return True
+        return False
+
     exact_num_matches = []
-    title_matches = []
-    other_matches = []
+    title_full_matches = []
+    title_all_token_matches = []
+    title_partial_token_matches = []
+    text_matches = []
 
     for s in _SECTIONS_CACHE:
-        sec_num_str = str(s["section_number"]).strip().lower()
+        sec_num_str = str(s.get("section_number", "")).strip().lower()
         title_str = s.get("section_title", "").lower()
         chapter_str = s.get("chapter_title", "").lower()
+        text_str = s.get("text", "").lower()
 
-        # Check exact section number match
-        if sec_num_str == q_lower or (extracted_num and sec_num_str == extracted_num):
+        # 1. Exact Section Number match
+        if sec_num_str == raw_q or (extracted_num and sec_num_str == extracted_num):
             exact_num_matches.append(s)
             continue
 
-        # Check section title match
-        if q_lower in title_str:
-            title_matches.append(s)
+        # 2. Exact phrase in section title
+        if raw_q in title_str or (clean_q.strip() and clean_q.strip() in title_str):
+            title_full_matches.append(s)
             continue
 
-        # Check partial number match or chapter match
-        if q_lower in sec_num_str or q_lower in chapter_str:
-            other_matches.append(s)
+        if not words:
+            if raw_q in text_str or raw_q in chapter_str:
+                text_matches.append((1, s))
+            continue
 
-    combined = exact_num_matches + title_matches + other_matches
+        # 3. All tokens match title
+        matched_tokens_title = sum(1 for w in words if word_match(w, title_str))
+        if matched_tokens_title == len(words):
+            title_all_token_matches.append(s)
+            continue
+        elif matched_tokens_title > 0:
+            title_partial_token_matches.append((matched_tokens_title, s))
+            continue
+
+        # 4. Text matches (tokens match section statutory text)
+        matched_tokens_text = sum(1 for w in words if word_match(w, text_str))
+        if matched_tokens_text >= max(1, len(words) - 1):
+            text_matches.append((matched_tokens_text, s))
+
+    title_partial_token_matches.sort(key=lambda x: x[0], reverse=True)
+    text_matches.sort(key=lambda x: x[0], reverse=True)
+
+    combined = (
+        exact_num_matches +
+        title_full_matches +
+        title_all_token_matches +
+        [x[1] for x in title_partial_token_matches] +
+        [x[1] for x in text_matches]
+    )
 
     return [
         {

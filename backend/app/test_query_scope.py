@@ -102,6 +102,77 @@ def test_out_of_scope_queries():
     print("SUCCESS: All Out-of-scope queries correctly classified.\n")
 
 
+def test_bnss_queries():
+    print("--- Testing BNSS Queries (Procedural / Routing Tests) ---")
+    bnss_test_cases = [
+        # 10 Required Test Cases from User Specification
+        ("What is victim compensation?", "en"),
+        ("Sections for Police report/charge-sheet after investigation?", "en"),
+        ("Search Warrant", "en"),
+        ("Who is the Public Prosecutor?", "en"),
+        ("What is Anticipatory bail?", "en"),
+        ("Can a person get bail before arrest?", "en"),
+        ("What happens after police complete investigation?", "en"),
+        ("Who can conduct prosecution on behalf of the State?", "en"),
+        ("How does compensation to victims work?", "en"),
+        ("What procedure is followed for issuing a warrant?", "en"),
+        # Multilingual BNSS variations (Hindi & Marathi)
+        ("गिरफ्तारी की प्रक्रिया क्या है?", "hi"),
+        ("जमानत क्या है?", "hi"),
+        ("पीड़ित को मुआवजा कैसे मिलता है?", "hi"),
+        ("जांच पूरी होने के बाद पुलिस क्या करती है?", "hi"),
+        ("सरकारी वकील की नियुक्ति कौन करता है?", "hi"),
+        ("क्या गिरफ्तारी से पहले जमानत मिल सकती है?", "hi"),
+        ("अटकेची प्रक्रिया काय आहे?", "mr"),
+        ("जामीन म्हणजे काय?", "mr"),
+        ("पीडिताला भरपाई कशी मिळते?", "mr"),
+        ("तपास पूर्ण झाल्यावर पोलीस काय करतात?", "mr"),
+        ("अटक करण्यापूर्वी जामीन मिळू शकतो का?", "mr"),
+    ]
+
+    for query, lang in bnss_test_cases:
+        res = classify_query_scope(query, lang)
+        print(f"[{res.scope.upper()}] ({lang}) {query} -> {res.reason}")
+        assert res.scope == "bnss", f"Expected 'bnss' for query '{query}', got '{res.scope}' (reason: {res.reason})"
+
+    print("SUCCESS: All BNSS queries correctly classified.\n")
+
+
+def test_bsa_queries():
+    print("--- Testing BSA Queries (Evidence Law / Routing Tests) ---")
+    bsa_test_cases = [
+        # English
+        ("Admissibility of electronic records under BSA", "en"),
+        ("What is section 63 of BSA?", "en"),
+        ("When is a dying declaration admissible in evidence?", "en"),
+        ("Who has the burden of proof in criminal trials?", "en"),
+        ("What are the rules regarding confession made to police under BSA?", "en"),
+        ("What is primary evidence and secondary evidence?", "en"),
+        ("Can an accomplice be a competent witness?", "en"),
+        ("What is an expert opinion under evidence law?", "en"),
+        ("What does BSA say about leading questions?", "en"),
+        # Hindi
+        ("इलेक्ट्रॉनिक साक्ष्य की ग्राह्यता क्या है?", "hi"),
+        ("मृत्युकालिक कथन कब ग्राह्य होता है?", "hi"),
+        ("सबूत का भार किस पर होता है?", "hi"),
+        ("पुलिस के सामने दी गई स्वीकारोक्ति क्या मान्य है?", "hi"),
+        ("दस्तावेजी साक्ष्य क्या है?", "hi"),
+        # Marathi
+        ("इलेक्ट्रॉनिक पुरावा कधी ग्राह्य धरला जातो?", "mr"),
+        ("मृत्युपूर्व जबाब पुरावा म्हणून कधी ग्राह्य असतो?", "mr"),
+        ("पुराव्याचा भार कोणावर असतो?", "mr"),
+        ("पोलीसांसमोर दिलेली कबुली ग्राह्य असते का?", "mr"),
+        ("प्राथमिक आणि दुय्यम पुरावा म्हणजे काय?", "mr"),
+    ]
+
+    for query, lang in bsa_test_cases:
+        res = classify_query_scope(query, lang)
+        print(f"[{res.scope.upper()}] ({lang}) {query} -> {res.reason}")
+        assert res.scope == "bsa", f"Expected 'bsa' for query '{query}', got '{res.scope}' (reason: {res.reason})"
+
+    print("SUCCESS: All BSA queries correctly classified.\n")
+
+
 def test_uncertain_queries():
     print("--- Testing Uncertain Queries ---")
     uncertain_cases = [
@@ -181,44 +252,62 @@ def test_scope_response_messages():
 def test_api_ask_endpoint_integration():
     print("--- Testing /api/ask Integration via TestClient ---")
     from fastapi.testclient import TestClient
+    from unittest.mock import patch
     from app.main import app
 
     client = TestClient(app)
 
-    # 1. Constitution query
-    resp = client.post("/api/ask", json={"question": "What is Article 21?", "language": "en"})
-    assert resp.status_code == 200, f"Failed constitution query: {resp.text}"
-    data = resp.json()
-    assert data["scope"] == "constitution", f"Expected scope 'constitution', got {data['scope']}"
-    assert data["sources"] == [], f"Expected empty sources, got {data['sources']}"
-    assert data["gemini_used"] is False
-    assert "Constitution of India" in data["answer"] or "Constitution" in data["answer"]
+    with patch("app.services.gemini_service._CLIENT_READY", False):
+        # 1. Constitution query
+        resp = client.post("/api/ask", json={"question": "What is Article 21?", "language": "en"})
+        assert resp.status_code == 200, f"Failed constitution query: {resp.text}"
+        data = resp.json()
+        assert data["scope"] == "constitution", f"Expected scope 'constitution', got {data['scope']}"
+        assert data["sources"] == [], f"Expected empty sources, got {data['sources']}"
+        assert data["gemini_used"] is False
+        assert "Constitution of India" in data["answer"] or "Constitution" in data["answer"]
 
-    # 2. Out of scope query
-    resp = client.post("/api/ask", json={"question": "Give me a biryani recipe.", "language": "en"})
-    assert resp.status_code == 200, f"Failed out_of_scope query: {resp.text}"
-    data = resp.json()
-    assert data["scope"] == "out_of_scope", f"Expected scope 'out_of_scope', got {data['scope']}"
-    assert data["sources"] == []
-    assert data["gemini_used"] is False
+        # 2. Out of scope query
+        resp = client.post("/api/ask", json={"question": "Give me a biryani recipe.", "language": "en"})
+        assert resp.status_code == 200, f"Failed out_of_scope query: {resp.text}"
+        data = resp.json()
+        assert data["scope"] == "out_of_scope", f"Expected scope 'out_of_scope', got {data['scope']}"
+        assert data["sources"] == []
+        assert data["gemini_used"] is False
 
-    # 3. Uncertain query
-    resp = client.post("/api/ask", json={"question": "My neighbour threatened me.", "language": "en"})
-    assert resp.status_code == 200, f"Failed uncertain query: {resp.text}"
-    data = resp.json()
-    assert data["scope"] == "uncertain", f"Expected scope 'uncertain', got {data['scope']}"
-    assert data["sources"] == []
-    assert data["gemini_used"] is False
+        # 3. Uncertain query
+        resp = client.post("/api/ask", json={"question": "My neighbour threatened me.", "language": "en"})
+        assert resp.status_code == 200, f"Failed uncertain query: {resp.text}"
+        data = resp.json()
+        assert data["scope"] == "uncertain", f"Expected scope 'uncertain', got {data['scope']}"
+        assert data["sources"] == []
+        assert data["gemini_used"] is False
 
-    # 4. BNS query
-    resp = client.post("/api/ask", json={"question": "What is the punishment for murder?", "language": "en"})
-    assert resp.status_code == 200, f"Failed bns query: {resp.text}"
-    data = resp.json()
-    assert data["scope"] == "bns", f"Expected scope 'bns', got {data['scope']}"
-    assert len(data["sources"]) > 0, f"Expected BNS sources, got {data['sources']}"
-    assert str(data["sources"][0]["section_number"]) == "103"
+        # 4. BNS query
+        resp = client.post("/api/ask", json={"question": "What is the punishment for murder?", "language": "en"})
+        assert resp.status_code == 200, f"Failed bns query: {resp.text}"
+        data = resp.json()
+        assert data["scope"] == "bns", f"Expected scope 'bns', got {data['scope']}"
+        assert len(data["sources"]) > 0, f"Expected BNS sources, got {data['sources']}"
+        assert str(data["sources"][0]["section_number"]) == "103"
 
-    print("SUCCESS: /api/ask correctly routes non-BNS queries with correct scope responses and BNS queries with sources.\n")
+        # 5. BNSS query (corpus-aware routed)
+        resp = client.post("/api/ask", json={"question": "What is victim compensation?", "language": "en"})
+        assert resp.status_code == 200, f"Failed bnss query: {resp.text}"
+        data = resp.json()
+        assert data["scope"] == "bnss", f"Expected scope 'bnss', got {data['scope']}"
+        assert len(data["sources"]) > 0, f"Expected BNSS sources, got {data['sources']}"
+        assert str(data["sources"][0]["section_number"]) in ["396", "397"]
+
+        # 6. BSA query (corpus-aware routed)
+        resp = client.post("/api/ask", json={"question": "Admissibility of electronic records under BSA Section 63", "language": "en"})
+        assert resp.status_code == 200, f"Failed bsa query: {resp.text}"
+        data = resp.json()
+        assert data["scope"] == "bsa", f"Expected scope 'bsa', got {data['scope']}"
+        assert len(data["sources"]) > 0, f"Expected BSA sources, got {data['sources']}"
+        assert str(data["sources"][0]["section_number"]) == "63"
+
+    print("SUCCESS: /api/ask correctly routes non-BNS queries with correct scope responses, BNS queries with BNS sources, BNSS queries with BNSS sources, and BSA queries with BSA sources.\n")
 
 
 def run_all_tests():
@@ -226,6 +315,8 @@ def run_all_tests():
     print("--- RUNNING QUERY SCOPE ROUTER TEST SUITE ---")
     print("==================================================\n")
     test_bns_queries()
+    test_bnss_queries()
+    test_bsa_queries()
     test_constitution_queries()
     test_out_of_scope_queries()
     test_uncertain_queries()

@@ -9,7 +9,9 @@ import {
   Check, 
   FileText, 
   ShieldCheck, 
-  RefreshCw
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { bnssExplorerService } from '../services/bnssExplorer';
 
@@ -95,6 +97,22 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const currentNum = selectedSection ? parseInt(selectedSection.section_number, 10) : null;
+  const hasPrev = currentNum !== null && !isNaN(currentNum) && currentNum > 1;
+  const hasNext = currentNum !== null && !isNaN(currentNum) && currentNum < 531;
+
+  const handlePrevSection = () => {
+    if (hasPrev) {
+      handleOpenSection(String(currentNum - 1));
+    }
+  };
+
+  const handleNextSection = () => {
+    if (hasNext) {
+      handleOpenSection(String(currentNum + 1));
+    }
   };
 
   if (!isOpen) return null;
@@ -310,7 +328,7 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
           <div className="flex-1 flex flex-col overflow-hidden bg-[#080C14]">
             
             {/* Top Navigation Bar in Detail View */}
-            <div className="px-5 sm:px-6 py-3 border-b border-white/10 bg-[#090D15]/90 flex items-center justify-between shrink-0">
+            <div className="px-5 sm:px-6 py-3 border-b border-white/10 bg-[#090D15]/90 flex items-center justify-between gap-2 shrink-0">
               <button
                 onClick={handleBackToList}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg glass-panel hover:bg-white/10 text-xs font-medium text-legal-ivory/90 hover:text-white border border-white/10 transition-colors"
@@ -320,6 +338,29 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
               </button>
 
               <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={handlePrevSection}
+                    disabled={!hasPrev || isDetailLoading}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass-panel hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent text-xs font-medium text-legal-ivory/90 hover:text-white border border-white/10 transition-colors disabled:cursor-not-allowed"
+                    title={hasPrev ? `Section ${currentNum - 1}` : 'First section'}
+                    aria-label="Previous Section"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="hidden sm:inline">Prev</span>
+                  </button>
+                  <button
+                    onClick={handleNextSection}
+                    disabled={!hasNext || isDetailLoading}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass-panel hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent text-xs font-medium text-legal-ivory/90 hover:text-white border border-white/10 transition-colors disabled:cursor-not-allowed"
+                    title={hasNext ? `Section ${currentNum + 1}` : 'Last section'}
+                    aria-label="Next Section"
+                  >
+                    <span className="hidden sm:inline">Next</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
+                  </button>
+                </div>
+
                 <button
                   onClick={handleCopyText}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-panel hover:bg-white/10 text-xs text-legal-ivory/90 hover:text-white border border-white/10 transition-colors"
@@ -332,7 +373,7 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-legal-gold" />
-                      <span>Copy Section</span>
+                      <span>Copy</span>
                     </>
                   )}
                 </button>
@@ -416,17 +457,44 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
             </div>
 
             {/* Bottom Sticky Action Bar in Detail */}
-            <div className="px-6 py-3 border-t border-white/10 bg-[#0A0E17] flex items-center justify-between shrink-0">
+            <div className="px-5 sm:px-6 py-3 border-t border-white/10 bg-[#0A0E17] flex items-center justify-between gap-2 shrink-0">
               <button
                 onClick={handleBackToList}
                 className="text-xs text-legal-ivory/70 hover:text-legal-ivory flex items-center gap-1.5 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to BNSS Directory</span>
+                <span className="hidden sm:inline">Back to BNSS Directory</span>
+                <span className="sm:hidden">Back</span>
               </button>
 
-              <span className="text-[11px] font-mono text-legal-gold/80">
-                BNSS Section {selectedSection.section_number} of 531
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handlePrevSection}
+                  disabled={!hasPrev || isDetailLoading}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg glass-panel hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent text-xs font-medium text-legal-ivory/90 hover:text-white border border-white/10 transition-colors disabled:cursor-not-allowed"
+                  title={hasPrev ? `Section ${currentNum - 1}` : 'First section'}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Previous</span>
+                </button>
+
+                <span className="text-[11px] font-mono text-emerald-300/80 px-1 hidden md:inline">
+                  BNSS Section {selectedSection.section_number} of 531
+                </span>
+
+                <button
+                  onClick={handleNextSection}
+                  disabled={!hasNext || isDetailLoading}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg glass-panel hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent text-xs font-medium text-legal-ivory/90 hover:text-white border border-white/10 transition-colors disabled:cursor-not-allowed"
+                  title={hasNext ? `Section ${currentNum + 1}` : 'Last section'}
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
+                </button>
+              </div>
+
+              <span className="text-[11px] font-mono text-emerald-300/80 md:hidden">
+                {selectedSection.section_number} / 531
               </span>
             </div>
 

@@ -1,5 +1,6 @@
 import io
 import logging
+import os
 import re
 import sys
 from pathlib import Path
@@ -11,12 +12,19 @@ if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
 import pypdf
-from fastapi import FastAPI, HTTPException, Depends, Header, Request, status, UploadFile, File, Query
+from fastapi import FastAPI, HTTPException, Depends, Header, Request, status, UploadFile, File, Query, Form
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from pydantic import BaseModel, Field, field_validator
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from app.services.retriever import search_legal_sections
 from app.services.bnss_retriever import retrieve_bnss
+from app.services.bsa_retriever import retrieve_bsa
 from app.services.query_scope import classify_query_scope, get_scope_response_message
 from app.services.gemini_service import (
     gemini_health, 
@@ -54,37 +62,132 @@ from app.services.bnss_explorer_service import (
     get_bnss_section_by_number,
     get_total_bnss_sections_count
 )
+from app.services.bsa_explorer_service import (
+    get_bsa_sections,
+    get_bsa_section_by_number,
+    get_total_bsa_sections_count
+)
 from app.services.bns_comparison_service import (
     compare_sections,
     BnsSectionNotFoundError
+)
+from app.services.case_library_service import case_repository, LEGAL_DOCUMENTS_DIR
+from app.services.efir_service import (
+    EFIRInputData,
+    EFIRAnalysisResult,
+    EFIRDraftRequest,
+    EFIRDraftResponse,
+    FilingGuidanceStep,
+    analyze_efir_incident,
+    generate_efir_draft,
+    get_official_filing_guidance
+)
+from app.services.criminal_case_analyzer import (
+    CaseAnalysisRequest,
+    CaseAnalysisResponse,
+    analyze_criminal_case
+)
+from app.services.timeline_service import (
+    TimelineResult,
+    TimelineProvisionsRequest,
+    TimelineProvisionsResponse,
+    extract_text_from_file_bytes,
+    extract_timeline_with_gemini,
+    retrieve_timeline_legal_provisions,
+    MAX_FILE_SIZE_BYTES,
+    SUPPORTED_EXTENSIONS
+)
+
+from contextlib import asynccontextmanager
+import time
+from app.services.embedding_service import get_embedding_service
+from app.services.vector_store import (
+    get_legal_sections_collection,
+    DEFAULT_COLLECTION_NAME,
+    BNSS_COLLECTION_NAME,
+    BSA_COLLECTION_NAME,
+    CONSTITUTION_COLLECTION_NAME
 )
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("vidhi-backend")
 
-# Initialize FastAPI Application
+# ================================================================
+# Rate Limiter Setup
+# ================================================================
+limiter = Limiter(key_func=get_remote_address, default_limits=["200/minute"])
+
+# ================================================================
+# Security Configuration from Environment
+# ================================================================
+ENABLE_DOCS = os.getenv("ENABLE_DOCS", "false").lower() == "true"
+_raw_origins = os.getenv(
+    "ALLOWED_ORIGINS",
+    "http://localhost:5174,http://127.0.0.1:5174"
+)
+ALLOWED_ORIGINS: List[str] = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+
+# Allowed languages for API requests
+ALLOWED_LANGUAGES = {"en", "hi", "mr"}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Pre-warm Embedding service and ChromaDB collections at startup to prevent query cold-start delays
+    logger.info("Initializing VIDHI application: pre-warming embedding service and collections...")
+    t0 = time.perf_counter()
+    try:
+        get_embedding_service()
+        get_legal_sections_collection(collection_name=DEFAULT_COLLECTION_NAME)
+        get_legal_sections_collection(collection_name=BNSS_COLLECTION_NAME)
+        get_legal_sections_collection(collection_name=BSA_COLLECTION_NAME)
+        get_legal_sections_collection(collection_name=CONSTITUTION_COLLECTION_NAME)
+        logger.info(f"Startup pre-warming complete in {time.perf_counter() - t0:.3f}s. All models and ChromaDB collections ready.")
+    except Exception as e:
+        logger.warning(f"Startup pre-warming encountered a non-fatal error: {e}")
+    yield
+
+
+# Initialize FastAPI Application — Swagger docs gated by ENABLE_DOCS env var
 app = FastAPI(
     title="VIDHI – AI Legal Assistant API",
     description="Backend API for AI Legal Assistant specializing in Indian Criminal Law (BNS, BNSS, BSA, Constitution)",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
+    docs_url="/docs" if ENABLE_DOCS else None,
+    redoc_url="/redoc" if ENABLE_DOCS else None,
+    openapi_url="/openapi.json" if ENABLE_DOCS else None,
 )
 
-# Configure CORS for local frontend development server
+# ── Rate Limiter ──────────────────────────────────────────────────
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+# ── Security Headers Middleware ───────────────────────────────────
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        # Only send HSTS when running over HTTPS (not localhost dev)
+        if request.url.scheme == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
+
+app.add_middleware(SecurityHeadersMiddleware)
+
+# ── CORS — explicit origins only, no wildcard regex ───────────────
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 
@@ -117,6 +220,15 @@ class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000, description="Legal question in English, Hindi, or Marathi")
     language: Optional[str] = Field("en", description="Target response language: 'en', 'hi', or 'mr'")
 
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, v: Optional[str]) -> str:
+        if v is None:
+            return "en"
+        if v.lower() not in ALLOWED_LANGUAGES:
+            raise ValueError(f"Invalid language '{v}'. Allowed values: en, hi, mr")
+        return v.lower()
+
 
 class SourceSection(BaseModel):
     section_number: str = Field(..., description="BNS section number")
@@ -146,6 +258,15 @@ class AskResponse(BaseModel):
 class ScopeRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000, description="Legal question")
     language: Optional[str] = Field("en", description="Target response language")
+
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, v: Optional[str]) -> str:
+        if v is None:
+            return "en"
+        if v.lower() not in ALLOWED_LANGUAGES:
+            raise ValueError(f"Invalid language '{v}'. Allowed values: en, hi, mr")
+        return v.lower()
 
 
 class ScopeCheckResponse(BaseModel):
@@ -289,7 +410,7 @@ def get_current_user_optional(authorization: Optional[str] = Header(None)) -> Op
 def read_root():
     return {
         "message": "Welcome to VIDHI – AI-Powered Criminal Law Assistant API",
-        "documentation": "/docs"
+        "status": "operational"
     }
 
 
@@ -332,7 +453,8 @@ def get_google_login_url(redirect_uri: Optional[str] = None):
 
 
 @app.post("/api/auth/google/callback", response_model=AuthResponse)
-async def google_oauth_callback(req: GoogleCodeRequest):
+@limiter.limit("10/minute")
+async def google_oauth_callback(request: Request, req: GoogleCodeRequest):
     """
     Exchanges Google authorization code for tokens, extracts user info,
     and returns a VIDHI JWT session token.
@@ -371,7 +493,8 @@ async def google_oauth_callback(req: GoogleCodeRequest):
 
 
 @app.post("/api/auth/google/token", response_model=AuthResponse)
-async def google_token_login(req: GoogleTokenRequest):
+@limiter.limit("10/minute")
+async def google_token_login(request: Request, req: GoogleTokenRequest):
     """
     Direct Google ID token verification (for Google One Tap / SDK sign-in).
     """
@@ -403,7 +526,8 @@ async def google_token_login(req: GoogleTokenRequest):
 
 
 @app.post("/api/auth/register", response_model=AuthResponse)
-def register_user(req: RegisterRequest):
+@limiter.limit("5/minute")
+def register_user(request: Request, req: RegisterRequest):
     """
     Register a new user with email, name, and password.
     """
@@ -436,7 +560,8 @@ def register_user(req: RegisterRequest):
 
 
 @app.post("/api/auth/login", response_model=AuthResponse)
-def login_user(req: LoginRequest):
+@limiter.limit("10/minute")
+def login_user(request: Request, req: LoginRequest):
     """
     Log in an existing user with email and password.
     """
@@ -576,7 +701,9 @@ def remove_bookmark(bookmark_id: str, user: UserResponse = Depends(get_current_u
 # ================================================================
 
 @app.post("/api/documents/analyze", response_model=DocumentAnalysisResponse)
+@limiter.limit("10/minute")
 async def analyze_document(
+    request: Request,
     file: UploadFile = File(...),
     user: UserResponse = Depends(get_current_user)
 ):
@@ -665,17 +792,18 @@ async def analyze_document(
 # ================================================================
 
 @app.post("/api/search", response_model=SearchResponse)
-def search_bns(request: SearchRequest):
+@limiter.limit("30/minute")
+def search_bns(request: Request, request_body: SearchRequest):
     """
     Semantic vector search endpoint over ChromaDB BNS legal corpus.
     Accepts natural language questions in English, Hindi, or Marathi.
     """
-    query_str = request.query.strip()
+    query_str = request_body.query.strip()
     if not query_str:
         raise HTTPException(status_code=400, detail="Search query cannot be empty.")
 
     try:
-        raw_results = search_legal_sections(query=query_str, top_k=request.top_k or 5)
+        raw_results = search_legal_sections(query=query_str, top_k=request_body.top_k or 5)
         
         formatted_results: List[SectionResult] = []
         for r in raw_results:
@@ -736,21 +864,23 @@ def detect_language(text: str, requested_lang: Optional[str] = None) -> str:
 
 
 @app.post("/api/scope", response_model=ScopeCheckResponse)
-def check_scope_endpoint(request: ScopeRequest):
+@limiter.limit("30/minute")
+def check_scope_endpoint(request: Request, scope_request: ScopeRequest):
     """
     Fast deterministic query scope & legal act router check (<1ms response time).
     Exposes backend query_scope routing decision directly to frontend for dynamic UI states.
     """
-    q = request.question.strip()
+    q = scope_request.question.strip()
     if not q:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
     
-    req_lang = detect_language(q, request.language)
+    req_lang = detect_language(q, scope_request.language)
     res = classify_query_scope(q, req_lang)
     
     act_name_map = {
         "bns": "BNS 2023",
         "bnss": "BNSS 2023",
+        "bsa": "BSA 2023",
         "constitution": "Constitution of India",
         "out_of_scope": "Out of Scope",
         "uncertain": "Uncertain Scope"
@@ -765,7 +895,8 @@ def check_scope_endpoint(request: ScopeRequest):
 
 
 @app.post("/api/ask", response_model=AskResponse)
-def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depends(get_current_user_optional)):
+@limiter.limit("20/minute")
+def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[UserResponse] = Depends(get_current_user_optional)):
     """
     Full Document-Grounded RAG pipeline:
       1. Language Selection / Detection.
@@ -774,23 +905,27 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
       4. Grounded answer generation + Translation for English, Hindi, or Marathi.
       5. Auto-record to user's private chat history if authenticated.
     """
-    question = request.question.strip()
+    question = ask_request.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
+    t_req_start = time.perf_counter()
+
     # Determine target response language ('en', 'hi', 'mr')
-    req_lang = detect_language(question, request.language)
-    logger.info(f"Pipeline Step 1 [Language Detection]: Query='{question}', Lang='{req_lang}'")
+    req_lang = detect_language(question, ask_request.language)
+    logger.info(f"Pipeline Step 1 [Language Detection]: Query='{question[:60]}', Lang='{req_lang}'")
 
     # ── Step 1b: Deterministic Query Scope Guard / Router ───────────────────────
+    t_scope_start = time.perf_counter()
     scope_res = classify_query_scope(question, req_lang)
-    logger.info(f"Pipeline Step 1b [Query Scope]: Scope='{scope_res.scope}', Reason='{scope_res.reason}'")
+    t_scope = time.perf_counter() - t_scope_start
+    logger.info(f"Pipeline Step 1b [Query Scope in {t_scope:.4f}s]: Scope='{scope_res.scope}', Reason='{scope_res.reason}'")
 
     if scope_res.scope in ["constitution", "out_of_scope", "uncertain"]:
         # Non-retrieval queries (constitution, out_of_scope, uncertain) bypass retrieval and Gemini
         full_answer, short_answer, grounding_tag = get_scope_response_message(scope_res.scope, req_lang)
 
-        if current_user:
+        if current_user and hasattr(current_user, "id"):
             try:
                 add_chat_history_entry(
                     user_id=current_user.id,
@@ -816,6 +951,7 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
         )
 
     # ── Step 2: Semantic Retrieval from ChromaDB based on Scope ─────────────
+    t_retrieval_start = time.perf_counter()
     if scope_res.scope == "bnss":
         try:
             raw_results = retrieve_bnss(query=question, top_k=5)
@@ -849,6 +985,41 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
         act_label = "BNSS 2023"
         fallback_act_text = "Bharatiya Nagarik Suraksha Sanhita, 2023"
         current_scope = "bnss"
+
+    elif scope_res.scope == "bsa":
+        try:
+            raw_results = retrieve_bsa(query=question, top_k=5)
+        except Exception as e:
+            logger.error("BSA retrieval failed for ask endpoint: %s", e, exc_info=True)
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to retrieve relevant BSA sections. Please check backend logs."
+            )
+
+        if not raw_results:
+            raise HTTPException(
+                status_code=404,
+                detail="No relevant BSA sections found for this question. Try rephrasing."
+            )
+
+        sources: List[SourceSection] = []
+        for r in raw_results:
+            chap_title = r.get("chapter_title", "")
+            chap_num = r.get("chapter_number", "")
+            chapter_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else "BSA Provisions"
+            sources.append(SourceSection(
+                section_number=str(r.get("section_number", "")),
+                section_title=str(r.get("section_title", "")),
+                chapter=chapter_str,
+                content=str(r.get("text", "")),
+                act=r.get("act_name") or "Bharatiya Sakshya Adhiniyam, 2023",
+                source_pages=r.get("source_pages"),
+                relevance_score=round(float(r.get("score", r.get("distance", 0.0))), 4),
+            ))
+
+        act_label = "BSA 2023"
+        fallback_act_text = "Bharatiya Sakshya Adhiniyam, 2023"
+        current_scope = "bsa"
 
     else:  # scope_res.scope == "bns"
         try:
@@ -885,8 +1056,9 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
         fallback_act_text = "Bharatiya Nyaya Sanhita, 2023"
         current_scope = "bns"
 
+    t_retrieval = time.perf_counter() - t_retrieval_start
     retrieved_sec_nums = [s.section_number for s in sources]
-    logger.info(f"Pipeline Step 2 [Retrieved {current_scope.upper()} Sections]: {retrieved_sec_nums}")
+    logger.info(f"Pipeline Step 2 [Retrieved {current_scope.upper()} Sections in {t_retrieval:.4f}s]: {retrieved_sec_nums}")
 
     context_for_gemini = [
         {
@@ -901,12 +1073,14 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
 
     # ── Step 3 & 4: Grounded Answer + Short Answer + Language Processing ─────
     logger.info(f"Pipeline Step 3 & 4 [Grounded Answer -> Translation/Simplification]: Target Lang='{req_lang}'")
+    t_gemini_start = time.perf_counter()
     full_answer, short_answer = generate_legal_answer_pipeline(
         question=question,
         context_sections=context_for_gemini,
         language=req_lang,
         top_context=5,
     )
+    t_gemini = time.perf_counter() - t_gemini_start
 
     gemini_used = True
     if full_answer is None:
@@ -925,7 +1099,7 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
     )
 
     # ── Step 5: Record history if user is authenticated ───────────────────────
-    if current_user:
+    if current_user and hasattr(current_user, "id"):
         try:
             add_chat_history_entry(
                 user_id=current_user.id,
@@ -949,6 +1123,12 @@ def ask_vidhi(request: AskRequest, current_user: Optional[UserResponse] = Depend
             )
         except Exception as eh:
             logger.warning(f"Failed to record history for user {current_user.id}: {eh}")
+
+    t_total = time.perf_counter() - t_req_start
+    logger.info(
+        f"AskVidhi Pipeline Completed in {t_total:.4f}s [Scope: {current_scope} ({t_scope:.4f}s) | "
+        f"Retrieval: {len(sources)} sections ({t_retrieval:.4f}s) | Gemini: {t_gemini:.4f}s (used={gemini_used})]"
+    )
 
     return AskResponse(
         question=question,
@@ -1072,6 +1252,328 @@ def get_bnss_section(section_number: str):
     return record
 
 
+@app.get("/api/bsa/sections", response_model=List[BnsSectionSummary])
+def list_bsa_sections(q: Optional[str] = None):
+    """
+    Returns available BSA sections with optional search query parameter.
+    Searches by section number, section title, and statutory text directly against the structured dataset.
+    """
+    return get_bsa_sections(query=q)
+
+
+@app.get("/api/bsa/sections/{section_number}", response_model=BnsSectionDetail)
+def get_bsa_section(section_number: str):
+    """
+    Returns the complete structured record for the requested BSA section.
+    Includes section number, title, complete legal text, source pages, and metadata.
+    """
+    record = get_bsa_section_by_number(section_number)
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"BSA section '{section_number}' not found. Please verify the section number."
+        )
+    return record
+
+
+# ================================================================
+# Criminal Case Library API Endpoints
+# ================================================================
+
+class CaseDetail(BaseModel):
+    id: str
+    case_name: str
+    court: str
+    year: int
+    citation: Optional[str] = None
+    case_number: Optional[str] = None
+    category: str
+    subcategory: Optional[str] = None
+    facts_summary: str
+    legal_issue: str
+    decision_summary: str
+    significance: str
+    relevant_bns_sections: List[str] = []
+    relevant_bnss_sections: List[str] = []
+    relevant_constitution_articles: List[str] = []
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
+    judgment_url: Optional[str] = None
+    judgment_date: Optional[str] = None
+    pdf_filename: Optional[str] = None
+    has_pdf: bool = False
+    verified: int = 1
+    verified_date: Optional[str] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+@app.get("/api/cases", response_model=List[CaseDetail])
+def list_cases(
+    category: Optional[str] = None,
+    year: Optional[int] = None,
+    court: Optional[str] = None,
+    q: Optional[str] = None
+):
+    """
+    Returns list of criminal cases matching optional filters (category, year, court, keyword query).
+    Operates strictly against the local persistent SQLite repository.
+    """
+    return case_repository.get_all(category=category, year=year, court=court, query=q)
+
+
+@app.get("/api/cases/categories", response_model=List[str])
+def get_case_categories():
+    """
+    Returns list of distinct case categories available in the Case Library.
+    """
+    return case_repository.get_categories()
+
+
+@app.get("/api/cases/search", response_model=List[CaseDetail])
+def search_cases(
+    q: str = Query(..., min_length=1, description="Search query string")
+):
+    """
+    Deterministic database search across case names, citations, legal issues, facts, and significance.
+    """
+    return case_repository.search(query=q)
+
+
+@app.get("/api/cases/category/{category}", response_model=List[CaseDetail])
+def get_cases_by_category(category: str):
+    """
+    Returns all cases belonging to a specific category.
+    """
+    return case_repository.get_all(category=category)
+
+
+@app.get("/api/cases/{case_id}", response_model=CaseDetail)
+def get_case_by_id(case_id: str):
+    """
+    Returns full details for a specific case by case_id.
+    """
+    case = case_repository.get_by_id(case_id)
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case with ID '{case_id}' not found in Case Library."
+        )
+    return case
+
+
+@app.get("/api/cases/{case_id}/pdf")
+def get_case_pdf(case_id: str):
+    """
+    Safely serves the official judgment PDF for a given case.
+    Validates file existence strictly within legal_documents/.
+    Prevents path traversal and returns appropriate PDF content headers.
+    """
+    case = case_repository.get_by_id(case_id)
+    if not case:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Case with ID '{case_id}' not found in Case Library."
+        )
+
+    pdf_filename = case.get("pdf_filename")
+    if not pdf_filename or not str(pdf_filename).strip():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No judgment PDF is attached to case '{case.get('case_name', case_id)}'."
+        )
+
+    safe_name = Path(str(pdf_filename)).name
+    pdf_path = (LEGAL_DOCUMENTS_DIR / safe_name).resolve()
+
+    if not pdf_path.is_relative_to(LEGAL_DOCUMENTS_DIR) or not pdf_path.exists() or not pdf_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Judgment PDF file not found on server."
+        )
+
+    return FileResponse(
+        path=str(pdf_path),
+        media_type="application/pdf",
+        filename=safe_name,
+        headers={"Content-Disposition": f'inline; filename="{safe_name}"'}
+    )
+
+
+# ================================================================
+# E-FIR ASSISTANT ENDPOINTS
+# ================================================================
+
+@app.post("/api/efir/analyze", response_model=EFIRAnalysisResult)
+@limiter.limit("15/minute")
+def efir_analyze_endpoint(request: Request, req: EFIRInputData):
+    """
+    Step 1 - 5 of E-FIR Assistant Workflow:
+    - Extracts structured facts from user input without inventing details.
+    - Classifies query scope deterministically.
+    - Retrieves grounded BNS/BNSS statutory legal section from ChromaDB.
+    - Returns verbatim statutory text and source information.
+    """
+    try:
+        return analyze_efir_incident(req)
+    except Exception as e:
+        logger.error("Error in /api/efir/analyze: %s", e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to analyze incident. Please try again or check your input."
+        )
+
+
+@app.post("/api/efir/draft", response_model=EFIRDraftResponse)
+@limiter.limit("15/minute")
+def efir_draft_endpoint(request: Request, req: EFIRDraftRequest):
+    """
+    Step 6 - 8 of E-FIR Assistant Workflow:
+    - Formats a formal written FIR draft based strictly on user facts and retrieved statutory source.
+    - Does NOT invent facts, dates, suspects, evidence, or police stations.
+    - Returns official filing guidance under BNSS Section 173.
+    """
+    try:
+        return generate_efir_draft(req)
+    except Exception as e:
+        logger.error("Error in /api/efir/draft: %s", e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to generate FIR draft. Please try again."
+        )
+
+
+@app.get("/api/efir/guidance", response_model=List[FilingGuidanceStep])
+def efir_guidance_endpoint():
+    """
+    Returns official filing guidance under Bharatiya Nagarik Suraksha Sanhita (BNSS), 2023.
+    """
+    return get_official_filing_guidance()
+
+
+# ================================================================
+# CRIMINAL CASE ANALYZER ENDPOINTS
+# ================================================================
+
+@app.post("/api/analyze-case", response_model=CaseAnalysisResponse)
+@limiter.limit("15/minute")
+def analyze_case_endpoint(request: Request, req: CaseAnalysisRequest):
+    """
+    Analyzes a natural-language criminal incident scenario across:
+    - BNS 2023: Substantive Offences & Punishments
+    - BNSS 2023: Criminal Procedure, Investigation, Arrest, Bail, Trial
+    - BSA 2023: Evidence, Relevancy, Admissibility, Witnesses
+    
+    Strictly grounded in ChromaDB indexed legal corpora.
+    """
+    try:
+        return analyze_criminal_case(req.scenario, language=req.language or "en")
+    except Exception as e:
+        logger.error("Error in /api/analyze-case: %s", e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to analyze criminal case. Please try again."
+        )
+
+
+# ================================================================
+# EVIDENCE TIMELINE BUILDER ENDPOINTS
+# ================================================================
+
+@app.post("/api/timeline/generate", response_model=TimelineResult)
+@limiter.limit("15/minute")
+async def generate_timeline_endpoint(
+    request: Request,
+    incident_description: Optional[str] = Form(None),
+    notes: Optional[str] = Form(None),
+    language: Optional[str] = Form("en"),
+    files: Optional[List[UploadFile]] = File(None)
+):
+    """
+    Extracts and organizes chronological timeline events from an incident description
+    and uploaded documents (PDF/TXT).
+    """
+    incident_text = (incident_description or "").strip()
+    notes_text = (notes or "").strip()
+    lang = (language or "en").strip()
+
+    parsed_docs: List[Tuple[str, str]] = []
+
+    if files:
+        if len(files) > 5:
+            raise HTTPException(
+                status_code=400,
+                detail="A maximum of 5 files can be uploaded at a time."
+            )
+        for upload_file in files:
+            safe_filename = Path(upload_file.filename).name if upload_file.filename else "uploaded_document"
+            ext = Path(safe_filename).suffix.lower()
+            if ext not in SUPPORTED_EXTENSIONS:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Unsupported file type '{ext}' for file '{safe_filename}'. Only text-based .pdf and .txt files are supported."
+                )
+
+            try:
+                content = await upload_file.read()
+                if len(content) > MAX_FILE_SIZE_BYTES:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"File '{safe_filename}' exceeds 5MB size limit ({len(content)} bytes)."
+                    )
+                doc_text = extract_text_from_file_bytes(content, safe_filename)
+                parsed_docs.append((safe_filename, doc_text))
+            except ValueError as ve:
+                raise HTTPException(status_code=400, detail=str(ve))
+            except Exception as ex:
+                logger.error(f"Error reading upload file '{safe_filename}': {ex}")
+                raise HTTPException(status_code=400, detail=f"Failed to process file '{safe_filename}'.")
+
+    if not incident_text and not parsed_docs:
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide an incident description or upload at least one readable document (.pdf or .txt)."
+        )
+
+    try:
+        return extract_timeline_with_gemini(
+            incident_text=incident_text,
+            documents=parsed_docs,
+            notes=notes_text,
+            language=lang
+        )
+    except Exception as e:
+        logger.error(f"Error generating timeline: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to generate evidence timeline. Please try again."
+        )
+
+
+@app.post("/api/timeline/provisions", response_model=TimelineProvisionsResponse)
+@limiter.limit("15/minute")
+def retrieve_timeline_provisions_endpoint(request: Request, req: TimelineProvisionsRequest):
+    """
+    Retrieves potentially relevant legal provisions (BNS, BNSS, BSA)
+    based on the extracted timeline events.
+    """
+    if not req.events:
+        raise HTTPException(status_code=400, detail="No timeline events provided for provision retrieval.")
+
+    try:
+        return retrieve_timeline_legal_provisions(
+            events=req.events,
+            context=req.context or "",
+            language=req.language or "en"
+        )
+    except Exception as e:
+        logger.error(f"Error retrieving timeline legal provisions: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve legal provisions. Please try again."
+        )
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)

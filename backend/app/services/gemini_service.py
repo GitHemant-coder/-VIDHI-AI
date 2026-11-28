@@ -18,6 +18,7 @@ SDK: google-genai v2.20.0 (Interactions API / gemini-3.6-flash)
 
 import os
 import re
+import time
 import logging
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Tuple
@@ -50,7 +51,8 @@ _genai_client = None
 if _GEMINI_API_KEY:
     try:
         from google import genai
-        _genai_client = genai.Client(api_key=_GEMINI_API_KEY)
+        # Bounded client-level HTTP timeout (15s) to prevent indefinite SDK retries on 429 / network stalls
+        _genai_client = genai.Client(api_key=_GEMINI_API_KEY, http_options={'timeout': 15000})
         _CLIENT_READY = True
         logger.info("Gemini client initialized with GEMINI_API_KEY (Interactions API ready).")
     except Exception as _init_err:
@@ -123,12 +125,18 @@ def clean_markdown_formatting(text: str) -> str:
 # ---------------------------------------------------------------------------
 def _build_unified_prompt(question: str, context_sections: List[Dict[str, Any]], language: str = "en") -> str:
     context_blocks = []
+    detected_acts = set()
     for s in context_sections:
         sec_num = s.get("section") or s.get("section_number", "?")
         title = s.get("title") or s.get("section_title", "")
         chapter = s.get("chapter", "")
         content = s.get("content") or s.get("text", "")
         act_name = s.get("act_name") or "Bharatiya Nyaya Sanhita, 2023"
+        detected_acts.add(act_name)
+        # Cap section text excerpt to 1500 chars to avoid prompt bloat and generation timeouts
+        if len(content) > 1500:
+            content = content[:1500].rsplit(" ", 1)[0] + " ... [provisions continue in statutory source]"
+
         block = (
             f"Document Source: {act_name}\n"
             f"Section {sec_num}: {title}\n"
@@ -138,26 +146,27 @@ def _build_unified_prompt(question: str, context_sections: List[Dict[str, Any]],
         context_blocks.append(block)
 
     context_text = "\n\n".join(context_blocks)
+    acts_hint = ", ".join(detected_acts) if detected_acts else "Indian Criminal Law"
 
     if language == "hi":
         lang_instruction = (
             "LANGUAGE: HINDI (हिन्दी)\n"
             "- Explain both the Full Answer and Short Answer entirely in Hindi.\n"
-            "- Clearly identify the BNS Section numbers (e.g., 'BNS Section 103 / बीएनएस धारा 103').\n"
+            "- Clearly identify the Section numbers and Act (e.g. BNS, BNSS, or BSA धारा/कलम).\n"
             "- Ground every statement strictly in the provided statutory text."
         )
     elif language == "mr":
         lang_instruction = (
             "LANGUAGE: MARATHI (मराठी)\n"
             "- Explain both the Full Answer and Short Answer entirely in Marathi.\n"
-            "- Clearly identify the BNS Section numbers (e.g., 'BNS Section 103 / बीएनएस कलम १०३').\n"
+            "- Clearly identify the Section numbers and Act (e.g. BNS, BNSS, or BSA कलम).\n"
             "- Ground every statement strictly in the provided statutory text."
         )
     else:
         lang_instruction = (
             "LANGUAGE: ENGLISH\n"
             "- Explain both the Full Answer and Short Answer in English.\n"
-            "- Clearly state the BNS Section numbers and preserve the exact statutory meaning.\n"
+            "- Clearly state the Section numbers and Act (BNS, BNSS, or BSA) and preserve the exact statutory meaning.\n"
             "- Ground every statement strictly in the provided statutory text."
         )
 
@@ -174,12 +183,12 @@ def _build_unified_prompt(question: str, context_sections: List[Dict[str, Any]],
         "OUTPUT INSTRUCTIONS:\n"
         "Provide your response in EXACTLY two labeled sections:\n\n"
         "FULL ANSWER:\n"
-        "Relevant Provision: State the relevant BNS Section number and Title.\n"
+        "Relevant Provision: State the relevant Section number, Title, and Act (e.g., BSA 2023, BNS 2023, or BNSS 2023).\n"
         "Explanation: Detailed, plain-language legal explanation based strictly on the retrieved text.\n"
-        "Statutory Text: Faithful quote or summary of the statutory text from the provided document.\n\n"
+        "Statutory Summary: Clear summary of the key statutory rules and conditions from the provided document.\n\n"
         "SHORT ANSWER:\n"
-        "A concise, 2 to 4 sentence summary stating the BNS section and key provision/punishment clearly.\n\n"
-        "=== PROVIDED LEGAL SOURCE PASSAGES ===\n\n"
+        "A concise, 2 to 4 sentence summary stating the Section number, Act, and key legal rule clearly.\n\n"
+        f"=== PROVIDED LEGAL SOURCE PASSAGES ({acts_hint}) ===\n\n"
         f"{context_text}\n\n"
         "======================================\n\n"
         f"User Question: {question}\n\n"
@@ -209,6 +218,57 @@ def _parse_unified_response(raw_text: str) -> Tuple[str, str]:
         return full_clean, short_clean
 
 
+import concurrent.futures
+
+_gemini_executor = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="vidhi_gemini")
+
+def _call_gemini_with_timeout(prompt: str, model_name: str, timeout: float = 15.0) -> Optional[str]:
+    def _do_call():
+        raw_response = None
+        # Try Interactions API
+        try:
+            if hasattr(_genai_client, "interactions") and hasattr(_genai_client.interactions, "create"):
+                interaction = _genai_client.interactions.create(
+                    model=model_name,
+                    input=prompt,
+                )
+                raw_response = getattr(interaction, "output_text", None)
+                if not raw_response and hasattr(interaction, "steps"):
+                    for step in getattr(interaction, "steps", []):
+                        if getattr(step, "type", "") == "model_output":
+                            for item in getattr(step, "content", []):
+                                t = getattr(item, "text", "")
+                                if t:
+                                    raw_response = t
+                                    break
+                if raw_response and raw_response.strip():
+                    return raw_response
+        except Exception as err:
+            logger.warning("Interactions API call with model '%s' failed: %s", model_name, err)
+
+        # Fallback to generate_content
+        try:
+            resp = _genai_client.models.generate_content(
+                model=model_name, 
+                contents=prompt,
+                config={'http_options': {'timeout': int(timeout * 1000)}}
+            )
+            return resp.text if resp and hasattr(resp, "text") else None
+        except Exception as err2:
+            logger.error("Models.generate_content fallback failed for model '%s': %s", model_name, err2)
+            return None
+
+    future = _gemini_executor.submit(_do_call)
+    try:
+        return future.result(timeout=timeout)
+    except concurrent.futures.TimeoutError:
+        logger.warning("Gemini API call timed out after %.1fs for model %s", timeout, model_name)
+        return None
+    except Exception as e:
+        logger.error("Gemini API call exception for model %s: %s", model_name, e)
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Public: Grounded Legal Answer Generation
 # ---------------------------------------------------------------------------
@@ -235,42 +295,22 @@ def generate_legal_answer_pipeline(
         return None, None
 
     prompt = _build_unified_prompt(question, context_sections[:top_context], language=language)
-    raw_response = None
+    # Primary model with bounded timeout (single attempt to prevent long frontend blocking)
+    candidate_models = [model_name] if model_name else ["gemini-3.5-flash"]
+    TIMEOUT_SECONDS = 15.0
 
-    # Primary model (gemini-3.5-flash) and fallback (gemini-3.6-flash)
-    candidate_models = ["gemini-3.5-flash", "gemini-3.6-flash"]
-    if model_name not in candidate_models:
-        candidate_models.insert(0, model_name)
-
+    t_gemini_start = time.perf_counter()
     for cand_model in candidate_models:
-        try:
-            if hasattr(_genai_client, "interactions") and hasattr(_genai_client.interactions, "create"):
-                interaction = _genai_client.interactions.create(
-                    model=cand_model,
-                    input=prompt,
-                )
-                raw_response = getattr(interaction, "output_text", None)
-                if not raw_response and hasattr(interaction, "steps"):
-                    for step in getattr(interaction, "steps", []):
-                        if getattr(step, "type", "") == "model_output":
-                            for item in getattr(step, "content", []):
-                                t = getattr(item, "text", "")
-                                if t:
-                                    raw_response = t
-                                    break
-                if raw_response and raw_response.strip():
-                    break
-        except Exception as err:
-            logger.warning("Interactions API call with model '%s' failed: %s", cand_model, err)
+        logger.info("Calling Gemini model %s with %.1fs timeout", cand_model, TIMEOUT_SECONDS)
+        raw_response = _call_gemini_with_timeout(prompt, cand_model, timeout=TIMEOUT_SECONDS)
+        if raw_response and raw_response.strip():
+            elapsed = time.perf_counter() - t_gemini_start
+            logger.info("Gemini response received in %.4fs from model %s", elapsed, cand_model)
+            break
 
     if not raw_response:
-        try:
-            resp = _genai_client.models.generate_content(model="gemini-3.5-flash", contents=prompt)
-            raw_response = resp.text if resp and hasattr(resp, "text") else None
-        except Exception as err2:
-            logger.error("Models.generate_content fallback failed: %s", err2)
-
-    if not raw_response:
+        elapsed = time.perf_counter() - t_gemini_start
+        logger.warning("Gemini generation unavailable or timed out after %.4fs. Falling back to statutory retrieval provisions.", elapsed)
         return None, None
 
     return _parse_unified_response(raw_response)
@@ -338,35 +378,21 @@ def analyze_uploaded_legal_document(
     if model_name not in candidate_models:
         candidate_models.insert(0, model_name)
 
-    for cand_model in candidate_models:
-        try:
-            if hasattr(_genai_client, "interactions") and hasattr(_genai_client.interactions, "create"):
-                interaction = _genai_client.interactions.create(
-                    model=cand_model,
-                    input=prompt,
-                )
-                raw_response = getattr(interaction, "output_text", None)
-                if not raw_response and hasattr(interaction, "steps"):
-                    for step in getattr(interaction, "steps", []):
-                        if getattr(step, "type", "") == "model_output":
-                            for item in getattr(step, "content", []):
-                                t = getattr(item, "text", "")
-                                if t:
-                                    raw_response = t
-                                    break
-                if raw_response and raw_response.strip():
-                    break
-        except Exception as err:
-            logger.warning("Interactions API call for document analysis '%s' failed: %s", cand_model, err)
+    MAX_ATTEMPTS = 2
+    TIMEOUT_SECONDS = 30.0
 
-    if not raw_response:
-        try:
-            resp = _genai_client.models.generate_content(model="gemini-3.5-flash", contents=prompt)
-            raw_response = resp.text if resp and hasattr(resp, "text") else None
-        except Exception as err2:
-            logger.error("Models.generate_content fallback failed: %s", err2)
+    for attempt in range(MAX_ATTEMPTS):
+        for cand_model in candidate_models:
+            logger.info("Attempt %d: Calling Gemini model %s for document analysis", attempt + 1, cand_model)
+            raw_response = _call_gemini_with_timeout(prompt, cand_model, timeout=TIMEOUT_SECONDS)
+            if raw_response and raw_response.strip():
+                break
+        if raw_response and raw_response.strip():
+            break
+        logger.warning("Gemini attempt %d for document analysis failed or timed out.", attempt + 1)
 
     if not raw_response:
         return None
 
     return clean_markdown_formatting(raw_response)
+

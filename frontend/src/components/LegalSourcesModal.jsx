@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, BookOpen, Database, CheckCircle2, Shield, Layers, FileText, ArrowUpRight } from 'lucide-react';
 
-export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOpenBnsExplorer, onOpenBnssExplorer }) => {
+export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOpenBnsExplorer, onOpenBnssExplorer, onOpenBsaExplorer, onOpenCaseLibrary }) => {
   if (!isOpen) return null;
 
   const sources = [
@@ -23,10 +23,11 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
     },
     {
       title: "Bharatiya Sakshya Adhiniyam, 2023 (BSA)",
-      status: "Corpus Collected",
-      sections: "Evidence & Electronic Proof",
-      description: "Replaces the Indian Evidence Act, 1872. Expands rules of admissibility for digital records, server logs, and electronic certificates.",
-      badgeColor: "bg-purple-500/10 text-purple-300 border-purple-500/30",
+      status: "Validated & Vector Indexed",
+      sections: "170 Sections · Law of Evidence",
+      description: "Replaces the Indian Evidence Act, 1872. Expands rules of admissibility for digital records, server logs, electronic certificates (Sec 63), confessions, and burden of proof.",
+      badgeColor: "bg-cyan-500/10 text-cyan-300 border-cyan-500/30",
+      hasBsaAction: true,
     },
     {
       title: "The Constitution of India",
@@ -35,6 +36,14 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
       description: "The supreme law of the Republic of India safeguarding constitutional remedies (Articles 32, 226), liberty (Article 21), and justice.",
       badgeColor: "bg-amber-500/10 text-amber-300 border-amber-500/30",
       hasAction: true,
+    },
+    {
+      title: "Criminal Case Library (Supreme Court)",
+      status: "Local Database & SC Verified",
+      sections: "Precedents & Holdings",
+      description: "Landmark Indian Supreme Court rulings on arrest, custody, FIR registration, bail guidelines, self-incrimination, and fair trial rights.",
+      badgeColor: "bg-purple-500/10 text-purple-300 border-purple-500/30",
+      hasCaseAction: true,
     }
   ];
 
@@ -120,6 +129,19 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                     </button>
                   )}
 
+                  {item.hasBsaAction && (
+                    <button
+                      onClick={() => {
+                        onClose();
+                        if (onOpenBsaExplorer) onOpenBsaExplorer();
+                      }}
+                      className="flex items-center gap-1 text-cyan-300 hover:text-cyan-200 text-xs font-medium transition-colors"
+                    >
+                      <span>Explore BSA</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+
                   {item.hasAction && (
                     <button
                       onClick={() => {
@@ -129,6 +151,19 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                       className="flex items-center gap-1 text-legal-gold hover:text-amber-200 text-xs font-medium transition-colors"
                     >
                       <span>Read Constitution</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+
+                  {item.hasCaseAction && (
+                    <button
+                      onClick={() => {
+                        onClose();
+                        if (onOpenCaseLibrary) onOpenCaseLibrary();
+                      }}
+                      className="flex items-center gap-1 text-purple-300 hover:text-purple-200 text-xs font-medium transition-colors"
+                    >
+                      <span>Open Case Library</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}

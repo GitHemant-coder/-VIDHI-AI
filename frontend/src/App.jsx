@@ -12,7 +12,13 @@ import { AuthModal } from './components/AuthModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { BnsExplorerModal } from './components/BnsExplorerModal';
 import { BnssExplorerModal } from './components/BnssExplorerModal';
+import { BsaExplorerModal } from './components/BsaExplorerModal';
 import { BnsCompareModal } from './components/BnsCompareModal';
+import { CaseLibraryModal } from './components/CaseLibraryModal';
+import { EFIRAssistantModal } from './components/EFIRAssistantModal';
+import { CriminalCaseAnalyzerModal } from './components/CriminalCaseAnalyzerModal';
+import { EvidenceTimelineModal } from './components/EvidenceTimelineModal';
+import { Sidebar } from './components/Sidebar';
 import { authService } from './services/auth';
 import { Landmark } from 'lucide-react';
 
@@ -25,6 +31,17 @@ export default function App() {
   const [pendingAction, setPendingAction] = useState(null);
   const [askVidhiTab, setAskVidhiTab] = useState('ask');
 
+  // Sidebar navigation & responsive collapse state
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem('vidhi_sidebar_collapsed');
+      if (saved !== null) return JSON.parse(saved);
+    } catch (e) {}
+    // Default collapsed on tablet (768 - 1023), expanded on desktop (>= 1024)
+    return typeof window !== 'undefined' && window.innerWidth < 1024;
+  });
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
   const [isConstitutionDocOpen, setIsConstitutionDocOpen] = useState(false);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const [isAskVidhiOpen, setIsAskVidhiOpen] = useState(false);
@@ -32,7 +49,130 @@ export default function App() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isBnsExplorerOpen, setIsBnsExplorerOpen] = useState(false);
   const [isBnssExplorerOpen, setIsBnssExplorerOpen] = useState(false);
+  const [isBsaExplorerOpen, setIsBsaExplorerOpen] = useState(false);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [isCaseLibraryOpen, setIsCaseLibraryOpen] = useState(false);
+  const [isEFIRAssistantOpen, setIsEFIRAssistantOpen] = useState(false);
+  const [isCaseAnalyzerOpen, setIsCaseAnalyzerOpen] = useState(false);
+  const [isTimelineOpen, setIsTimelineOpen] = useState(false);
+  const [initialBnsSection, setInitialBnsSection] = useState(null);
+  const [initialBnssSection, setInitialBnssSection] = useState(null);
+  const [initialBsaSection, setInitialBsaSection] = useState(null);
+
+  // Sync sidebar collapse state to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('vidhi_sidebar_collapsed', JSON.stringify(isSidebarCollapsed));
+    } catch (e) {}
+  }, [isSidebarCollapsed]);
+
+  // Keyboard shortcut: Ctrl+B or Cmd+B to toggle sidebar collapse
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setIsSidebarCollapsed((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Compute active navigation module based on open modals
+  const activeModule = (() => {
+    if (isAskVidhiOpen) return 'ask';
+    if (isAboutOpen) return 'about';
+    if (isLegalSourcesOpen) return 'sources';
+    if (isBnsExplorerOpen) return 'bns';
+    if (isBnssExplorerOpen) return 'bnss';
+    if (isBsaExplorerOpen) return 'bsa';
+    if (isCompareOpen) return 'compare';
+    if (isCaseAnalyzerOpen) return 'analyzer';
+    if (isTimelineOpen) return 'timeline';
+    if (isEFIRAssistantOpen) return 'efir';
+    if (isCaseLibraryOpen) return 'caselib';
+    return 'home';
+  })();
+
+  // Central modal closer helper
+  const closeAllModals = () => {
+    setIsAskVidhiOpen(false);
+    setIsAboutOpen(false);
+    setIsLegalSourcesOpen(false);
+    setIsBnsExplorerOpen(false);
+    setIsBnssExplorerOpen(false);
+    setIsBsaExplorerOpen(false);
+    setIsCompareOpen(false);
+    setIsCaseAnalyzerOpen(false);
+    setIsTimelineOpen(false);
+    setIsEFIRAssistantOpen(false);
+    setIsCaseLibraryOpen(false);
+    setIsConstitutionDocOpen(false);
+    setIsVideoModalOpen(false);
+  };
+
+  const handleNavigateHome = () => {
+    closeAllModals();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenAskVidhi = () => {
+    closeAllModals();
+    handleProtectedAskVidhi('ask');
+  };
+
+  const handleOpenAbout = () => {
+    closeAllModals();
+    setIsAboutOpen(true);
+  };
+
+  const handleOpenBnsExplorer = (section = null) => {
+    closeAllModals();
+    setInitialBnsSection(section);
+    setIsBnsExplorerOpen(true);
+  };
+
+  const handleOpenBnssExplorer = (section = null) => {
+    closeAllModals();
+    setInitialBnssSection(section);
+    setIsBnssExplorerOpen(true);
+  };
+
+  const handleOpenBsaExplorer = (section = null) => {
+    closeAllModals();
+    setInitialBsaSection(section);
+    setIsBsaExplorerOpen(true);
+  };
+
+  const handleOpenCompare = () => {
+    closeAllModals();
+    setIsCompareOpen(true);
+  };
+
+  const handleOpenCaseAnalyzer = () => {
+    closeAllModals();
+    setIsCaseAnalyzerOpen(true);
+  };
+
+  const handleOpenTimeline = () => {
+    closeAllModals();
+    setIsTimelineOpen(true);
+  };
+
+  const handleOpenEFIRAssistant = () => {
+    closeAllModals();
+    setIsEFIRAssistantOpen(true);
+  };
+
+  const handleOpenCaseLibrary = () => {
+    closeAllModals();
+    setIsCaseLibraryOpen(true);
+  };
+
+  const handleOpenLegalSources = () => {
+    closeAllModals();
+    setIsLegalSourcesOpen(true);
+  };
 
   // Mouse Parallax Coordinates for 3D Layering
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
@@ -150,137 +290,162 @@ export default function App() {
       
       {/* 
         ==================================================
-        1. HERO — FULL SCREEN IMMERSIVE CINEMATIC VIEWPORT
+        1. TOP NAVIGATION WITH USER AUTH & BRAND LOGO
         ==================================================
       */}
-      <section className="relative h-screen w-full overflow-hidden flex flex-col justify-between">
-        
-        {/* LAYER 1: SUPREME COURT BACKGROUND (Clearly Visible & Cinematic) */}
-        <div className="absolute inset-[-20px] z-0 overflow-hidden pointer-events-none">
-          <img 
-            src="/assets/supremecourt.png" 
-            alt="Supreme Court of India"
-            style={{
-              transform: `translate3d(${bgShiftX}px, ${bgShiftY}px, 0) scale(${isLoaded ? 1.0 : 1.04})`,
-              transition: isLoaded 
-                ? 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)' 
-                : 'transform 1.8s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            className="w-full h-full object-cover object-center filter brightness-[0.88] contrast-[1.05]"
-            loading="eager"
-          />
+      <Navbar 
+        currentLang={currentLang}
+        onSelectLang={setCurrentLang}
+        onOpenAskVidhi={handleOpenAskVidhi}
+        user={user}
+        onOpenAuth={() => {
+          setAuthModalMessage(null);
+          setIsAuthModalOpen(true);
+        }}
+        onOpenProfile={() => setIsProfileOpen(true)}
+        onLogout={handleLogout}
+        isSidebarCollapsed={isSidebarCollapsed}
+        onToggleSidebarCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
+      />
 
-          {/* Natural Cinematic Lighting & Layered Overlays */}
-          <div className="absolute inset-0 bg-radial-at-c from-amber-500/10 via-transparent to-transparent opacity-70 pointer-events-none" />
-          <div className="absolute inset-0 cinematic-vignette-subtle pointer-events-none" />
-          <div className="absolute inset-0 cinematic-text-readability pointer-events-none" />
-          <div className="absolute inset-x-0 top-0 h-24 cinematic-top-subtle pointer-events-none" />
-          <div className="absolute inset-x-0 bottom-0 h-32 cinematic-bottom-subtle pointer-events-none" />
-        </div>
+      {/* 
+        ==================================================
+        2. LEFT SIDEBAR (PERSISTENT ON DESKTOP & TABLET, DRAWER ON MOBILE)
+        ==================================================
+      */}
+      <Sidebar 
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        activeModule={activeModule}
+        onNavigateHome={handleNavigateHome}
+        onOpenAskVidhi={handleOpenAskVidhi}
+        onOpenAbout={handleOpenAbout}
+        onOpenBnsExplorer={() => handleOpenBnsExplorer(null)}
+        onOpenBnssExplorer={() => handleOpenBnssExplorer(null)}
+        onOpenBsaExplorer={() => handleOpenBsaExplorer(null)}
+        onOpenCompare={handleOpenCompare}
+        onOpenCaseAnalyzer={handleOpenCaseAnalyzer}
+        onOpenTimeline={handleOpenTimeline}
+        onOpenEFIRAssistant={handleOpenEFIRAssistant}
+        onOpenCaseLibrary={handleOpenCaseLibrary}
+        onOpenLegalSources={handleOpenLegalSources}
+      />
 
-        {/* Supreme Court Architectural Landmark Label */}
-        <div className="absolute top-24 right-6 sm:right-12 z-10 hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel-subtle text-legal-ivory/70 border border-white/10 animate-fade-in pointer-events-none shadow-md">
-          <Landmark className="w-3.5 h-3.5 text-legal-gold" />
-          <span className="text-[10px] font-mono uppercase tracking-[0.25em]">
-            SUPREME COURT OF INDIA
-          </span>
-        </div>
-
-        {/* 
-          ==================================================
-          2. TOP NAVIGATION WITH USER AUTH
-          ==================================================
-        */}
-        <Navbar 
-          currentLang={currentLang}
-          onSelectLang={setCurrentLang}
-          onOpenAskVidhi={() => handleProtectedAskVidhi('ask')}
-          onOpenLegalSources={() => setIsLegalSourcesOpen(true)}
-          onOpenAbout={() => setIsAboutOpen(true)}
-          onOpenBnsExplorer={() => setIsBnsExplorerOpen(true)}
-          onOpenBnssExplorer={() => setIsBnssExplorerOpen(true)}
-          onOpenCompare={() => setIsCompareOpen(true)}
-          user={user}
-          onOpenAuth={() => {
-            setAuthModalMessage(null);
-            setIsAuthModalOpen(true);
-          }}
-          onOpenProfile={() => setIsProfileOpen(true)}
-          onLogout={handleLogout}
-        />
-
-        {/* 
-          ==================================================
-          3. MAIN HERO COMPOSITION (LAYER 2 & LAYER 3)
-          ==================================================
-        */}
-        <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-24 sm:pt-28 pb-6 sm:pb-10 flex-1 flex flex-col justify-end">
+      {/* 
+        ==================================================
+        3. MAIN VIEWPORT & CONTENT AREA (OFFSET ON MD+)
+        ==================================================
+      */}
+      <main 
+        className={`relative min-h-screen w-full transition-all duration-300 ease-in-out ${
+          isSidebarCollapsed ? 'md:pl-20' : 'md:pl-64'
+        } pl-0 flex flex-col justify-between`}
+      >
+        <section className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between pt-16">
           
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end w-full">
+          {/* LAYER 1: SUPREME COURT BACKGROUND (Clearly Visible & Architectural) */}
+          <div className="absolute inset-[-6px] z-0 overflow-hidden pointer-events-none">
+            <img 
+              src="/assets/supremecourt.png" 
+              alt="Supreme Court of India"
+              style={{
+                transform: `translate3d(${bgShiftX}px, ${bgShiftY}px, 0) scale(${isLoaded ? 1.0 : 1.02})`,
+                transition: isLoaded 
+                  ? 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)' 
+                  : 'transform 1.8s cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
+              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%] filter brightness-[0.88] contrast-[1.05]"
+              loading="eager"
+            />
+
+            {/* Natural Cinematic Lighting & Layered Overlays */}
+            <div className="absolute inset-0 bg-radial-at-c from-amber-500/10 via-transparent to-transparent opacity-70 pointer-events-none" />
+            <div className="absolute inset-0 cinematic-vignette-subtle pointer-events-none" />
+            <div className="absolute inset-0 cinematic-text-readability pointer-events-none" />
+            <div className="absolute inset-x-0 top-0 h-24 cinematic-top-subtle pointer-events-none" />
+            <div className="absolute inset-x-0 bottom-0 h-32 cinematic-bottom-subtle pointer-events-none" />
+          </div>
+
+          {/* Supreme Court Architectural Landmark Label */}
+          <div className="absolute top-20 right-6 sm:right-10 z-10 hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel-subtle text-legal-ivory/70 border border-white/10 animate-fade-in pointer-events-none shadow-md">
+            <Landmark className="w-3.5 h-3.5 text-legal-gold" />
+            <span className="text-[10px] font-mono uppercase tracking-[0.25em]">
+              SUPREME COURT OF INDIA
+            </span>
+          </div>
+
+          {/* MAIN HERO COMPOSITION (LAYER 2 & LAYER 3) */}
+          <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 pb-6 sm:pb-8 flex-1 flex flex-col justify-end">
             
-            {/* LAYER 2: Lower-Left Editorial Headline & Hero Content */}
-            <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-end">
-              <HeroContent 
-                currentLang={currentLang}
-                onOpenAskVidhi={handleProtectedAskVidhi}
-                onOpenLegalSources={() => setIsLegalSourcesOpen(true)}
-                mouseOffset={mouseOffset}
-              />
-            </div>
-
-            {/* LAYER 3: Floating Constitution Card & Legal Sources Card (3D Floating Above Court) */}
-            <div className="lg:col-span-5 xl:col-span-4 flex flex-col sm:flex-row lg:flex-col items-center lg:items-end gap-4 justify-end z-30">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end w-full">
               
-              {/* Floating Constitution of India Visual Card */}
-              <div 
-                style={{
-                  transform: `translate3d(${cardShiftX}px, ${cardShiftY}px, 0)`,
-                  transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-                }}
-                className="animate-float-subtle"
-              >
-                <ConstitutionCard 
-                  onOpenConstitutionDoc={() => setIsConstitutionDocOpen(true)}
-                  onOpenVideoModal={() => setIsVideoModalOpen(true)}
+              {/* LAYER 2: Lower-Left Editorial Headline & Hero Content */}
+              <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-end">
+                <HeroContent 
+                  currentLang={currentLang}
+                  onOpenAskVidhi={handleOpenAskVidhi}
+                  onOpenLegalSources={handleOpenLegalSources}
                   mouseOffset={mouseOffset}
                 />
               </div>
 
-              {/* Floating Legal Sources Card */}
-              <div 
-                style={{
-                  transform: `translate3d(${sourceShiftX}px, ${sourceShiftY}px, 0)`,
-                  transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-                }}
-                className="w-full sm:w-auto lg:w-full flex justify-end"
-              >
-                <LegalSourcesCard 
-                  onOpenLegalSources={() => setIsLegalSourcesOpen(true)}
-                  mouseOffset={mouseOffset}
-                />
+              {/* LAYER 3: Floating Constitution Card & Legal Sources Card (3D Floating Above Court) */}
+              <div className="lg:col-span-5 xl:col-span-4 flex flex-col sm:flex-row lg:flex-col items-center lg:items-end gap-4 justify-end z-30">
+                
+                {/* Floating Constitution of India Visual Card */}
+                <div 
+                  style={{
+                    transform: `translate3d(${cardShiftX}px, ${cardShiftY}px, 0)`,
+                    transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
+                  }}
+                  className="animate-float-subtle"
+                >
+                  <ConstitutionCard 
+                    onOpenConstitutionDoc={() => setIsConstitutionDocOpen(true)}
+                    onOpenVideoModal={() => setIsVideoModalOpen(true)}
+                    mouseOffset={mouseOffset}
+                  />
+                </div>
+
+                {/* Floating Legal Sources Card */}
+                <div 
+                  style={{
+                    transform: `translate3d(${sourceShiftX}px, ${sourceShiftY}px, 0)`,
+                    transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
+                  }}
+                  className="w-full sm:w-auto lg:w-full flex justify-end"
+                >
+                  <LegalSourcesCard 
+                    onOpenLegalSources={handleOpenLegalSources}
+                    mouseOffset={mouseOffset}
+                  />
+                </div>
+
               </div>
 
             </div>
 
-          </div>
+            {/* Minimal Bottom Bar / Trust Footnote */}
+            <div className="mt-6 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/60 font-sans">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                <span>BNS (358), BNSS (531) &amp; BSA (170) Sections Indexed &amp; Grounded</span>
+              </div>
 
-          {/* Minimal Bottom Bar / Trust Footnote */}
-          <div className="mt-6 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/60 font-sans">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              <span>BNS (358) &amp; BNSS (531) Sections Indexed &amp; Grounded</span>
+              <div className="flex items-center gap-4">
+                <span>BNS · BNSS · BSA · Constitution</span>
+                <span>•</span>
+                <span className="text-legal-gold/90 font-medium">Vidhi AI Legal Assistant</span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <span>BNS · BNSS · BSA · Constitution</span>
-              <span>•</span>
-              <span className="text-legal-gold/90 font-medium">Vidhi AI Legal Assistant</span>
-            </div>
           </div>
 
-        </div>
-
-      </section>
+        </section>
+      </main>
 
       {/* 
         ==================================================
@@ -365,10 +530,35 @@ export default function App() {
         }}
         onOpenBnsExplorer={() => {
           setIsLegalSourcesOpen(false);
+          setInitialBnsSection(null);
           setIsBnsExplorerOpen(true);
         }}
         onOpenBnssExplorer={() => {
           setIsLegalSourcesOpen(false);
+          setInitialBnssSection(null);
+          setIsBnssExplorerOpen(true);
+        }}
+        onOpenBsaExplorer={() => {
+          setIsLegalSourcesOpen(false);
+          setInitialBsaSection(null);
+          setIsBsaExplorerOpen(true);
+        }}
+        onOpenCaseLibrary={() => {
+          setIsLegalSourcesOpen(false);
+          setIsCaseLibraryOpen(true);
+        }}
+      />
+
+      {/* Criminal Case Library Modal (Local Persistent Database) */}
+      <CaseLibraryModal 
+        isOpen={isCaseLibraryOpen}
+        onClose={() => setIsCaseLibraryOpen(false)}
+        onOpenBnsSection={(secNum) => {
+          setInitialBnsSection(secNum);
+          setIsBnsExplorerOpen(true);
+        }}
+        onOpenBnssSection={(secNum) => {
+          setInitialBnssSection(secNum);
           setIsBnssExplorerOpen(true);
         }}
       />
@@ -376,13 +566,31 @@ export default function App() {
       {/* BNS Section Explorer Modal (Direct Structured Access) */}
       <BnsExplorerModal 
         isOpen={isBnsExplorerOpen}
-        onClose={() => setIsBnsExplorerOpen(false)}
+        onClose={() => {
+          setIsBnsExplorerOpen(false);
+          setInitialBnsSection(null);
+        }}
+        initialSectionNumber={initialBnsSection}
       />
 
       {/* BNSS Section Explorer Modal (Direct Structured Access) */}
       <BnssExplorerModal 
         isOpen={isBnssExplorerOpen}
-        onClose={() => setIsBnssExplorerOpen(false)}
+        onClose={() => {
+          setIsBnssExplorerOpen(false);
+          setInitialBnssSection(null);
+        }}
+        initialSectionNumber={initialBnssSection}
+      />
+
+      {/* BSA Section Explorer Modal (Direct Structured Access) */}
+      <BsaExplorerModal 
+        isOpen={isBsaExplorerOpen}
+        onClose={() => {
+          setIsBsaExplorerOpen(false);
+          setInitialBsaSection(null);
+        }}
+        initialSectionNumber={initialBsaSection}
       />
 
       {/* BNS Section Comparison Modal (Side-by-Side Structured Comparison) */}
@@ -395,6 +603,25 @@ export default function App() {
       <AboutModal 
         isOpen={isAboutOpen}
         onClose={() => setIsAboutOpen(false)}
+      />
+
+      {/* Guided E-FIR Assistant Modal */}
+      <EFIRAssistantModal 
+        isOpen={isEFIRAssistantOpen}
+        onClose={() => setIsEFIRAssistantOpen(false)}
+      />
+
+      {/* Criminal Case Analyzer Modal (Three-Law Semantic Synthesis: BNS + BNSS + BSA) */}
+      <CriminalCaseAnalyzerModal 
+        isOpen={isCaseAnalyzerOpen}
+        onClose={() => setIsCaseAnalyzerOpen(false)}
+      />
+
+      {/* Evidence Timeline Builder Modal (Chronology, Extraction & Discrepancies) */}
+      <EvidenceTimelineModal 
+        isOpen={isTimelineOpen}
+        onClose={() => setIsTimelineOpen(false)}
+        currentLang={currentLang}
       />
 
     </div>

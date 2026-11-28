@@ -1,8 +1,13 @@
+import logging
+import threading
 from typing import List, Union, Optional
 from sentence_transformers import SentenceTransformer
 
+logger = logging.getLogger(__name__)
+
 # Constant configuration for embedding model
 DEFAULT_MODEL_NAME = "intfloat/multilingual-e5-small"
+_service_lock = threading.Lock()
 
 
 class EmbeddingService:
@@ -13,19 +18,28 @@ class EmbeddingService:
     _instance: Optional["EmbeddingService"] = None
 
     def __init__(self, model_name: str = DEFAULT_MODEL_NAME):
-        print(f"Loading embedding model: '{model_name}'...")
+        logger.info(f"Loading embedding model: '{model_name}'...")
         self.model_name = model_name
-        self.model = SentenceTransformer(model_name)
-        print(f"Model '{model_name}' loaded successfully. Dimension: {self.get_embedding_dimension()}")
+        try:
+            # Fast-path: Load from local cache without slow remote HuggingFace Hub network checks
+            self.model = SentenceTransformer(model_name, local_files_only=True)
+        except Exception:
+            # Fallback: Download/verify if not yet in local cache
+            logger.info(f"Local files not found for '{model_name}', fetching from hub...")
+            self.model = SentenceTransformer(model_name)
+        logger.info(f"Model '{model_name}' loaded successfully. Dimension: {self.get_embedding_dimension()}")
 
     @classmethod
     def get_instance(cls, model_name: str = DEFAULT_MODEL_NAME) -> "EmbeddingService":
         """
-        Singleton instance accessor to prevent redundant model reloads.
+        Thread-safe singleton instance accessor to prevent redundant model reloads.
         """
         if cls._instance is None or cls._instance.model_name != model_name:
-            cls._instance = cls(model_name=model_name)
+            with _service_lock:
+                if cls._instance is None or cls._instance.model_name != model_name:
+                    cls._instance = cls(model_name=model_name)
         return cls._instance
+
 
     def encode_queries(
         self,

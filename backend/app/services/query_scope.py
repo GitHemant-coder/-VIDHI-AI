@@ -128,6 +128,36 @@ RE_BNSS_PROCEDURAL_TERMS = re.compile(
     re.IGNORECASE,
 )
 
+# 4b. BSA PATTERNS (Law of evidence, admissibility, witness statements, electronic records, proof)
+RE_BSA_EXPLICIT = re.compile(
+    r"\b(?:bsa|bharatiya\s+sakshya\s+adhiniyam|evidence\s+act|indian\s+evidence\s+act|iea)\b|"
+    r"(?:भारतीय\s+साक्ष्य\s+अधिनियम|बीएसए)",
+    re.IGNORECASE,
+)
+
+RE_BSA_EVIDENCE_TERMS = re.compile(
+    r"\b(?:evidence|law\s+of\s+evidence|rules?\s+of\s+evidence|"
+    r"admissib(?:le|ility)|inadmissib(?:le|ility)|"
+    r"electronic\s+record|electronic\s+evidence|digital\s+evidence|digital\s+record|"
+    r"certificate\s+(?:under|for|regarding)\s+(?:electronic|section\s+63)|"
+    r"witness|witnesses|testimony|testify|examination\s+of\s+witness|cross\s+examination|leading\s+question|"
+    r"confession|admission|confession\s+to\s+police|"
+    r"dying\s+declaration|statement\s+of\s+dying\s+person|"
+    r"burden\s+of\s+proof|onus\s+of\s+proof|presumption\s+as\s+to|shall\s+presume|may\s+presume|"
+    r"primary\s+evidence|secondary\s+evidence|documentary\s+evidence|oral\s+evidence|"
+    r"expert\s+opinion|opinion\s+of\s+expert|handwriting\s+expert|fingerprint|"
+    r"accomplice|hostile\s+witness|hearsay|res\s+gestae|facts?\s+in\s+issue|relevant\s+facts?|"
+    r"relevancy\s+of\s+facts|privileged\s+communication|refreshing\s+memory|estoppel)\b|"
+    r"(?:साक्ष्य|सबूत|पुरावा|साक्षी|साक्षीदार|गवाह|गवाही|"
+    r"स्वीकारोक्ति|कबुली|मृत्युकालिक\s*कथन|मृत्युकालीन\s*कथन|मृत्यु\s*पूर्व\s*कथन|मृत्युपूर्व\s*कथन|मृत्युपूर्व\s*जबाब|मृत्युकालीन\s*जबाब|डाइंग\s*डिक्लेरेशन|"
+    r"ग्राह्य|ग्राह्यता|अग्राह्य|अग्राह्यता|"
+    r"सबूत\s*का\s*भार|सबूत\s*का\s*बोझ|पुराव्याचा\s*भार|पुराव्याचा\s*बोजा|साबितीचा\s*बोजा|"
+    r"इलेक्ट्रॉनिक\s+साक्ष्य|डिजिटल\s+पुरावा|पुरावा\s+कायदा|"
+    r"दस्तावेजी\s+साक्ष्य|प्राथमिक\s+साक्ष्य|द्वितीयक\s+साक्ष्य|"
+    r"उलटतपासणी|सरतपासणी)",
+    re.IGNORECASE,
+)
+
 RE_BNS_EXPLICIT = re.compile(
     r"\b(?:bns|bharatiya\s+nyaya\s+sanhita|ipc|indian\s+penal\s+code|"
     r"section\s+\d+[a-z]?|sec\.?\s*\d+[a-z]?)\b|"
@@ -135,8 +165,16 @@ RE_BNS_EXPLICIT = re.compile(
     re.IGNORECASE,
 )
 
+RE_LOST_PROPERTY = re.compile(
+    r"\b(?:lost|misplaced|cannot\s+find|can'?t\s+find)\b",
+    re.IGNORECASE,
+)
+
 RE_CRIMINAL_TERMS = re.compile(
-    r"\b(?:theft|stolen|robbery|dacoity|extortion|burglary|trespass|snatching|"
+    r"\b(?:theft|stolen|stole|robbery|dacoity|extortion|burglary|trespass|snatching|snatched|"
+    r"someone\s+took|somebody\s+took|person\s+took|(?:took|taken|taking)\b.*?\bwithout\b.*?\bconsent|"
+    r"(?:was|were|got)\s+taken|taken\s+from|taken\s+away|somebody\s+stole|someone\s+stole|"
+    r"dishonest(?:ly)?\s+(?:took|taken|taking)|"
     r"murder|homicide|culpable\s+homicide|killing|killed|lynching|"
     r"rape|sexual\s+assault|gang\s+rape|stalking|voyeurism|modesty|molestation|"
     r"kidnapping|abduction|trafficking|hostage|"
@@ -186,22 +224,24 @@ def normalize_text(text: str) -> str:
 
 # ─── QUERY SCOPE CLASSIFICATION ──────────────────────────────────────────────
 
-def classify_query_scope(query: str, lang: Optional[str] = None) -> QueryScopeResult:
+def classify_query_scope_deterministic(query: str, lang: Optional[str] = None) -> QueryScopeResult:
     """
     Deterministically classify a user query into one of:
       - 'bns'
+      - 'bnss'
       - 'constitution'
       - 'out_of_scope'
       - 'uncertain'
     
     Order of evaluation:
-      1. Explicit Out-of-Scope (Math, Programming, Weather, Recipes, Jokes, Trivia).
-      2. Uncertain / Vague Situational checks (personal queries like 'tell me about my case').
-      3. Constitution checks (Articles, Fundamental Rights, Constitution terms).
-      4. BNS checks (Specific criminal offences, punishments, BNS sections).
-      5. Fallback:
-         - Generic legal intent without specifics -> 'uncertain'
-         - Completely unrelated text -> 'out_of_scope'
+      1. Explicit Out-of-Scope (Math, Programming, Weather, Recipes, Jokes, Trivia) -> confidence 0.98.
+      2. Uncertain / Vague Situational checks (personal queries like 'tell me about my case') -> confidence 0.95.
+      3. Constitution checks (Articles, Fundamental Rights, Constitution terms) -> confidence 0.96.
+      4. Explicit BNSS checks (BNSS/CrPC explicit mentions, procedural keywords) -> confidence 0.96.
+      5. Explicit BNS checks (Specific criminal offences, punishments, BNS sections) -> confidence 0.95.
+      6. Fallback (low confidence):
+         - Generic legal intent without specifics -> 'uncertain' (confidence 0.70)
+         - Unclassified non-legal text -> 'out_of_scope' (confidence 0.70)
     """
     norm_q = normalize_text(query)
     if not norm_q:
@@ -227,8 +267,15 @@ def classify_query_scope(query: str, lang: Optional[str] = None) -> QueryScopeRe
         )
 
     # ── Tier 2: Check Uncertain / Ambiguous Personal Situations ──────────────
-    # (e.g. "Tell me about my case", "My neighbour threatened me", "I have a legal problem")
+    # (e.g. "Tell me about my case", "My neighbour threatened me", "I lost my phone")
     # Must precede BNS so vague statements aren't blindly routed to retrieval.
+    if RE_LOST_PROPERTY.search(norm_q) and not RE_CRIMINAL_TERMS.search(norm_q):
+        return QueryScopeResult(
+            scope="uncertain",
+            confidence=0.95,
+            reason="Property reported as lost or misplaced without explicit indication of theft; clarification required."
+        )
+
     if RE_UNCERTAIN_SITUATIONAL.search(norm_q):
         # Unless it specifically asks for a statutory definition, section number, or punishment
         has_specific_crime = RE_CRIMINAL_TERMS.search(norm_q)
@@ -260,7 +307,18 @@ def classify_query_scope(query: str, lang: Optional[str] = None) -> QueryScopeRe
             reason="Query refers to the Constitution of India, constitutional Articles, or Fundamental Rights."
         )
 
-    # ── Tier 4a: Check BNSS queries (Procedural Law / Arrest / Bail / Summons / Proceedings) ──
+    # ── Tier 4a: Check BSA queries (Evidence Law / Admissibility / Witnesses / Electronic Records) ──
+    has_bsa_explicit = bool(RE_BSA_EXPLICIT.search(norm_q))
+    has_bsa_evidence = bool(RE_BSA_EVIDENCE_TERMS.search(norm_q))
+
+    if has_bsa_explicit or has_bsa_evidence:
+        return QueryScopeResult(
+            scope="bsa",
+            confidence=0.96,
+            reason="Query relates to the law of evidence, witness testimony, admissibility, electronic records, or Bharatiya Sakshya Adhiniyam (BSA) provisions."
+        )
+
+    # ── Tier 4b: Check BNSS queries (Procedural Law / Arrest / Bail / Summons / Proceedings) ──
     has_bnss_explicit = bool(RE_BNSS_EXPLICIT.search(norm_q))
     has_bnss_procedural = bool(RE_BNSS_PROCEDURAL_TERMS.search(norm_q))
 
@@ -271,7 +329,7 @@ def classify_query_scope(query: str, lang: Optional[str] = None) -> QueryScopeRe
             reason="Query relates to criminal procedure, arrest, bail, summons, or Bharatiya Nagarik Suraksha Sanhita (BNSS) provisions."
         )
 
-    # ── Tier 4b: Check BNS queries (Substantive Criminal Law / Offences / Punishments) ─────────
+    # ── Tier 4c: Check BNS queries (Substantive Criminal Law / Offences / Punishments) ─────────
     has_bns_explicit = bool(RE_BNS_EXPLICIT.search(norm_q))
     has_crime_terms = bool(RE_CRIMINAL_TERMS.search(norm_q))
     has_criminal_phrase = bool(RE_CRIMINAL_QUESTION_PHRASES.search(norm_q))
@@ -284,21 +342,114 @@ def classify_query_scope(query: str, lang: Optional[str] = None) -> QueryScopeRe
             reason="Query relates to criminal offences, punishments, or Bharatiya Nyaya Sanhita (BNS) provisions."
         )
 
-    # ── Tier 5: Fallback Analysis ────────────────────────────────────────────
+    # ── Tier 5: Fallback Analysis (Low Confidence) ───────────────────────────
     # If generic legal words are present, but neither BNS offence nor Constitution Article matched
     if RE_GENERIC_LEGAL.search(norm_q):
         return QueryScopeResult(
             scope="uncertain",
             confidence=0.70,
-            reason="Query contains general legal terminology but lacks sufficient specifics for BNS retrieval."
+            reason="Query contains general legal terminology but lacks sufficient specifics for deterministic routing."
         )
 
-    # Completely unrelated query
+    # Unclassified query (requires semantic corpus-aware verification)
     return QueryScopeResult(
         scope="out_of_scope",
-        confidence=0.90,
+        confidence=0.70,
         reason="Query does not relate to Indian criminal law or supported statutory legal documents."
     )
+
+
+def classify_query_scope_semantic(
+    query: str,
+    lang: Optional[str] = None,
+    margin: float = 0.02,
+    max_legal_dist: float = 0.395,
+    max_generic_legal_dist: float = 0.44
+) -> QueryScopeResult:
+    """
+    Performs corpus-aware semantic scope detection across BNS ('legal_sections'),
+    BNSS ('legal_sections_bnss'), and BSA ('legal_sections_bsa') ChromaDB collections
+    using the existing multilingual-e5-small embedding model.
+    """
+    from app.services.embedding_service import get_embedding_service
+    from app.services.vector_store import get_legal_sections_collection
+
+    norm_q = normalize_text(query)
+    try:
+        emb_service = get_embedding_service()
+        bns_col = get_legal_sections_collection(collection_name="legal_sections")
+        bnss_col = get_legal_sections_collection(collection_name="legal_sections_bnss")
+        bsa_col = get_legal_sections_collection(collection_name="legal_sections_bsa")
+
+        q_emb = emb_service.encode_queries(norm_q)
+        bns_res = bns_col.query(query_embeddings=[q_emb], n_results=3)
+        bnss_res = bnss_col.query(query_embeddings=[q_emb], n_results=3)
+        bsa_res = bsa_col.query(query_embeddings=[q_emb], n_results=3)
+
+        bns_dist = bns_res["distances"][0][0] if bns_res.get("distances") and bns_res["distances"][0] else 999.0
+        bnss_dist = bnss_res["distances"][0][0] if bnss_res.get("distances") and bnss_res["distances"][0] else 999.0
+        bsa_dist = bsa_res["distances"][0][0] if bsa_res.get("distances") and bsa_res["distances"][0] else 999.0
+
+        has_legal_intent = bool(RE_GENERIC_LEGAL.search(norm_q))
+        effective_max_dist = max_generic_legal_dist if has_legal_intent else max_legal_dist
+        best_dist = min(bns_dist, bnss_dist, bsa_dist)
+
+        # If all semantic distances exceed the legal relevance threshold, query is genuinely out-of-scope
+        if best_dist > effective_max_dist:
+            return QueryScopeResult(
+                scope="out_of_scope",
+                confidence=0.88,
+                reason=f"Semantic vector distance exceeds legal threshold in BNS ({bns_dist:.4f}), BNSS ({bnss_dist:.4f}), and BSA ({bsa_dist:.4f})."
+            )
+
+        candidates = [
+            ("bns", bns_dist, bns_res, "BNS"),
+            ("bnss", bnss_dist, bnss_res, "BNSS"),
+            ("bsa", bsa_dist, bsa_res, "BSA"),
+        ]
+        candidates.sort(key=lambda x: x[1])
+
+        winner_scope, winner_dist, winner_res, winner_name = candidates[0]
+        runner_scope, runner_dist, _, runner_name = candidates[1]
+        diff = runner_dist - winner_dist
+
+        if diff > margin:
+            top_title = winner_res["metadatas"][0][0].get("section_title", "") if winner_res.get("metadatas") and winner_res["metadatas"][0] else ""
+            sec_num = winner_res["metadatas"][0][0].get("section_number", "") if winner_res.get("metadatas") and winner_res["metadatas"][0] else ""
+            return QueryScopeResult(
+                scope=winner_scope,
+                confidence=0.92,
+                reason=f"Corpus-aware semantic routing: {winner_name} is more relevant ({winner_name} dist={winner_dist:.4f} vs {runner_name} dist={runner_dist:.4f}, margin={diff:+.4f}, top match: Sec {sec_num} {top_title})."
+            )
+        else:
+            return QueryScopeResult(
+                scope="uncertain",
+                confidence=0.65,
+                reason=f"Corpus-aware semantic routing: Ambiguous/close relevance between {candidates[0][3]} ({winner_dist:.4f}) and {candidates[1][3]} ({runner_dist:.4f}). Clarification required."
+            )
+
+    except Exception as ex:
+        import logging
+        logging.getLogger("vidhi-query-scope").warning(f"Semantic multi-corpus scope detection failed: {ex}")
+        return QueryScopeResult(
+            scope="uncertain" if RE_GENERIC_LEGAL.search(norm_q) else "out_of_scope",
+            confidence=0.70,
+            reason="Semantic vector routing unavailable; falling back to rule-based classification."
+        )
+
+
+def classify_query_scope(query: str, lang: Optional[str] = None, use_semantic_fallback: bool = True) -> QueryScopeResult:
+    """
+    Hybrid Query Scope Router for VIDHI AI Legal Assistant:
+      Step 1: Fast deterministic checks (out_of_scope, personal uncertain, constitution, explicit BNS/BNSS).
+      Step 2: If query is uncertain or unclassified, uses corpus-aware semantic routing over BNS & BNSS.
+    """
+    det_res = classify_query_scope_deterministic(query, lang)
+    if not use_semantic_fallback or det_res.confidence >= 0.95:
+        return det_res
+
+    # Perform corpus-aware semantic scope detection for uncertain / unclassified queries
+    return classify_query_scope_semantic(query, lang)
 
 
 # ─── MULTILINGUAL CONTROLLED MESSAGES ────────────────────────────────────────

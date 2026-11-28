@@ -13,9 +13,6 @@ env/
 .vscode/
 .idea/
 
-# ChromaDB generated database
-data/vector_db/
-
 # Hugging Face / model caches
 .cache/
 huggingface/
@@ -27,8 +24,7 @@ huggingface/
 .env.*
 !.env.example
 
-# Local SQLite databases
-*.db
+# Local SQLite databases (keep cases.db tracked, ignore users.db)
 *.sqlite3
 data/users.db
 
@@ -48,5 +44,3 @@ frontend/build/
 # OS
 .DS_Store
 Thumbs.db
-
-".env" 
