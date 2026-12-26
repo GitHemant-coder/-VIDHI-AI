@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { authService } from '../services/auth';
 
-const API_BASE_URL = 'http://127.0.0.1:8000';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 const DISCLAIMER =
   'VIDHI provides informational legal assistance based strictly on our indexed legal documents (Bharatiya Nyaya Sanhita, 2023) and is not a substitute for professional legal advice.';

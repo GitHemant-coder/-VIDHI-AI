@@ -6,13 +6,19 @@
  */
 
 const getPrimaryBaseUrl = () => {
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL.replace(/\/$/, '');
+  }
   if (typeof window !== 'undefined' && window.location && window.location.hostname) {
     return `http://${window.location.hostname}:8000`;
   }
-  return 'http://127.0.0.1:8000';
+  return (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 };
 
 const getFallbackBaseUrl = () => {
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL.replace(/\/$/, '');
+  }
   const primary = getPrimaryBaseUrl();
   return primary.includes('127.0.0.1') ? 'http://localhost:8000' : 'http://127.0.0.1:8000';
 };
