@@ -1,120 +1,103 @@
-import logging
-import threading
-from typing import List, Union, Optional
-from sentence_transformers import SentenceTransformer
+import os
+import math
+from typing import List
+from google import genai
+from google.genai import types
 
-logger = logging.getLogger(__name__)
+_client = None
+EMBED_MODEL = "gemini-embedding-001"
+EMBED_DIM = 384  # Matches existing 384-dim ChromaDB setup
 
-# Constant configuration for embedding model
-DEFAULT_MODEL_NAME = "intfloat/multilingual-e5-small"
-_service_lock = threading.Lock()
+
+def _get_client():
+    global _client
+    if _client is None:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY is not set in environment variables.")
+        _client = genai.Client(api_key=api_key)
+    return _client
+
+
+def _normalize(vec: List[float]) -> List[float]:
+    norm = math.sqrt(sum(v * v for v in vec))
+    return [v / norm for v in vec] if norm > 0 else vec
+
+
+def get_embedding_model():
+    """Compatibility helper called during FastAPI lifespan startup."""
+    return _get_client()
+
+
+def embed_query(text: str) -> List[float]:
+    client = _get_client()
+    clean_text = text.replace("query:", "").strip()
+    res = client.models.embed_content(
+        model=EMBED_MODEL,
+        contents=clean_text,
+        config=types.EmbedContentConfig(
+            task_type="RETRIEVAL_QUERY",
+            output_dimensionality=EMBED_DIM,
+        ),
+    )
+    return _normalize(res.embeddings[0].values)
+
+
+def embed_passage(text: str) -> List[float]:
+    client = _get_client()
+    clean_text = text.replace("passage:", "").strip()
+    res = client.models.embed_content(
+        model=EMBED_MODEL,
+        contents=clean_text,
+        config=types.EmbedContentConfig(
+            task_type="RETRIEVAL_DOCUMENT",
+            output_dimensionality=EMBED_DIM,
+        ),
+    )
+    return _normalize(res.embeddings[0].values)
+
+
+def embed_passages(texts: List[str], batch_size: int = 50) -> List[List[float]]:
+    client = _get_client()
+    all_embeddings: List[List[float]] = []
+    for i in range(0, len(texts), batch_size):
+        batch = [t.replace("passage:", "").strip() for t in texts[i : i + batch_size]]
+        res = client.models.embed_content(
+            model=EMBED_MODEL,
+            contents=batch,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_DOCUMENT",
+                output_dimensionality=EMBED_DIM,
+            ),
+        )
+        for emb in res.embeddings:
+            all_embeddings.append(_normalize(emb.values))
+    return all_embeddings
 
 
 class EmbeddingService:
-    """
-    Multilingual text embedding service utilizing 'intfloat/multilingual-e5-small' for legal search.
-    Supports E5 prefix semantics ('query: ' for search queries, 'passage: ' for document passages).
-    """
-    _instance: Optional["EmbeddingService"] = None
+    """Class wrapper supporting both encode_* and embed_* method names."""
+    def encode_query(self, text: str) -> List[float]:
+        return embed_query(text)
 
-    def __init__(self, model_name: str = DEFAULT_MODEL_NAME):
-        logger.info(f"Loading embedding model: '{model_name}'...")
-        self.model_name = model_name
-        try:
-            # Fast-path: Load from local cache without slow remote HuggingFace Hub network checks
-            self.model = SentenceTransformer(model_name, local_files_only=True)
-        except Exception:
-            # Fallback: Download/verify if not yet in local cache
-            logger.info(f"Local files not found for '{model_name}', fetching from hub...")
-            self.model = SentenceTransformer(model_name)
-        logger.info(f"Model '{model_name}' loaded successfully. Dimension: {self.get_embedding_dimension()}")
+    def encode_passage(self, text: str) -> List[float]:
+        return embed_passage(text)
 
-    @classmethod
-    def get_instance(cls, model_name: str = DEFAULT_MODEL_NAME) -> "EmbeddingService":
-        """
-        Thread-safe singleton instance accessor to prevent redundant model reloads.
-        """
-        if cls._instance is None or cls._instance.model_name != model_name:
-            with _service_lock:
-                if cls._instance is None or cls._instance.model_name != model_name:
-                    cls._instance = cls(model_name=model_name)
-        return cls._instance
+    def encode_passages(self, texts: List[str], batch_size: int = 50) -> List[List[float]]:
+        return embed_passages(texts, batch_size=batch_size)
+
+    def embed_query(self, text: str) -> List[float]:
+        return embed_query(text)
+
+    def embed_passage(self, text: str) -> List[float]:
+        return embed_passage(text)
+
+    def embed_passages(self, texts: List[str], batch_size: int = 50) -> List[List[float]]:
+        return embed_passages(texts, batch_size=batch_size)
 
 
-    def encode_queries(
-        self,
-        queries: Union[str, List[str]],
-        batch_size: int = 32,
-        normalize_embeddings: bool = True,
-        show_progress_bar: bool = False
-    ) -> Union[List[float], List[List[float]]]:
-        """
-        Encodes user search queries by prepending 'query: ' required by E5 models.
-        """
-        return self.encode(
-            texts=queries,
-            prefix="query: ",
-            batch_size=batch_size,
-            normalize_embeddings=normalize_embeddings,
-            show_progress_bar=show_progress_bar
-        )
-
-    def encode_passages(
-        self,
-        passages: Union[str, List[str]],
-        batch_size: int = 32,
-        normalize_embeddings: bool = True,
-        show_progress_bar: bool = False
-    ) -> Union[List[float], List[List[float]]]:
-        """
-        Encodes document sections/passages by prepending 'passage: ' required by E5 models.
-        """
-        return self.encode(
-            texts=passages,
-            prefix="passage: ",
-            batch_size=batch_size,
-            normalize_embeddings=normalize_embeddings,
-            show_progress_bar=show_progress_bar
-        )
-
-    def encode(
-        self,
-        texts: Union[str, List[str]],
-        prefix: str = "",
-        batch_size: int = 32,
-        normalize_embeddings: bool = True,
-        show_progress_bar: bool = False
-    ) -> Union[List[float], List[List[float]]]:
-        """
-        Encodes a string or list of text strings into normalized vector embeddings.
-        """
-        is_single = isinstance(texts, str)
-        text_list = [texts] if is_single else texts
-
-        prefixed_texts = [f"{prefix}{t}" for t in text_list] if prefix else text_list
-
-        embeddings = self.model.encode(
-            prefixed_texts,
-            batch_size=batch_size,
-            normalize_embeddings=normalize_embeddings,
-            show_progress_bar=show_progress_bar,
-            convert_to_numpy=True
-        )
-
-        embedding_list = embeddings.tolist()
-        return embedding_list[0] if is_single else embedding_list
-
-    def get_embedding_dimension(self) -> int:
-        """
-        Returns sentence embedding vector dimension (384 for multilingual-e5-small).
-        """
-        if hasattr(self.model, "get_embedding_dimension"):
-            return self.model.get_embedding_dimension()
-        return self.model.get_sentence_embedding_dimension()
+embedding_service = EmbeddingService()
 
 
-def get_embedding_service(model_name: str = DEFAULT_MODEL_NAME) -> EmbeddingService:
-    """
-    Helper function to access the active EmbeddingService singleton.
-    """
-    return EmbeddingService.get_instance(model_name=model_name)
+def get_embedding_service() -> EmbeddingService:
+    return embedding_service

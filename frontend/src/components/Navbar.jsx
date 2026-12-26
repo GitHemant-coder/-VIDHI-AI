@@ -9,7 +9,9 @@ import {
   LogOut, 
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles
+  Sparkles,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 export const Navbar = ({ 
@@ -22,7 +24,9 @@ export const Navbar = ({
   onLogout,
   isSidebarCollapsed = false,
   onToggleSidebarCollapse,
-  onToggleMobileSidebar
+  onToggleMobileSidebar,
+  theme = 'light',
+  onToggleTheme
 }) => {
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -115,6 +119,21 @@ export const Navbar = ({
       {/* ──────────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-2.5 sm:gap-3">
         
+        {/* Theme Toggle (Dark / Light Mode) */}
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          className="flex items-center justify-center p-2 rounded-full glass-panel-subtle text-legal-ivory/90 hover:text-legal-ivory hover:border-amber-400/30 transition-all duration-200 border border-white/10 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          {theme === 'dark' ? (
+            <Sun className="w-4 h-4 text-legal-gold" />
+          ) : (
+            <Moon className="w-4 h-4 text-legal-gold" />
+          )}
+        </button>
+
         {/* Language Selector Dropdown */}
         <div className="relative">
           <button 

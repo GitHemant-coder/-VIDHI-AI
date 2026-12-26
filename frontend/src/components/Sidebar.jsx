@@ -10,6 +10,7 @@ import {
   ShieldAlert, 
   Clock, 
   FileCheck, 
+  ListChecks,
   Landmark, 
   Database, 
   ChevronLeft, 
@@ -33,6 +34,7 @@ export function Sidebar({
   onOpenCaseAnalyzer,
   onOpenTimeline,
   onOpenEFIRAssistant,
+  onOpenActionChecklists,
   onOpenCaseLibrary,
   onOpenLegalSources
 }) {
@@ -140,6 +142,15 @@ export function Sidebar({
     {
       groupTitle: 'Analysis & Tools',
       items: [
+        {
+          id: 'checklists',
+          label: 'What Should I Do Now?',
+          icon: ListChecks,
+          action: onOpenActionChecklists,
+          badge: 'SOS',
+          badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+          accent: 'text-rose-300'
+        },
         {
           id: 'analyzer',
           label: 'Criminal Case Analyzer',

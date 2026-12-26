@@ -18,6 +18,7 @@ import { CaseLibraryModal } from './components/CaseLibraryModal';
 import { EFIRAssistantModal } from './components/EFIRAssistantModal';
 import { CriminalCaseAnalyzerModal } from './components/CriminalCaseAnalyzerModal';
 import { EvidenceTimelineModal } from './components/EvidenceTimelineModal';
+import { ActionChecklistsModal } from './components/ActionChecklistsModal';
 import { Sidebar } from './components/Sidebar';
 import { authService } from './services/auth';
 import { Landmark } from 'lucide-react';
@@ -30,6 +31,28 @@ export default function App() {
   const [authModalMessage, setAuthModalMessage] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [askVidhiTab, setAskVidhiTab] = useState('ask');
+
+  // Theme state (light mode by default)
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('vidhi_theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (e) {}
+    return 'light';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('vidhi_theme', theme);
+    } catch (e) {}
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('light', theme === 'light');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   // Sidebar navigation & responsive collapse state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
@@ -55,6 +78,7 @@ export default function App() {
   const [isEFIRAssistantOpen, setIsEFIRAssistantOpen] = useState(false);
   const [isCaseAnalyzerOpen, setIsCaseAnalyzerOpen] = useState(false);
   const [isTimelineOpen, setIsTimelineOpen] = useState(false);
+  const [isActionChecklistsOpen, setIsActionChecklistsOpen] = useState(false);
   const [initialBnsSection, setInitialBnsSection] = useState(null);
   const [initialBnssSection, setInitialBnssSection] = useState(null);
   const [initialBsaSection, setInitialBsaSection] = useState(null);
@@ -90,6 +114,7 @@ export default function App() {
     if (isCaseAnalyzerOpen) return 'analyzer';
     if (isTimelineOpen) return 'timeline';
     if (isEFIRAssistantOpen) return 'efir';
+    if (isActionChecklistsOpen) return 'checklists';
     if (isCaseLibraryOpen) return 'caselib';
     return 'home';
   })();
@@ -106,6 +131,7 @@ export default function App() {
     setIsCaseAnalyzerOpen(false);
     setIsTimelineOpen(false);
     setIsEFIRAssistantOpen(false);
+    setIsActionChecklistsOpen(false);
     setIsCaseLibraryOpen(false);
     setIsConstitutionDocOpen(false);
     setIsVideoModalOpen(false);
@@ -162,6 +188,11 @@ export default function App() {
   const handleOpenEFIRAssistant = () => {
     closeAllModals();
     setIsEFIRAssistantOpen(true);
+  };
+
+  const handleOpenActionChecklists = () => {
+    closeAllModals();
+    setIsActionChecklistsOpen(true);
   };
 
   const handleOpenCaseLibrary = () => {
@@ -307,6 +338,8 @@ export default function App() {
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleSidebarCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {/* 
@@ -330,6 +363,7 @@ export default function App() {
         onOpenCaseAnalyzer={handleOpenCaseAnalyzer}
         onOpenTimeline={handleOpenTimeline}
         onOpenEFIRAssistant={handleOpenEFIRAssistant}
+        onOpenActionChecklists={handleOpenActionChecklists}
         onOpenCaseLibrary={handleOpenCaseLibrary}
         onOpenLegalSources={handleOpenLegalSources}
       />
@@ -622,6 +656,16 @@ export default function App() {
         isOpen={isTimelineOpen}
         onClose={() => setIsTimelineOpen(false)}
         currentLang={currentLang}
+      />
+
+      {/* What Should I Do Right Now? (Interactive Emergency & Legal Action Checklists) */}
+      <ActionChecklistsModal
+        isOpen={isActionChecklistsOpen}
+        onClose={() => setIsActionChecklistsOpen(false)}
+        currentLang={currentLang}
+        onSelectLang={setCurrentLang}
+        onOpenEFIRAssistant={handleOpenEFIRAssistant}
+        onOpenAskVidhi={handleOpenAskVidhi}
       />
 
     </div>
