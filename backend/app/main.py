@@ -127,6 +127,8 @@ _raw_origins = os.getenv(
     "http://localhost:5174,http://127.0.0.1:5174"
 )
 ALLOWED_ORIGINS: List[str] = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+if "https://vidhi-ai-rcdt.onrender.com" not in ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS.append("https://vidhi-ai-rcdt.onrender.com")
 
 # Allowed languages for API requests
 ALLOWED_LANGUAGES = {"en", "hi", "mr"}
