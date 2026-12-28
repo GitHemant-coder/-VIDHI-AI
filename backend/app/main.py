@@ -29,6 +29,7 @@ from app.services.query_scope import classify_query_scope, get_scope_response_me
 from app.services.gemini_service import (
     gemini_health, 
     generate_legal_answer_pipeline,
+    generate_legal_answer_with_summaries,
     analyze_uploaded_legal_document
 )
 from app.services.auth_service import (
@@ -287,11 +288,15 @@ class AskRequest(BaseModel):
 
 
 class SourceSection(BaseModel):
-    section_number: str = Field(..., description="BNS section number")
+    section_number: str = Field(..., description="Section number")
     section_title: str = Field(..., description="Section title")
     chapter: str = Field(..., description="Chapter number and name")
     content: str = Field(..., description="Full statutory text of the section")
-    act: str = Field("Bharatiya Nyaya Sanhita, 2023", description="Act name")
+    act: str = Field("BNS", description="Normalized act code: BNS, BNSS, BSA, or CONSTITUTION")
+    act_name: Optional[str] = Field(None, description="Full Act name")
+    section: Optional[str] = Field(None, description="Exact section number")
+    title: Optional[str] = Field(None, description="Section title")
+    summary: Optional[str] = Field(None, description="Concise 1-2 line plain-language answer")
     source_pages: Optional[List[int]] = Field(None, description="PDF gazette page numbers")
     relevance_score: float = Field(..., description="Semantic similarity score (lower = more relevant)")
 
@@ -1112,13 +1117,21 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
         sources: List[SourceSection] = []
         for r in raw_results:
             chap_title = r.get("chapter", "")
+            if not chap_title:
+                cn, ct = r.get("chapter_number", ""), r.get("chapter_title", "")
+                chap_title = f"{cn} – {ct}".strip(" – ")
             chapter_str = chap_title if chap_title else "BNSS Provisions"
+            sec_num = str(r.get("section_number", ""))
+            sec_title = str(r.get("section_title", ""))
             sources.append(SourceSection(
-                section_number=str(r.get("section_number", "")),
-                section_title=str(r.get("section_title", "")),
+                section_number=sec_num,
+                section=sec_num,
+                section_title=sec_title,
+                title=sec_title,
                 chapter=chapter_str,
                 content=str(r.get("text", "")),
-                act=r.get("act") or "Bharatiya Nagarik Suraksha Sanhita, 2023",
+                act="BNSS",
+                act_name=r.get("act_name") or r.get("act") or "Bharatiya Nagarik Suraksha Sanhita, 2023",
                 source_pages=r.get("source_pages"),
                 relevance_score=round(float(r.get("final_dist", r.get("distance", 0.0))), 4),
             ))
@@ -1148,12 +1161,17 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
             chap_title = r.get("chapter_title", "")
             chap_num = r.get("chapter_number", "")
             chapter_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else "BSA Provisions"
+            sec_num = str(r.get("section_number", ""))
+            sec_title = str(r.get("section_title", ""))
             sources.append(SourceSection(
-                section_number=str(r.get("section_number", "")),
-                section_title=str(r.get("section_title", "")),
+                section_number=sec_num,
+                section=sec_num,
+                section_title=sec_title,
+                title=sec_title,
                 chapter=chapter_str,
                 content=str(r.get("text", "")),
-                act=r.get("act_name") or "Bharatiya Sakshya Adhiniyam, 2023",
+                act="BSA",
+                act_name=r.get("act_name") or "Bharatiya Sakshya Adhiniyam, 2023",
                 source_pages=r.get("source_pages"),
                 relevance_score=round(float(r.get("score", r.get("distance", 0.0))), 4),
             ))
@@ -1183,12 +1201,17 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
             chap_num = r.get("chapter_number", "")
             chap_title = r.get("chapter_title", "")
             chapter_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else "BNS Provisions"
+            sec_num = str(r.get("section_number", ""))
+            sec_title = str(r.get("section_title", ""))
             sources.append(SourceSection(
-                section_number=str(r.get("section_number", "")),
-                section_title=str(r.get("section_title", "")),
+                section_number=sec_num,
+                section=sec_num,
+                section_title=sec_title,
+                title=sec_title,
                 chapter=chapter_str,
                 content=str(r.get("text", "")),
-                act=r.get("act_name") or "Bharatiya Nyaya Sanhita, 2023",
+                act="BNS",
+                act_name=r.get("act_name") or "Bharatiya Nyaya Sanhita, 2023",
                 source_pages=r.get("source_pages"),
                 relevance_score=round(float(r.get("distance", 0.0)), 4),
             ))
@@ -1207,15 +1230,15 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
             "title": s.section_title,
             "chapter": s.chapter,
             "content": s.content,
-            "act_name": s.act,
+            "act_name": s.act_name or s.act,
         }
         for s in sources
     ]
 
-    # ── Step 3 & 4: Grounded Answer + Short Answer + Language Processing ─────
+    # ── Step 3 & 4: Grounded Answer + Short Answer + Section Summaries ────────
     logger.info(f"Pipeline Step 3 & 4 [Grounded Answer -> Translation/Simplification]: Target Lang='{req_lang}'")
     t_gemini_start = time.perf_counter()
-    full_answer, short_answer = generate_legal_answer_pipeline(
+    full_answer, short_answer, section_summaries = generate_legal_answer_with_summaries(
         question=question,
         context_sections=context_for_gemini,
         language=req_lang,
@@ -1227,11 +1250,24 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
     if full_answer is None:
         gemini_used = False
         full_answer = (
-            f"Gemini language translation is currently unavailable. "
-            f"Please review the relevant {act_label} sections listed in the Sources below."
+            f"Gemini language synthesis is currently unavailable. "
+            f"Please review the relevant {act_label} sections listed below."
         )
         short_answer = f"Statutory source provisions retrieved directly from {fallback_act_text}."
         logger.warning("Gemini unavailable for ask endpoint — returning retrieval-only response.")
+
+    def _fallback_section_summary(src: SourceSection) -> str:
+        raw = re.sub(r"^\s*\d+[A-Za-z]?\.\s*", "", src.content or "").strip()
+        first_sentence = re.split(r"(?<=[.।])\s+", raw, maxsplit=1)[0].strip()
+        if len(first_sentence) > 180:
+            first_sentence = first_sentence[:177].rstrip() + "..."
+        return first_sentence or f"{src.act} Section {src.section_number}: {src.section_title}"
+
+    for idx, src in enumerate(sources):
+        sec_sum = section_summaries.get(src.section_number)
+        if not sec_sum and idx == 0 and gemini_used and short_answer:
+            sec_sum = short_answer
+        src.summary = sec_sum or _fallback_section_summary(src)
 
     grounding_tag = (
         f"Source: {act_label} • Document Grounded"
@@ -1252,10 +1288,14 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
                 sources=[
                     {
                         "section_number": s.section_number,
+                        "section": s.section,
                         "section_title": s.section_title,
+                        "title": s.title,
+                        "summary": s.summary,
                         "chapter": s.chapter,
                         "content": s.content,
                         "act": s.act,
+                        "act_name": s.act_name,
                         "source_pages": s.source_pages,
                         "relevance_score": s.relevance_score
                     }

@@ -47,7 +47,8 @@ export const AskVidhiModal = ({
   user = null, 
   onRequireLogin,
   initialTab = 'ask',
-  onOpenConstitutionDoc = null
+  onOpenConstitutionDoc = null,
+  onOpenExplorerSection = null,
 }) => {
   const [activeTab, setActiveTab] = useState(initialTab); // 'ask' | 'doc_analysis' | 'history' | 'bookmarks'
   const [query, setQuery] = useState('');
@@ -287,9 +288,7 @@ export const AskVidhiModal = ({
         });
       }
 
-      if (data.sources && data.sources.length > 0) {
-        setExpandedSectionId(data.sources[0].section_number);
-      }
+      setExpandedSectionId(null);
     } catch (err) {
       console.error('Ask Vidhi API error:', err);
       if (err.name === 'TimeoutError' || err.name === 'AbortError') {
@@ -903,32 +902,62 @@ export const AskVidhiModal = ({
                       {/* Primary & Additional Retrieved Sections */}
                       <div className="space-y-2">
                         {/* Primary Source */}
-                        <div className="p-3 rounded-xl bg-black/50 border border-amber-500/30 flex items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-500/40">
-                                {askResult.sources[0].act_name || (askResult.scope === 'bnss' ? 'BNSS 2023' : askResult.scope === 'bsa' ? 'BSA 2023' : 'BNS 2023')} Section {askResult.sources[0].section_number}
-                              </span>
-                              <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                {t.primarySourceLabel}
-                              </span>
-                            </div>
-                            <p className="font-serif text-base font-bold text-legal-ivory pt-0.5">
-                              {askResult.sources[0].section_title}
-                            </p>
-                            <p className="text-xs text-legal-gold/80 font-sans">
-                              {askResult.sources[0].chapter}
-                            </p>
-                          </div>
+                        {(() => {
+                          const primary = askResult.sources[0];
+                          const primarySec = primary.section || primary.section_number;
+                          const primaryAct = (primary.act && ['BNS', 'BNSS', 'BSA'].includes(primary.act.toUpperCase()))
+                            ? primary.act.toUpperCase()
+                            : (askResult.scope === 'bnss' ? 'BNSS' : askResult.scope === 'bsa' ? 'BSA' : 'BNS');
+                          const primarySummary = primary.summary || askResult.short_answer || '';
 
-                          <button
-                            type="button"
-                            onClick={() => toggleExpand(askResult.sources[0].section_number)}
-                            className="px-3 py-1.5 rounded-lg glass-panel-subtle text-xs text-legal-gold hover:text-amber-200 border border-amber-400/30 hover:bg-amber-500/20 transition-all shrink-0 mt-0.5"
-                          >
-                            {expandedSectionId === askResult.sources[0].section_number ? 'Hide Provision' : 'View Provision'}
-                          </button>
-                        </div>
+                          return (
+                            <div className="p-3.5 rounded-xl bg-black/50 border border-amber-500/30 space-y-2.5">
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div className="space-y-1 flex-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-500/40">
+                                      {primaryAct} Section {primarySec}
+                                    </span>
+                                    <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                      {t.primarySourceLabel}
+                                    </span>
+                                  </div>
+                                  <p className="font-serif text-base font-bold text-legal-ivory pt-0.5">
+                                    {primary.title || primary.section_title}
+                                  </p>
+                                  {primarySummary && (
+                                    <p className={`text-sm text-legal-ivory/95 font-sans ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+                                      {primarySummary}
+                                    </p>
+                                  )}
+                                  <p className="text-xs text-legal-gold/80 font-sans">
+                                    {primary.chapter}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                                {onOpenExplorerSection && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenExplorerSection(primaryAct, primarySec)}
+                                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs font-semibold text-amber-200 border border-amber-400/40 transition-all"
+                                  >
+                                    <span>Read full {primaryAct} Section {primarySec}</span>
+                                    <ArrowRight className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleExpand(primarySec)}
+                                  className="px-3 py-1.5 min-h-[38px] rounded-lg glass-panel-subtle text-xs text-legal-ivory/80 hover:text-legal-gold border border-white/15 hover:border-amber-400/30 transition-all shrink-0"
+                                >
+                                  {expandedSectionId === primarySec ? 'Hide Bare Act text' : 'Show Bare Act text'}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         {/* Additional Sources List */}
                         {askResult.sources.length > 1 && (
@@ -1043,68 +1072,98 @@ export const AskVidhiModal = ({
                       </div>
 
                       {askResult.sources.map((src, index) => {
-                        const isExpanded = expandedSectionId === src.section_number;
+                        const secNum = src.section || src.section_number;
+                        const isExpanded = expandedSectionId === secNum;
                         const isRankOne = index === 0;
-                        const actAbbr = src.act_name || (askResult.scope === 'bnss' ? 'BNSS 2023' : askResult.scope === 'bsa' ? 'BSA 2023' : 'BNS 2023');
-                        const actFullName = src.act_name?.includes('Sakshya') || askResult.scope === 'bsa'
+                        const actCode = (src.act && ['BNS', 'BNSS', 'BSA'].includes(src.act.toUpperCase()))
+                          ? src.act.toUpperCase()
+                          : (askResult.scope === 'bnss' ? 'BNSS' : askResult.scope === 'bsa' ? 'BSA' : 'BNS');
+                        const actAbbr = src.act_name || `${actCode} 2023`;
+                        const actFullName = actCode === 'BSA'
                           ? 'Bharatiya Sakshya Adhiniyam, 2023'
-                          : src.act_name?.includes('Nagarik') || askResult.scope === 'bnss'
+                          : actCode === 'BNSS'
                           ? 'Bharatiya Nagarik Suraksha Sanhita, 2023'
                           : 'Bharatiya Nyaya Sanhita, 2023';
+                        const cardSummary = src.summary || (isRankOne ? askResult.short_answer : '') || '';
 
                         return (
                           <div
-                            key={src.section_number || index}
+                            key={secNum || index}
                             className={`rounded-2xl glass-panel border transition-all duration-300 overflow-hidden ${
                               isRankOne
                                 ? 'border-amber-400/40 shadow-lg shadow-amber-950/20'
                                 : 'border-white/10 hover:border-amber-400/30'
                             }`}
                           >
-                            {/* Section card header */}
-                            <div
-                              onClick={() => toggleExpand(src.section_number)}
-                              className="p-4 sm:p-5 cursor-pointer flex items-start justify-between gap-3 bg-[#0B0F17]/60 hover:bg-[#0B0F17]/90 transition-colors"
-                            >
-                              <div className="space-y-1.5 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-500/40">
-                                    {actAbbr} Section {src.section_number}
-                                  </span>
-                                  {isRankOne && (
-                                    <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                                      <CheckCircle2 className="w-3 h-3" /> Highest Relevance
+                            {/* Section card header & concise summary */}
+                            <div className="p-4 sm:p-5 bg-[#0B0F17]/60 space-y-3">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="space-y-1.5 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-500/40">
+                                      {actCode} Section {secNum}
                                     </span>
+                                    {isRankOne && (
+                                      <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                                        <CheckCircle2 className="w-3 h-3" /> Highest Relevance
+                                      </span>
+                                    )}
+                                    <span className="text-[10px] font-mono text-legal-ivory/60">
+                                      Similarity: {src.relevance_score}
+                                    </span>
+                                  </div>
+
+                                  <h3 className="font-serif text-lg sm:text-xl font-bold text-legal-ivory tracking-tight pt-1">
+                                    {src.title || src.section_title}
+                                  </h3>
+
+                                  {cardSummary && (
+                                    <p className={`text-sm text-legal-ivory/95 font-sans pt-0.5 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+                                      {cardSummary}
+                                    </p>
                                   )}
-                                  <span className="text-[10px] font-mono text-legal-ivory/40">
-                                    Similarity: {src.relevance_score}
-                                  </span>
+
+                                  <p className="text-xs text-legal-gold/90 font-sans">{src.chapter}</p>
                                 </div>
 
-                                <h3 className="font-serif text-lg sm:text-xl font-bold text-legal-ivory tracking-tight pt-1">
-                                  {src.section_title}
-                                </h3>
-                                <p className="text-xs text-legal-gold/90 font-sans">{src.chapter}</p>
+                                <div className="flex items-center gap-1.5 text-legal-ivory/60 pt-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyText(
+                                      secNum,
+                                      `${actAbbr} Section ${secNum}: ${src.title || src.section_title}\n\n${src.content}`
+                                    )}
+                                    className="p-2 rounded-lg hover:bg-white/10 text-legal-ivory/70 hover:text-legal-gold transition-colors"
+                                    title="Copy statutory text"
+                                    aria-label="Copy statutory text"
+                                  >
+                                    {copiedSection === secNum
+                                      ? <Check className="w-4 h-4 text-emerald-400" />
+                                      : <Copy className="w-4 h-4" />}
+                                  </button>
+                                </div>
                               </div>
 
-                              <div className="flex items-center gap-2 text-legal-ivory/50 pt-1 shrink-0">
+                              {/* Direct Explorer Link + Optional Bare Act Toggle */}
+                              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                                {onOpenExplorerSection && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenExplorerSection(actCode, secNum)}
+                                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-xs font-semibold text-amber-200 border border-amber-400/40 transition-all"
+                                  >
+                                    <span>Read full {actCode} Section {secNum}</span>
+                                    <ArrowRight className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={e => {
-                                    e.stopPropagation();
-                                    handleCopyText(
-                                      src.section_number,
-                                      `${actAbbr} Section ${src.section_number}: ${src.section_title}\n\n${src.content}`
-                                    );
-                                  }}
-                                  className="p-1.5 rounded-lg hover:bg-white/10 text-legal-ivory/60 hover:text-legal-gold transition-colors"
-                                  title="Copy statutory text"
+                                  onClick={() => toggleExpand(secNum)}
+                                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl glass-panel-subtle text-xs text-legal-ivory/80 hover:text-legal-gold border border-white/15 hover:border-amber-400/30 transition-all"
                                 >
-                                  {copiedSection === src.section_number
-                                    ? <Check className="w-4 h-4 text-emerald-400" />
-                                    : <Copy className="w-4 h-4" />}
+                                  <span>{isExpanded ? 'Hide Bare Act text' : 'Show Bare Act text'}</span>
+                                  <ChevronRight className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-90 text-legal-gold' : ''}`} />
                                 </button>
-                                <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-90 text-legal-gold' : ''}`} />
                               </div>
                             </div>
 

@@ -529,6 +529,16 @@ export default function App() {
           setIsAuthModalOpen(true);
         }}
         onOpenConstitutionDoc={() => setIsConstitutionDocOpen(true)}
+        onOpenExplorerSection={(actCode, secNum) => {
+          const norm = String(actCode || '').toUpperCase();
+          if (norm.includes('BNSS')) {
+            handleOpenBnssExplorer(secNum);
+          } else if (norm.includes('BSA')) {
+            handleOpenBsaExplorer(secNum);
+          } else {
+            handleOpenBnsExplorer(secNum);
+          }
+        }}
       />
 
       {/* User Profile & Account/Session Modal (Phase 2) */}
