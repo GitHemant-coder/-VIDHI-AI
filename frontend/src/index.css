@@ -16,8 +16,11 @@
 
   --slate-base: #242933;
   --slate-surface: #2B313D;
-  --frosted-slate: rgba(244, 240, 232, 0.08);
-  --frosted-fallback: rgba(36, 41, 51, 0.94);
+  --frosted-nav: rgba(36, 41, 51, 0.92);
+  --frosted-panel: rgba(36, 41, 51, 0.96);
+  --frosted-card: rgba(36, 41, 51, 0.90);
+  --frosted-slate: var(--frosted-card);
+  --frosted-fallback: rgba(36, 41, 51, 0.98);
   --soft-stone: rgba(244, 240, 232, 0.14);
   --ivory: #F2EFE9;
   --muted-stone: #B4AFA6;
@@ -63,8 +66,11 @@
 html.light {
   --slate-base: #F2EFE9;
   --slate-surface: #E6E1D6;
-  --frosted-slate: rgba(36, 41, 51, 0.06);
-  --frosted-fallback: rgba(242, 239, 233, 0.95);
+  --frosted-nav: rgba(246, 243, 236, 0.94);
+  --frosted-panel: rgba(246, 243, 236, 0.97);
+  --frosted-card: rgba(246, 243, 236, 0.94);
+  --frosted-slate: var(--frosted-card);
+  --frosted-fallback: rgba(246, 243, 236, 0.99);
   --soft-stone: rgba(31, 36, 45, 0.16);
   --ivory: #1F242D;
   --muted-stone: #57534E;
@@ -145,8 +151,15 @@ html.light {
   background-color: var(--slate-base);
 }
 
-/* Frosted Slate Glass (Top bar, Dropdowns, Drawer, Hero cards only) */
+/* Frosted Slate Glass with High-Contrast Opacity & Solid Fallbacks */
 .frosted-glass {
+  background: var(--frosted-fallback);
+  border: 1px solid var(--soft-stone);
+  box-shadow: var(--card-shadow);
+  border-radius: 20px;
+}
+
+.frosted-panel {
   background: var(--frosted-fallback);
   border: 1px solid var(--soft-stone);
   box-shadow: var(--card-shadow);
@@ -160,12 +173,53 @@ html.light {
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .frosted-glass,
-  .frosted-bar {
-    background: var(--frosted-slate);
-    backdrop-filter: blur(14px) saturate(120%);
-    -webkit-backdrop-filter: blur(14px) saturate(120%);
+  .frosted-glass {
+    background: var(--frosted-card);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
   }
+  .frosted-panel {
+    background: var(--frosted-panel);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
+  }
+  .frosted-bar {
+    background: var(--frosted-nav);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
+  }
+}
+
+/* Responsive Modal Shell & Overflow Safety */
+.vidhi-modal-shell {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 0;
+  max-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (min-width: 768px) {
+  .vidhi-modal-shell {
+    width: 90vw;
+    max-width: min(90vw, 1100px);
+    border-radius: 20px;
+    max-height: 92vh;
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .vidhi-modal-shell {
+    width: 100%;
+    max-width: min(100%, 1100px);
+  }
+}
+
+.vidhi-wrap-anywhere {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 /* Solid / Non-glass surface cards for content sections */
@@ -191,7 +245,7 @@ html.light {
 }
 
 .glass-panel {
-  background-color: var(--slate-surface);
+  background-color: var(--frosted-panel);
   border: 1px solid var(--soft-stone);
   box-shadow: var(--card-shadow);
   border-radius: 20px;
