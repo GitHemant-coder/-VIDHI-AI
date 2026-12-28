@@ -17,16 +17,16 @@
 | F-01 | Critical | JWT & Secrets | Fixed (pre-Phase 2) | `JWT_SECRET_KEY` had a hardcoded fallback default and `load_dotenv(override=True)` in `gemini_service.py` could overwrite production env vars. |
 | F-02 | High | Token Storage | Needs decision | JWT is stored in `localStorage` (`vidhi_auth_token`), exposing it to any XSS payload. |
 | F-03 | High | Google OAuth | Fixed (pre-Phase 2) | Client could supply `redirect_uri`; `state` parameter was not stored or validated server-side. |
-| F-04 | High | Prompt Injection | Open | User questions, document text, and filenames are interpolated directly into Gemini prompts without untrusted-data delimiters or anti-injection instructions. |
-| F-05 | High | Session Invalidation | Needs decision | No `token_version` column on `users`; logout and password changes do not invalidate previously issued JWTs. |
-| F-06 | High | Account Abuse & Lockout | Open / Needs decision | No progressive account lockout after failed logins; no optional Turnstile CAPTCHA hook. |
-| F-07 | High | AI Cost Abuse | Needs decision | Rate limiting exists per IP, but there is no server-side per-user daily Gemini quota. |
-| F-08 | Medium | Content Security Policy | Open | Static site (`frontend/public/`) has no `_headers` CSP or browser security headers. |
-| F-09 | Medium | File Upload Validation | Open | `/api/documents/analyze` and `/api/timeline/generate` validate `.pdf`/`.txt` by extension only, not magic bytes (`%PDF-`), and have no PDF page-count limit. |
-| F-10 | Medium | DPDP Act 2023 (Logging & Deletion) | Open / Needs decision | `main.py` logs `question[:60]` and `user.id`; no account/data deletion endpoint and no explicit privacy notice/consent flow. |
-| F-11 | Medium | Password Policy & Email Verification | Needs decision | Registration requires only `min_length=6` with no common-password check and no email verification or password reset flow. |
-| F-12 | Medium | AI Output Rendering | Open | AI responses are rendered as plain text (`clean_markdown_formatting` + React JSX), which prevents HTML injection today, but lacks explicit DOMPurify/safe-Markdown enforcement if formatting is added. |
-| F-13 | Medium | Dependencies (`npm audit`) | Open | `npm audit` reports 5 vulnerabilities (3 moderate, 1 high, 1 critical; `esbuild`/`vite` requires major upgrade, `postcss-selector-parser`/`semver`/`source-map-js` fixable via `npm audit fix`). |
+| F-04 | High | Prompt Injection | Fixed | User questions, document text, and filenames are wrapped in untrusted-data delimiters with anti-injection instructions and length caps. |
+| F-05 | High | Session Invalidation | Needs decision | No `token_version` column on `users`; logout and password changes do not invalidate existing tokens. |
+| F-06 | High | Account Abuse & Lockout | Fixed | Added progressive per-email failed-login lockout and optional Cloudflare Turnstile CAPTCHA hook (`TURNSTILE_SECRET_KEY`). |
+| F-07 | High | AI Cost Abuse | Fixed (partial) | Added server-side per-user/IP daily Gemini quota (`DAILY_GEMINI_QUOTA=50`); Google Cloud spending cap still must be set manually. |
+| F-08 | Medium | Content Security Policy | Fixed | Added `frontend/public/_headers` with strict CSP and browser security headers for Render Static Site. |
+| F-09 | Medium | File Upload Validation | Fixed | Added PDF `%PDF-` magic-byte check, `.txt` binary NUL-byte rejection, 50-page PDF limit, and consistent filename sanitization. |
+| F-10 | Medium | DPDP Act 2023 (Logging & Deletion) | Fixed (partial) / Needs decision | Redacted query text and `user.id` from logs and added `DELETE /api/auth/me`; UI privacy notice/consent step still needs decision. |
+| F-11 | Medium | Password Policy & Email Verification | Fixed (partial) / Needs decision | Enforced `min_length=8` and common-password rejection; email verification and password reset require DB schema + email provider. |
+| F-12 | Medium | AI Output Rendering | Fixed (invariant) | Confirmed zero `dangerouslySetInnerHTML`/`innerHTML` usage; AI output renders as escaped plain text in React JSX. |
+| F-13 | Medium | Dependencies (`npm audit`) | Fixed (partial) | Ran `npm audit fix` reducing vulnerabilities from 5 to 2 (`esbuild`/`vite` requires major upgrade to `vite@8.x`). |
 | F-14 | Low | Hardcoded URLs & Error Handling | Fixed (pre-Phase 2) | Hardcoded `127.0.0.1:8000` / `localhost:5174` URLs, missing global exception handler, `/docs` enabled, and generic `"Cannot connect"` banners. |
 | F-15 | Low | Database Access | Open (Info) | SQLite queries are parameterized (`?` placeholders) and no SQL errors leak to clients; single-file SQLite has no role separation. |
 
