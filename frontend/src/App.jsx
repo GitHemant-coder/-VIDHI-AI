@@ -346,14 +346,14 @@ export default function App() {
   return (
     <div 
       onMouseMove={handleMouseMove}
-      style={{ backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
-      className="relative min-h-screen w-full overflow-x-clip paper-grain-bg font-sans selection:bg-[#B8321E]/15"
+      style={{ backgroundColor: 'var(--slate-base)', color: 'var(--ivory)' }}
+      className="relative min-h-screen w-full overflow-x-clip paper-grain-bg font-sans selection:bg-[#C18A56]/25"
     >
-      {/* Top Vermilion Reading-Progress Bar */}
+      {/* Top Brass Reading-Progress Bar */}
       <div
         aria-hidden="true"
         style={{ width: `${scrollProgress}%`, zIndex: 'var(--z-toast)' }}
-        className="fixed top-0 left-0 h-[3px] bg-[var(--vermilion)] pointer-events-none transition-[width] duration-75"
+        className="fixed top-0 left-0 h-[3px] bg-[var(--brass)] pointer-events-none transition-[width] duration-75"
       />
       {/* 
         ==================================================
@@ -407,12 +407,12 @@ export default function App() {
                   ? 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)' 
                   : 'transform 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
               }}
-              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%] duotone-court-img"
+              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%]"
               loading="eager"
             />
 
-            {/* Soft Light-to-Transparent Scrims */}
-            <div className="absolute inset-0 cinematic-text-readability pointer-events-none" />
+            {/* Neutral Warm-Charcoal Left-to-Right Scrim (Full Clarity on Right) */}
+            <div className="absolute inset-0 hero-charcoal-scrim pointer-events-none" />
           </div>
 
           {/* Supreme Court Architectural Landmark Label */}
