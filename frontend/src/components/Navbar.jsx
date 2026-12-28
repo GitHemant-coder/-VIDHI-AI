@@ -423,25 +423,26 @@ export const Navbar = ({
             )}
           </div>
 
-          {/* Distinct Vermilion SOS Pill */}
+        </nav>
+
+        {/* RIGHT: SOS + THEME TOGGLE + LANGUAGE + USER + PRIMARY ASK VIDHI */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Distinct Brick SOS Pill (lg+) */}
           <button
             type="button"
             onClick={() => triggerAction(onOpenActionChecklists)}
-            className="ml-1 min-h-[44px] px-3.5 py-1.5 rounded-full bg-[var(--vermilion)] hover:opacity-90 text-white text-[13px] font-bold tracking-wide flex items-center gap-1.5 border border-[var(--ink)] transition-opacity duration-150"
+            className="hidden lg:flex items-center justify-center gap-1.5 min-w-[76px] min-h-[44px] px-3.5 py-1.5 rounded-full bg-[var(--accent)] hover:opacity-90 text-white text-[13px] font-bold tracking-wide border border-black/15 transition-opacity duration-150 shrink-0 whitespace-nowrap"
             title="What Should I Do Now?"
           >
-            <AlertCircle className="w-3.5 h-3.5" />
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>SOS</span>
           </button>
-        </nav>
 
-        {/* RIGHT: THEME TOGGLE + LANGUAGE + USER + PRIMARY ASK VIDHI */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Theme Toggle */}
           <button
             type="button"
             onClick={onToggleTheme}
-            className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150"
+            className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150 shrink-0"
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           >
@@ -453,11 +454,11 @@ export const Navbar = ({
           </button>
 
           {/* Language Selector */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setLangDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150"
+              className="flex items-center justify-center gap-1.5 min-w-[44px] sm:min-w-[104px] min-h-[44px] px-3 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150 shrink-0 whitespace-nowrap"
               aria-label="Select Language"
               aria-haspopup="listbox"
               aria-expanded={langDropdownOpen}
@@ -500,13 +501,13 @@ export const Navbar = ({
           </div>
 
           {/* User Menu / Sign In (Desktop lg+) */}
-          <div className="hidden lg:block relative">
+          <div className="hidden lg:block relative shrink-0">
             {user ? (
               <>
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen((prev) => !prev)}
-                  className="flex items-center gap-2 min-h-[44px] pl-1.5 pr-2.5 xl:pr-3 py-1 rounded-full glass-panel-subtle hover:border-[var(--primary)]/40 transition-all"
+                  className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] pl-1.5 pr-2.5 xl:pr-3 py-1 rounded-full glass-panel-subtle hover:border-[var(--primary)]/40 transition-all shrink-0"
                   aria-label="User Account Menu"
                 >
                   {user.picture && !avatarError ? (
@@ -582,7 +583,7 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm font-medium text-[var(--ink)] hover:text-[var(--primary)] transition-colors"
+                className="flex items-center justify-center gap-1.5 min-w-[92px] min-h-[44px] px-3.5 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm font-medium text-[var(--ink)] hover:text-[var(--primary)] transition-colors shrink-0 whitespace-nowrap"
               >
                 <User className="w-4 h-4 text-[var(--primary)]" />
                 <span>Sign In</span>
@@ -590,12 +591,12 @@ export const Navbar = ({
             )}
           </div>
 
-          {/* Ask Vidhi Primary Nav Button (Ivory on Ink, lg+) */}
+          {/* Ask Vidhi Primary Nav Button (Espresso and Gold, lg+) */}
           <button
             type="button"
             onClick={() => triggerAction(onOpenAskVidhi)}
             style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-text)' }}
-            className="hidden lg:flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--soft-stone)] hover:opacity-95 transition-all duration-150 shrink-0"
+            className="hidden lg:flex items-center justify-center gap-1.5 min-w-[116px] min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--soft-stone)] hover:opacity-95 transition-all duration-150 shrink-0 whitespace-nowrap"
           >
             <span>Ask Vidhi</span>
             <ArrowRight className="w-4 h-4" />
