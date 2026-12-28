@@ -272,7 +272,15 @@ export default function App() {
     };
   }, []);
 
+  // Sync html lang attribute for Devanagari line-height and accessibility
+  useEffect(() => {
+    document.documentElement.lang = currentLang || 'en';
+  }, [currentLang]);
+
   const handleMouseMove = useCallback((e) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     if (window.matchMedia('(pointer: fine)').matches) {
       const { innerWidth, innerHeight } = window;
       const x = ((e.clientX - innerWidth / 2) / (innerWidth / 2)) * 18;
@@ -471,7 +479,7 @@ export default function App() {
             </div>
 
             {/* Minimal Bottom Bar / Trust Footnote */}
-            <div className="mt-6 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/60 font-sans">
+            <div className="mt-6 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-legal-ivory/80 font-sans">
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
                 <span>BNS (358), BNSS (531) &amp; BSA (170) Sections Indexed &amp; Grounded</span>

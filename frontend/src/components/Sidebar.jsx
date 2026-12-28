@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Home, 
   Sparkles, 
@@ -15,6 +15,7 @@ import {
   Database, 
   ChevronLeft, 
   ChevronRight, 
+  ChevronDown,
   X
 } from 'lucide-react';
 
@@ -38,6 +39,19 @@ export function Sidebar({
   onOpenCaseLibrary,
   onOpenLegalSources
 }) {
+
+  // Collapsible state for secondary sidebar groups
+  const [collapsedGroups, setCollapsedGroups] = useState({
+    'Statutory Codes': false,
+    'Analysis & Tools': false,
+  });
+
+  const toggleGroup = (groupTitle) => {
+    setCollapsedGroups((prev) => ({
+      ...prev,
+      [groupTitle]: !prev[groupTitle],
+    }));
+  };
 
   // Close mobile drawer on Escape key press
   useEffect(() => {
@@ -222,77 +236,99 @@ export function Sidebar({
       )}
 
       {/* Nav Items List */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5 custom-scrollbar">
-        {navSections.map((section, sIdx) => (
-          <div key={sIdx} className="space-y-1">
-            {/* Section Header (Hidden in collapsed mode unless drawer) */}
-            {(!isCollapsed || isDrawer) && (
-              <div className="px-3 pb-1 text-[10px] font-mono uppercase tracking-[0.2em] text-legal-ivory/40 font-semibold">
-                {section.groupTitle}
-              </div>
-            )}
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5 custom-scrollbar">
+        {navSections.map((section, sIdx) => {
+          const isCollapsible = section.groupTitle === 'Statutory Codes' || section.groupTitle === 'Analysis & Tools';
+          const isGroupCollapsed = isCollapsible && collapsedGroups[section.groupTitle] && (!isCollapsed || isDrawer);
 
-            {section.items.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeModule === item.id;
+          return (
+            <div key={sIdx} className="space-y-1">
+              {/* Section Header (Hidden in collapsed desktop mode unless drawer) */}
+              {(!isCollapsed || isDrawer) && (
+                isCollapsible ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(section.groupTitle)}
+                    aria-expanded={!collapsedGroups[section.groupTitle]}
+                    className="w-full flex items-center justify-between px-3 py-1.5 min-h-[36px] text-xs font-mono uppercase tracking-[0.14em] text-legal-ivory/75 hover:text-legal-ivory font-semibold rounded-lg hover:bg-white/5 transition-colors"
+                  >
+                    <span>{section.groupTitle}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${collapsedGroups[section.groupTitle] ? '-rotate-90' : ''}`} />
+                  </button>
+                ) : (
+                  <div className="px-3 pb-1 text-xs font-mono uppercase tracking-[0.14em] text-legal-ivory/75 font-semibold">
+                    {section.groupTitle}
+                  </div>
+                )
+              )}
 
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleItemClick(item.action)}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 group relative focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
-                    isActive
-                      ? 'bg-amber-500/15 text-legal-gold border border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.12)] font-semibold'
-                      : 'text-legal-ivory/80 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/5'
-                  } ${isCollapsed && !isDrawer ? 'justify-center px-0 py-2.5' : ''}`}
-                  aria-label={item.label}
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  {/* Left accent bar on active */}
-                  {isActive && (
-                    <span className="absolute left-0 top-2 bottom-2 w-1 bg-amber-400 rounded-r-full" />
-                  )}
+              {!isGroupCollapsed && section.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeModule === item.id;
 
-                  {/* Icon */}
-                  <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                    isActive ? 'text-legal-gold' : item.accent
-                  }`} />
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleItemClick(item.action)}
+                    title={item.label}
+                    className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 group relative ${
+                      isActive
+                        ? 'bg-amber-500/15 text-legal-gold border border-amber-500/35 shadow-[0_0_15px_rgba(245,158,11,0.12)] font-semibold'
+                        : 'text-legal-ivory/85 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10'
+                    } ${isCollapsed && !isDrawer ? 'justify-center px-0' : ''}`}
+                    aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
+                    {/* Left accent bar on active */}
+                    {isActive && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 bg-amber-400 rounded-r-full" />
+                    )}
 
-                  {/* Label & Badge (Hidden when collapsed desktop/tablet) */}
-                  {(!isCollapsed || isDrawer) && (
-                    <>
-                      <span className="truncate flex-1 text-left font-sans tracking-wide">
-                        {item.label}
-                      </span>
+                    {/* Neutral icon unless active (single accent color) */}
+                    <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                      isActive ? 'text-legal-gold' : 'text-legal-ivory/75 group-hover:text-legal-ivory'
+                    }`} />
 
-                      {item.badge && (
-                        <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${item.badgeClass || 'bg-white/10 text-white/80 border-white/20'}`}>
-                          {item.badge}
+                    {/* Label & Badge (Wrap cleanly, no cut-off) */}
+                    {(!isCollapsed || isDrawer) && (
+                      <>
+                        <span className="flex-1 text-left font-sans leading-snug break-words">
+                          {item.label}
                         </span>
-                      )}
-                    </>
-                  )}
 
-                  {/* Accessible tooltip for collapsed desktop/tablet mode */}
-                  {isCollapsed && !isDrawer && (
-                    <div 
-                      role="tooltip"
-                      className="absolute left-full ml-3 px-2.5 py-1.5 rounded-lg bg-[#070A0F] border border-white/15 text-xs text-legal-ivory shadow-2xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity z-50 flex items-center gap-2"
-                    >
-                      <span className="font-sans font-medium">{item.label}</span>
-                      {item.badge && (
-                        <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${item.badgeClass || 'bg-amber-500/20 text-amber-300'}`}>
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ))}
+                        {item.badge && (
+                          <span className={`text-xs font-mono px-2 py-0.5 rounded border shrink-0 ${
+                            isActive
+                              ? 'bg-amber-500/20 text-legal-gold border-amber-400/40'
+                              : 'bg-white/10 text-legal-ivory/90 border-white/20'
+                          }`}>
+                            {item.badge}
+                          </span>
+                        )}
+                      </>
+                    )}
+
+                    {/* Accessible tooltip for collapsed desktop/tablet mode */}
+                    {isCollapsed && !isDrawer && (
+                      <div 
+                        role="tooltip"
+                        className="absolute left-full ml-3 px-3 py-1.5 rounded-lg bg-[#070A0F] border border-white/15 text-xs text-legal-ivory shadow-2xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity z-50 flex items-center gap-2"
+                      >
+                        <span className="font-sans font-medium">{item.label}</span>
+                        {item.badge && (
+                          <span className="text-xs font-mono px-1.5 py-0.5 rounded border shrink-0 bg-white/10 text-legal-ivory/90 border-white/20">
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
 
       {/* Sidebar Footer: Desktop Collapse Toggle */}
@@ -301,7 +337,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-legal-ivory/60 hover:text-white hover:bg-white/5 transition-all duration-200 ${
+            className={`w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-legal-ivory/80 hover:text-white hover:bg-white/5 transition-all duration-200 ${
               isCollapsed ? 'justify-center px-0' : ''
             }`}
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
@@ -312,7 +348,7 @@ export function Sidebar({
             ) : (
               <>
                 <ChevronLeft className="w-4 h-4 text-legal-gold" />
-                <span className="font-sans text-xs">Collapse Navigation</span>
+                <span className="font-sans text-xs font-medium">Collapse Navigation</span>
               </>
             )}
           </button>

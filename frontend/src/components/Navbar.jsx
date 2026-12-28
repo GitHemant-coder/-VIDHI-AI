@@ -66,7 +66,7 @@ export const Navbar = ({
         <button
           type="button"
           onClick={onToggleMobileSidebar}
-          className="flex md:hidden p-2 rounded-xl glass-panel-subtle text-legal-ivory hover:text-white border border-white/10 hover:border-amber-400/30 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none transition-colors"
+          className="flex md:hidden items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-xl glass-panel-subtle text-legal-ivory hover:text-white border border-white/10 hover:border-amber-400/30 transition-colors"
           aria-label="Toggle Navigation Drawer"
           title="Open Navigation Menu"
         >
@@ -77,14 +77,14 @@ export const Navbar = ({
         <button
           type="button"
           onClick={onToggleSidebarCollapse}
-          className="hidden md:flex p-2 rounded-xl glass-panel-subtle text-legal-ivory hover:text-white border border-white/10 hover:border-amber-400/30 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none transition-all group"
+          className="hidden md:flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-xl glass-panel-subtle text-legal-ivory hover:text-white border border-white/10 hover:border-amber-400/30 transition-all group"
           aria-label={isSidebarCollapsed ? "Expand Sidebar Navigation" : "Collapse Sidebar Navigation"}
           title={isSidebarCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse Sidebar"}
         >
           {isSidebarCollapsed ? (
             <PanelLeftOpen className="w-5 h-5 text-legal-gold group-hover:scale-105 transition-transform" />
           ) : (
-            <PanelLeftClose className="w-5 h-5 text-legal-ivory/70 group-hover:text-legal-gold transition-colors" />
+            <PanelLeftClose className="w-5 h-5 text-legal-ivory/80 group-hover:text-legal-gold transition-colors" />
           )}
         </button>
 
@@ -106,7 +106,7 @@ export const Navbar = ({
                 AI
               </span>
             </div>
-            <span className="text-[9px] uppercase font-sans tracking-[0.22em] text-legal-ivory/50 hidden sm:inline">
+            <span className="text-[11px] uppercase font-sans tracking-[0.18em] text-legal-ivory/75 hidden sm:inline">
               Legal Assistant
             </span>
           </div>
@@ -123,7 +123,7 @@ export const Navbar = ({
         <button
           type="button"
           onClick={onToggleTheme}
-          className="flex items-center justify-center p-2 rounded-full glass-panel-subtle text-legal-ivory/90 hover:text-legal-ivory hover:border-amber-400/30 transition-all duration-200 border border-white/10 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+          className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-legal-ivory/90 hover:text-legal-ivory hover:border-amber-400/30 transition-all duration-200 border border-white/10"
           aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
@@ -134,41 +134,52 @@ export const Navbar = ({
           )}
         </button>
 
-        {/* Language Selector Dropdown */}
-        <div className="relative">
+        {/* Language Selector Dropdown (Keyboard Accessible) */}
+        <div
+          className="relative"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setLangDropdownOpen(false);
+          }}
+        >
           <button 
             type="button"
             onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel-subtle text-xs text-legal-ivory/90 hover:text-legal-ivory hover:border-amber-400/30 transition-all duration-200 border border-white/10"
+            className="flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-full glass-panel-subtle text-xs text-legal-ivory/95 hover:text-legal-ivory hover:border-amber-400/30 transition-all duration-200 border border-white/10"
             aria-label="Select Language"
+            aria-haspopup="listbox"
+            aria-expanded={langDropdownOpen}
           >
-            <Globe className="w-3.5 h-3.5 text-legal-gold" />
+            <Globe className="w-4 h-4 text-legal-gold" />
             <span className="font-medium hidden sm:inline">{activeLanguage.native}</span>
-            <span className="font-mono text-[10px] uppercase sm:hidden">{activeLanguage.code}</span>
-            <ChevronDown className={`w-3 h-3 text-legal-ivory/60 transition-transform duration-200 ${langDropdownOpen ? 'rotate-180' : ''}`} />
+            <span className="font-mono text-xs uppercase sm:hidden">{activeLanguage.code}</span>
+            <ChevronDown className={`w-3.5 h-3.5 text-legal-ivory/75 transition-transform duration-200 ${langDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {langDropdownOpen && (
             <div 
-              className="absolute right-0 mt-2 w-36 py-1.5 rounded-xl glass-panel border border-white/15 shadow-2xl shadow-black/80 z-50 animate-fade-in bg-[#0B0F17]"
+              role="listbox"
+              aria-label="Available languages"
+              className="absolute right-0 mt-2 w-40 py-1.5 rounded-xl glass-panel border border-white/15 shadow-2xl shadow-black/80 z-50 animate-fade-in bg-[#0B0F17]"
               onMouseLeave={() => setLangDropdownOpen(false)}
             >
               {languages.map((lang) => (
                 <button
                   key={lang.code}
                   type="button"
+                  role="option"
+                  aria-selected={currentLang === lang.code}
                   onClick={() => {
                     onSelectLang(lang.code);
                     setLangDropdownOpen(false);
                   }}
-                  className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between transition-colors ${
+                  className={`w-full min-h-[44px] px-3.5 py-2 text-left text-xs flex items-center justify-between transition-colors ${
                     currentLang === lang.code 
-                      ? 'text-legal-gold bg-amber-500/10 font-semibold' 
-                      : 'text-legal-ivory/80 hover:text-legal-ivory hover:bg-white/5'
+                      ? 'text-legal-gold bg-amber-500/15 font-semibold' 
+                      : 'text-legal-ivory/90 hover:text-legal-ivory hover:bg-white/5'
                   }`}
                 >
                   <span>{lang.native}</span>
-                  <span className="text-[10px] font-mono text-legal-ivory/40 uppercase">{lang.code}</span>
+                  <span className="text-xs font-mono text-legal-ivory/70 uppercase">{lang.code}</span>
                 </button>
               ))}
             </div>
@@ -266,18 +277,18 @@ export const Navbar = ({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-panel-subtle hover:bg-white/10 text-xs font-medium text-legal-ivory hover:text-white border border-white/10 hover:border-amber-400/30 transition-all"
+            className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full glass-panel-subtle hover:bg-white/10 text-xs font-medium text-legal-ivory hover:text-white border border-white/15 hover:border-amber-400/35 transition-all"
           >
             <User className="w-3.5 h-3.5 text-legal-gold" />
             <span>Sign In</span>
           </button>
         )}
 
-        {/* Ask Vidhi Quick CTA */}
+        {/* Secondary Top-bar Ask Vidhi Shortcut (Hero holds the primary CTA) */}
         <button 
           type="button"
           onClick={onOpenAskVidhi}
-          className="group relative flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-legal-ivory hover:bg-white text-legal-obsidian text-xs font-semibold tracking-wide shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+          className="hidden sm:flex group relative items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full glass-panel-subtle hover:bg-amber-500/15 text-legal-ivory border border-amber-400/35 hover:border-amber-400/60 text-xs font-medium tracking-wide transition-all duration-200"
         >
           <Sparkles className="w-3 h-3 text-legal-obsidian" />
           <span className="hidden sm:inline">Ask Vidhi</span>

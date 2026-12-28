@@ -7,9 +7,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        serif: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
-        display: ['"Playfair Display"', 'Georgia', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'Manrope', 'Inter', 'sans-serif'],
+        serif: ['"Cormorant Garamond"', '"Playfair Display"', '"Noto Sans Devanagari"', 'Georgia', 'serif'],
+        display: ['"Playfair Display"', '"Noto Sans Devanagari"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', 'Manrope', 'Inter', 'sans-serif'],
       },
       colors: {
         legal: {

@@ -33,8 +33,11 @@ import { apiFetch } from '../services/apiClient';
 
 // Centralized API client handles base URL, timeouts, retries, and error mapping
 
-const DISCLAIMER =
-  'VIDHI provides informational legal assistance based strictly on our indexed legal documents (Bharatiya Nyaya Sanhita, 2023) and is not a substitute for professional legal advice.';
+const DISCLAIMERS = {
+  en: 'Vidhi provides general legal information, not legal advice. For your specific situation, consult a qualified lawyer.',
+  hi: 'विधि सामान्य कानूनी जानकारी प्रदान करता है, कानूनी सलाह नहीं। अपनी विशिष्ट स्थिति के लिए किसी योग्य वकील से परामर्श लें।',
+  mr: 'विधी सामान्य कायदेशीर माहिती देते, कायदेशीर सल्ला नाही. तुमच्या विशिष्ट परिस्थितीसाठी पात्र वकिलाचा सल्ला घ्या.',
+};
 
 export const AskVidhiModal = ({ 
   isOpen, 
@@ -594,6 +597,14 @@ export const AskVidhiModal = ({
           {/* ══════════════════════════════════════════════════════════ */}
           {activeTab === 'ask' && (
             <div className="space-y-5">
+              {/* Persistent Legal Information Disclaimer */}
+              <div className="px-3.5 py-2.5 rounded-xl border border-amber-500/20 bg-amber-950/15 flex items-start gap-2.5">
+                <ShieldAlert className="w-4 h-4 text-legal-gold shrink-0 mt-0.5" />
+                <p className={`text-xs text-legal-ivory/85 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+                  {DISCLAIMERS[currentLang] || DISCLAIMERS.en}
+                </p>
+              </div>
+
               {/* Search Input */}
               <form onSubmit={handleFormSubmit} className="relative">
                 <div className="relative rounded-2xl glass-panel border border-white/15 focus-within:border-amber-400/50 focus-within:shadow-[0_0_25px_rgba(197,168,128,0.15)] transition-all overflow-hidden p-1.5 bg-black/50">
@@ -614,7 +625,8 @@ export const AskVidhiModal = ({
                       <button
                         type="button"
                         onClick={() => setQuery('')}
-                        className="p-1 text-legal-ivory/40 hover:text-legal-ivory transition-colors mr-1"
+                        aria-label="Clear search query"
+                        className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-legal-ivory/70 hover:text-legal-ivory transition-colors mr-1"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -755,6 +767,13 @@ export const AskVidhiModal = ({
                         </p>
                       </>
                     )}
+
+                    {/* Subtle Loading Skeleton */}
+                    <div className="w-full max-w-md space-y-2.5 pt-2" aria-hidden="true">
+                      <div className="h-3 rounded-full bg-white/10 animate-pulse w-full" />
+                      <div className="h-3 rounded-full bg-white/10 animate-pulse w-5/6 mx-auto" />
+                      <div className="h-3 rounded-full bg-white/10 animate-pulse w-2/3 mx-auto" />
+                    </div>
 
                     {/* Dynamic Footer Badge */}
                     <div className="pt-2">
@@ -975,7 +994,7 @@ export const AskVidhiModal = ({
                     </div>
 
                     {/* Answer Content (Full vs Short) */}
-                    <div className="px-4 sm:px-5 py-4 text-sm text-legal-ivory/90 leading-relaxed whitespace-pre-wrap font-sans bg-black/30">
+                    <div className={`px-4 sm:px-5 py-4 text-sm text-legal-ivory/95 whitespace-pre-wrap font-sans bg-black/30 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
                       {isShortMode ? (askResult.short_answer || askResult.answer) : askResult.answer}
                     </div>
 
@@ -1008,9 +1027,9 @@ export const AskVidhiModal = ({
 
                     {/* Disclaimer */}
                     <div className="px-4 sm:px-5 py-2.5 border-t border-white/5 bg-amber-950/10 flex items-start gap-2">
-                      <ShieldAlert className="w-3.5 h-3.5 text-amber-400/70 shrink-0 mt-0.5" />
-                      <p className="text-[10px] text-legal-ivory/50 leading-relaxed">
-                        {askResult.disclaimer || DISCLAIMER}
+                      <ShieldAlert className="w-4 h-4 text-legal-gold shrink-0 mt-0.5" />
+                      <p className={`text-xs text-legal-ivory/80 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+                        {DISCLAIMERS[currentLang] || DISCLAIMERS.en}
                       </p>
                     </div>
                   </div>

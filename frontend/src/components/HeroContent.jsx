@@ -18,6 +18,7 @@ export const HeroContent = ({
       primaryCta: "Ask Vidhi",
       secondaryCta: "Explore Legal Sources",
       availableLabel: "Available in",
+      disclaimer: "Vidhi provides general legal information, not legal advice. For your specific situation, consult a qualified lawyer.",
     },
     hi: {
       eyebrow: "एआई-संचालित कानूनी सहायता",
@@ -28,6 +29,7 @@ export const HeroContent = ({
       primaryCta: "विधि से पूछें",
       secondaryCta: "कानूनी स्रोत देखें",
       availableLabel: "उपलब्ध भाषाएं",
+      disclaimer: "विधि सामान्य कानूनी जानकारी प्रदान करता है, कानूनी सलाह नहीं। अपनी विशिष्ट स्थिति के लिए किसी योग्य वकील से परामर्श लें।",
     },
     mr: {
       eyebrow: "एआय-सक्षम कायदेशीर सहाय्यक",
@@ -38,6 +40,7 @@ export const HeroContent = ({
       primaryCta: "विधीला विचारा",
       secondaryCta: "कायदेशीर स्रोत पहा",
       availableLabel: "उपलब्ध भाषा",
+      disclaimer: "विधी सामान्य कायदेशीर माहिती देते, कायदेशीर सल्ला नाही. तुमच्या विशिष्ट परिस्थितीसाठी पात्र वकिलाचा सल्ला घ्या.",
     }
   };
 
@@ -78,17 +81,18 @@ export const HeroContent = ({
       </h1>
 
       {/* Supporting Text */}
-      <p className="text-sm sm:text-base md:text-lg text-legal-ivory/85 max-w-xl font-sans font-light leading-relaxed mb-8 sm:mb-10 [text-shadow:_0_2px_12px_rgba(0,0,0,0.9)]">
+      <p className={`text-sm sm:text-base md:text-lg text-legal-ivory/90 max-w-xl font-sans font-light mb-8 [text-shadow:_0_2px_12px_rgba(0,0,0,0.9)] ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
         {text.subtext}
       </p>
 
       {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 w-full sm:w-auto mb-6">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto mb-6">
         
         {/* Primary CTA */}
         <button 
+          type="button"
           onClick={onOpenAskVidhi}
-          className="group relative flex items-center justify-center gap-3 px-8 py-3.5 rounded-full bg-[#F7F4EB] hover:bg-white text-legal-obsidian font-semibold text-sm tracking-wide shadow-2xl shadow-black/80 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] border border-amber-200/50"
+          className="group relative flex items-center justify-center gap-3 min-h-[48px] px-8 py-3.5 rounded-full bg-gradient-to-r from-[#F7F4EB] via-[#FFF9EC] to-[#DFC299] hover:from-white hover:to-[#F3D8B0] text-legal-obsidian font-semibold text-base tracking-wide shadow-[0_12px_32px_rgba(197,168,128,0.35)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] border border-amber-200"
         >
           <span>{text.primaryCta}</span>
           <ArrowRight className="w-4 h-4 text-legal-obsidian group-hover:translate-x-1 transition-transform duration-200" />
@@ -96,8 +100,9 @@ export const HeroContent = ({
 
         {/* Secondary CTA */}
         <button 
+          type="button"
           onClick={onOpenLegalSources}
-          className="group flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full glass-panel hover:bg-white/10 text-legal-ivory font-medium text-sm border border-white/15 transition-all duration-300 hover:border-amber-400/40 hover:text-white shadow-lg"
+          className="group flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3.5 rounded-full glass-panel hover:bg-white/10 text-legal-ivory font-medium text-sm border border-white/20 transition-all duration-300 hover:border-amber-400/40 hover:text-white shadow-lg"
         >
           <BookMarked className="w-4 h-4 text-legal-gold group-hover:scale-110 transition-transform duration-200" />
           <span>{text.secondaryCta}</span>
@@ -105,14 +110,19 @@ export const HeroContent = ({
       </div>
 
       {/* Subtle Language Indicator */}
-      <div className="flex items-center gap-2 text-xs text-legal-ivory/70 font-sans tracking-wide [text-shadow:_0_1px_8px_rgba(0,0,0,0.8)]">
-        <span className="font-light">{text.availableLabel}</span>
+      <div className="flex items-center gap-2 text-xs text-legal-ivory/85 font-sans tracking-wide [text-shadow:_0_1px_8px_rgba(0,0,0,0.8)] mb-4">
+        <span className="font-normal">{text.availableLabel}</span>
         <span className="text-legal-ivory font-medium">English</span>
-        <span className="text-amber-500/60 font-bold">·</span>
+        <span className="text-amber-400 font-bold">·</span>
         <span className="text-legal-ivory font-medium font-sans">हिन्दी</span>
-        <span className="text-amber-500/60 font-bold">·</span>
+        <span className="text-amber-400 font-bold">·</span>
         <span className="text-legal-ivory font-medium font-sans">मराठी</span>
       </div>
+
+      {/* Legal Disclaimer Notice */}
+      <p className={`text-xs text-legal-ivory/85 max-w-xl px-3.5 py-2.5 rounded-xl glass-panel-subtle border border-amber-500/20 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+        {text.disclaimer}
+      </p>
 
     </div>
   );
