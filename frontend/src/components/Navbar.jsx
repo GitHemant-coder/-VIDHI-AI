@@ -200,7 +200,7 @@ export const Navbar = ({
       <header
         ref={navRef}
         style={{ zIndex: 'var(--z-nav)' }}
-        className="fixed top-3 left-3 right-3 min-h-[56px] px-3 sm:px-5 rounded-[20px] frosted-bar transition-colors duration-200 flex items-center justify-between gap-2"
+        className="fixed top-3 left-3 right-3 max-w-[calc(100vw-24px)] box-border min-w-0 min-h-[56px] px-3 sm:px-5 rounded-[20px] frosted-bar transition-colors duration-200 flex items-center justify-between gap-2"
       >
         {/* LEFT: BRAND LOGO */}
         <button
@@ -230,7 +230,7 @@ export const Navbar = ({
           </div>
         </button>
 
-        {/* CENTER: HORIZONTAL DESKTOP / TABLET NAVIGATION (md+) */}
+        {/* CENTER: HORIZONTAL DESKTOP NAVIGATION (lg+ >= 1024px) */}
         <nav
           ref={desktopNavRef}
           aria-label="Primary Navigation"
@@ -239,7 +239,7 @@ export const Navbar = ({
             if (activeEl) moveUnderlineTo(activeEl);
             else setUnderlineStyle((p) => ({ ...p, opacity: 0 }));
           }}
-          className="hidden md:flex items-center gap-0.5 lg:gap-1 relative"
+          className="hidden lg:flex items-center justify-center gap-0.5 xl:gap-1 min-w-0 flex-1 relative"
         >
           {/* Sliding Vermilion Underline */}
           <span
@@ -257,7 +257,7 @@ export const Navbar = ({
             data-nav-active={activeModule === 'home' ? 'true' : undefined}
             onMouseEnter={(e) => moveUnderlineTo(e.currentTarget)}
             onClick={() => triggerAction(onNavigateHome)}
-            className={navLinkClass(activeModule === 'home')}
+            className={`${navLinkClass(activeModule === 'home')} hidden xl:flex`}
           >
             <span>Home</span>
           </button>
@@ -267,7 +267,7 @@ export const Navbar = ({
             data-nav-active={activeModule === 'ask' ? 'true' : undefined}
             onMouseEnter={(e) => moveUnderlineTo(e.currentTarget)}
             onClick={() => triggerAction(onOpenAskVidhi)}
-            className={navLinkClass(activeModule === 'ask')}
+            className={`${navLinkClass(activeModule === 'ask')} hidden xl:flex`}
           >
             <span>Ask Vidhi</span>
           </button>
@@ -277,7 +277,7 @@ export const Navbar = ({
             data-nav-active={activeModule === 'about' ? 'true' : undefined}
             onMouseEnter={(e) => moveUnderlineTo(e.currentTarget)}
             onClick={() => triggerAction(onOpenAbout)}
-            className={navLinkClass(activeModule === 'about')}
+            className={`${navLinkClass(activeModule === 'about')} hidden xl:flex`}
           >
             <span>About</span>
           </button>
@@ -316,7 +316,7 @@ export const Navbar = ({
                 aria-label="Statutory Codes"
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'codes', codesTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
-                className="dropdown-clip-reveal absolute left-0 mt-2 w-64 p-2 rounded-[20px] frosted-glass"
+                className="dropdown-clip-reveal absolute left-0 mt-2 w-64 p-2 rounded-[20px] frosted-panel"
               >
                 {statutoryItems.map((item) => (
                   <button
@@ -377,8 +377,27 @@ export const Navbar = ({
                 aria-label="Analysis and Tools"
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'tools', toolsTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
-                className="dropdown-clip-reveal absolute left-0 mt-2 w-72 p-2 rounded-[20px] frosted-glass"
+                className="dropdown-clip-reveal absolute left-0 mt-2 w-72 p-2 rounded-[20px] frosted-panel"
               >
+                {/* Show Home / Ask Vidhi / About here on 1024px-1279px so no link is lost */}
+                <div className="xl:hidden pb-1.5 mb-1.5 border-b border-[var(--soft-stone)] space-y-0.5">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => triggerAction(onNavigateHome)}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-lg text-sm text-left text-[var(--ink)] hover:bg-[var(--paper-2)] hover:text-[var(--vermilion)]"
+                  >
+                    Home
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => triggerAction(onOpenAbout)}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-lg text-sm text-left text-[var(--ink)] hover:bg-[var(--paper-2)] hover:text-[var(--vermilion)]"
+                  >
+                    About
+                  </button>
+                </div>
                 {toolItems.map((item) => (
                   <button
                     key={item.id}
@@ -454,7 +473,7 @@ export const Navbar = ({
                 role="listbox"
                 aria-label="Available languages"
                 style={{ zIndex: 'var(--z-nav)' }}
-                className="absolute right-0 mt-2 w-40 py-1.5 rounded-2xl glass-panel border border-white/50 shadow-xl"
+                className="absolute right-0 mt-2 w-40 py-1.5 rounded-[20px] frosted-panel shadow-xl"
               >
                 {languages.map((lang) => (
                   <button
@@ -480,14 +499,15 @@ export const Navbar = ({
             )}
           </div>
 
-          {/* User Menu / Sign In (Desktop & Tablet md+) */}
-          <div className="hidden md:block relative">
+          {/* User Menu / Sign In (Desktop lg+) */}
+          <div className="hidden lg:block relative">
             {user ? (
               <>
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen((prev) => !prev)}
-                  className="flex items-center gap-2 min-h-[44px] pl-1.5 pr-3 py-1 rounded-full glass-panel-subtle hover:border-[var(--primary)]/40 transition-all"
+                  className="flex items-center gap-2 min-h-[44px] pl-1.5 pr-2.5 xl:pr-3 py-1 rounded-full glass-panel-subtle hover:border-[var(--primary)]/40 transition-all"
+                  aria-label="User Account Menu"
                 >
                   {user.picture && !avatarError ? (
                     <img
@@ -503,7 +523,7 @@ export const Navbar = ({
                       {getUserInitials(user.name)}
                     </div>
                   )}
-                  <span className="text-xs font-semibold text-[var(--ink)] max-w-[96px] truncate hidden lg:inline">
+                  <span className="text-xs font-semibold text-[var(--ink)] max-w-[96px] truncate hidden xl:inline">
                     {user.name.split(' ')[0]}
                   </span>
                   <ChevronDown className={`w-3.5 h-3.5 text-[var(--ink-muted)] transition-transform ${userDropdownOpen ? 'rotate-180' : ''}`} />
@@ -512,7 +532,7 @@ export const Navbar = ({
                 {userDropdownOpen && (
                   <div
                     style={{ zIndex: 'var(--z-nav)' }}
-                    className="absolute right-0 mt-2 w-56 py-2 rounded-2xl glass-panel border border-white/50 shadow-xl divide-y divide-[var(--border)]"
+                    className="absolute right-0 mt-2 w-56 py-2 rounded-[20px] frosted-panel shadow-xl divide-y divide-[var(--border)]"
                   >
                     <div className="px-4 py-2.5">
                       <p className="text-sm font-bold text-[var(--ink)] truncate">{user.name}</p>
@@ -570,22 +590,22 @@ export const Navbar = ({
             )}
           </div>
 
-          {/* Ask Vidhi Primary Nav Button (Ivory on Ink) */}
+          {/* Ask Vidhi Primary Nav Button (Ivory on Ink, lg+) */}
           <button
             type="button"
             onClick={() => triggerAction(onOpenAskVidhi)}
             style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-text)' }}
-            className="hidden md:flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--soft-stone)] hover:opacity-95 transition-all duration-150"
+            className="hidden lg:flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--soft-stone)] hover:opacity-95 transition-all duration-150 shrink-0"
           >
             <span>Ask Vidhi</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
-          {/* Mobile Hamburger (< 768px) */}
+          {/* Mobile & Tablet Hamburger (< 1024px) */}
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
-            className="flex md:hidden items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)]"
+            className="flex lg:hidden items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)] shrink-0"
             aria-label="Open Navigation Menu"
             aria-expanded={mobileDrawerOpen}
           >
@@ -594,17 +614,17 @@ export const Navbar = ({
         </div>
       </header>
 
-      {/* MOBILE FULL-HEIGHT GLASS DRAWER FROM RIGHT (< 768px) */}
+      {/* MOBILE & TABLET FULL-HEIGHT GLASS DRAWER FROM RIGHT (< 1024px) */}
       {mobileDrawerOpen && (
-        <div style={{ zIndex: 'var(--z-drawer)' }} className="md:hidden fixed inset-0 flex justify-end">
+        <div style={{ zIndex: 'var(--z-drawer)' }} className="lg:hidden fixed inset-0 flex justify-end">
           <div
-            className="fixed inset-0 bg-black/35 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/45 backdrop-blur-sm"
             onClick={() => setMobileDrawerOpen(false)}
             aria-hidden="true"
           />
           <aside
             aria-label="Mobile Navigation"
-            className="relative w-80 max-w-[88vw] h-full frosted-glass rounded-l-[20px] rounded-r-none flex flex-col overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] pr-[env(safe-area-inset-right)]"
+            className="relative w-80 max-w-[88vw] h-full frosted-panel rounded-l-[20px] rounded-r-none flex flex-col overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] pr-[env(safe-area-inset-right)]"
           >
             <div className="p-4 border-b border-[var(--border)] flex items-center justify-between">
               <div className="flex items-center gap-2">
