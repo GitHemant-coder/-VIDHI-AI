@@ -82,17 +82,29 @@ function AnimatedCounter({ target }) {
 }
 
 function SectionHeader({ number, label, title }) {
+  const [headerRef, headerVisible] = useRevealOnScroll(0.2);
+  const words = String(title).split(' ');
+
   return (
-    <div className="mb-10">
+    <div ref={headerRef} className={`mb-10 ${headerVisible ? 'is-visible' : ''}`}>
       <div className="flex items-center gap-3 mb-3">
-        <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--vermilion)] bg-[var(--paper)] shrink-0" aria-hidden="true" />
-        <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.08em] text-[var(--vermilion)] tabular-nums">
+        <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--primary)] bg-[var(--paper)] shrink-0" aria-hidden="true" />
+        <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.08em] text-[var(--text-accent)] tabular-nums">
           § {number} · {label}
         </span>
-        <span className="flex-1 h-px bg-[var(--vermilion)]/35" aria-hidden="true" />
+        <span className="flex-1 h-px bg-[var(--primary)]/50 gold-rule-draw" aria-hidden="true" />
       </div>
       <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--ink)]">
-        {title}
+        {words.map((word, idx) => (
+          <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em]">
+            <span
+              className="heading-word inline-block"
+              style={{ transitionDelay: `${idx * 50}ms` }}
+            >
+              {word}
+            </span>
+          </span>
+        ))}
       </h2>
     </div>
   );
@@ -230,12 +242,12 @@ export const LandingSections = ({
           </div>
 
           <div className="lg:col-span-7 relative pl-8 sm:pl-10 space-y-8">
-            {/* Vertical base hairline & filling vermilion line */}
+            {/* Vertical base hairline & filling Antique Gold line */}
             <div aria-hidden="true" className="absolute left-3 top-2 bottom-2 w-0.5 bg-[var(--rule)]" />
             <div
               aria-hidden="true"
               style={{ transform: `scaleY(${Math.min(1, Math.max(0.15, timelineProgress))})` }}
-              className="absolute left-3 top-2 bottom-2 w-0.5 bg-[var(--vermilion)] origin-top transition-transform duration-150"
+              className="absolute left-3 top-2 bottom-2 w-0.5 bg-[var(--primary)] origin-top transition-transform duration-150"
             />
 
             {[
@@ -503,7 +515,8 @@ export const LandingSections = ({
           {AUDIENCE_CARDS.map((card, idx) => (
             <div
               key={card.id}
-              className={`printed-card p-6 flex flex-col justify-between transition-transform duration-200 md:hover:-translate-y-1 ${
+              style={{ transitionDelay: `${Math.min(idx, 4) * 80}ms` }}
+              className={`stagger-card printed-card p-6 flex flex-col justify-between transition-transform duration-200 md:hover:-translate-y-1 ${
                 idx % 2 === 1 ? 'lg:mt-6' : ''
               }`}
             >
@@ -571,7 +584,8 @@ export const LandingSections = ({
             {RIGHTS_TIPS.map((tip, idx) => (
               <article
                 key={tip.id}
-                className="snap-start shrink-0 w-72 sm:w-80 printed-card p-6 flex flex-col justify-between"
+                style={{ transitionDelay: `${Math.min(idx, 4) * 80}ms` }}
+                className="stagger-card snap-start shrink-0 w-72 sm:w-80 printed-card p-6 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-4">
