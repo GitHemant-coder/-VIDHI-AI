@@ -3,7 +3,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  RotateCw,
   BookOpen,
   ShieldCheck,
   Sparkles,
@@ -33,7 +32,7 @@ function useRevealOnScroll() {
           observer.disconnect();
         }
       },
-      { threshold: 0.14 }
+      { threshold: 0.12 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -70,6 +69,51 @@ function AnimatedCounter({ target }) {
   return <span ref={ref}>{count}</span>;
 }
 
+function SectionHeader({ number, label, title }) {
+  return (
+    <div className="mb-10">
+      <div className="flex items-center gap-3 mb-3">
+        <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--vermilion)] bg-[var(--paper)] shrink-0" aria-hidden="true" />
+        <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.08em] text-[var(--vermilion)] tabular-nums">
+          § {number} · {label}
+        </span>
+        <span className="flex-1 h-px bg-[var(--vermilion)]/35" aria-hidden="true" />
+      </div>
+      <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--ink)]">
+        {title}
+      </h2>
+    </div>
+  );
+}
+
+const RIGHT_SVGS = [
+  // Scale
+  <svg key="scale" viewBox="0 0 36 36" className="w-7 h-7 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <path d="M18 5v26M11 31h14M7 11h22" strokeLinecap="round" />
+    <path d="M7 11l-3.5 8a3.5 3.5 0 007 0L7 11zM29 11l-3.5 8a3.5 3.5 0 007 0L29 11z" strokeLinejoin="round" />
+  </svg>,
+  // Door
+  <svg key="door" viewBox="0 0 36 36" className="w-7 h-7 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <path d="M9 31V7a2 2 0 012-2h14a2 2 0 012 2v24M6 31h24" strokeLinecap="round" />
+    <circle cx="22" cy="18" r="1.5" fill="currentColor" />
+  </svg>,
+  // Phone
+  <svg key="phone" viewBox="0 0 36 36" className="w-7 h-7 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <rect x="10" y="4" width="16" height="28" rx="3" />
+    <path d="M15 27h6" strokeLinecap="round" />
+  </svg>,
+  // Document
+  <svg key="doc" viewBox="0 0 36 36" className="w-7 h-7 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <path d="M8 5h14l6 6v20H8V5z" strokeLinejoin="round" />
+    <path d="M22 5v6h6M13 17h10M13 22h7" strokeLinecap="round" />
+  </svg>,
+  // Shield
+  <svg key="shield" viewBox="0 0 36 36" className="w-7 h-7 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <path d="M18 4l11 4.5v8.5c0 7.5-4.7 12.6-11 15-6.3-2.4-11-7.5-11-15V8.5L18 4z" strokeLinejoin="round" />
+    <path d="M13.5 18l3 3 6-6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>,
+];
+
 export const LandingSections = ({
   onOpenAskVidhi,
   onOpenBnsExplorer,
@@ -83,10 +127,13 @@ export const LandingSections = ({
   onOpenAbout,
 }) => {
   const [selectedSampleId, setSelectedSampleId] = useState(SAMPLE_QUESTIONS[0].id);
-  const [flippedCards, setFlippedCards] = useState({});
+  const [typedLength, setTypedLength] = useState(0);
+  const [timelineProgress, setTimelineProgress] = useState(0);
+  const [stripProgress, setStripProgress] = useState(0);
+
+  const timelineSectionRef = useRef(null);
   const stripRef = useRef(null);
 
-  const [stepsRef, stepsVisible] = useRevealOnScroll();
   const [tryRef, tryVisible] = useRevealOnScroll();
   const [compareRef, compareVisible] = useRevealOnScroll();
   const [counterRef, counterVisible] = useRevealOnScroll();
@@ -94,6 +141,45 @@ export const LandingSections = ({
   const [rightsRef, rightsVisible] = useRevealOnScroll();
 
   const activeSample = SAMPLE_QUESTIONS.find((q) => q.id === selectedSampleId) || SAMPLE_QUESTIONS[0];
+
+  // Scroll-driven timeline progress for "How Vidhi answers"
+  useEffect(() => {
+    const updateTimeline = () => {
+      const el = timelineSectionRef.current;
+      if (!el) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setTimelineProgress(1);
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const total = Math.max(1, rect.height - window.innerHeight * 0.45);
+      const passed = Math.min(total, Math.max(0, window.innerHeight * 0.55 - rect.top));
+      setTimelineProgress(passed / total);
+    };
+    updateTimeline();
+    window.addEventListener('scroll', updateTimeline, { passive: true });
+    return () => window.removeEventListener('scroll', updateTimeline);
+  }, []);
+
+  // Typewriter effect (~30ms/char, skip on click or reduced motion)
+  useEffect(() => {
+    const fullLen = activeSample.sampleAnswer.length;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTypedLength(fullLen);
+      return;
+    }
+    setTypedLength(0);
+    const id = setInterval(() => {
+      setTypedLength((prev) => {
+        if (prev >= fullLen) {
+          clearInterval(id);
+          return fullLen;
+        }
+        return prev + 1;
+      });
+    }, 30);
+    return () => clearInterval(id);
+  }, [activeSample]);
 
   const handleAudienceClick = (target) => {
     if (target === 'compare') onOpenCompare?.();
@@ -107,107 +193,97 @@ export const LandingSections = ({
     stripRef.current.scrollBy({ left: dir * 320, behavior: 'smooth' });
   };
 
+  const handleStripScroll = () => {
+    const el = stripRef.current;
+    if (!el) return;
+    const max = Math.max(1, el.scrollWidth - el.clientWidth);
+    setStripProgress((el.scrollLeft / max) * 100);
+  };
+
+  const activeStepCount = timelineProgress > 0.7 ? 3 : timelineProgress > 0.35 ? 2 : 1;
+
   return (
     <div style={{ zIndex: 'var(--z-content)' }} className="relative w-full">
-      {/* b) How Vidhi answers you */}
+      {/* a) How Vidhi answers: Pinned scroll-driven timeline */}
       <section
-        ref={stepsRef}
-        className={`py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto reveal-section ${stepsVisible ? 'is-visible' : ''}`}
+        ref={timelineSectionRef}
+        className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-[var(--rule)]"
       >
-        <div className="max-w-2xl mb-12">
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--accent)] font-semibold mb-2">
-            Simple Three-Step Process
-          </p>
-          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--text-heading)]">
-            How Vidhi answers you
-          </h2>
-        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="lg:col-span-5 lg:sticky lg:top-28">
+            <SectionHeader number="01" label="Ask" title="How Vidhi answers you" />
+            <p className="text-base sm:text-[17px] text-[var(--ink-2)] leading-relaxed">
+              Every answer is grounded in indexed statutory texts—explained clearly in everyday language without losing legal accuracy.
+            </p>
+          </div>
 
-        <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {/* Connecting line on desktop */}
-          <div
-            aria-hidden="true"
-            className={`hidden md:block absolute top-11 left-[16%] right-[16%] h-0.5 bg-[var(--primary)]/25 transition-transform duration-700 origin-left ${
-              stepsVisible ? 'scale-x-100' : 'scale-x-0'
-            }`}
-          />
-
-          {[
-            {
-              num: '01',
-              title: 'Ask in your language',
-              desc: 'Type your question in plain English, Hindi, or Marathi—no legal terms needed.',
-              svg: (
-                <svg viewBox="0 0 36 36" className="w-8 h-8 text-[var(--primary)]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                  <path d="M6 8h24v16H14l-6 5V8z" strokeLinejoin="round" />
-                  <path d="M12 14h12M12 18h8" strokeLinecap="round" />
-                </svg>
-              ),
-            },
-            {
-              num: '02',
-              title: 'Vidhi finds the exact section',
-              desc: 'Our search matches your situation against indexed BNS, BNSS, and BSA provisions.',
-              svg: (
-                <svg viewBox="0 0 36 36" className="w-8 h-8 text-[var(--primary)]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                  <circle cx="16" cy="16" r="9" />
-                  <path d="M23 23l7 7" strokeLinecap="round" />
-                  <path d="M13 16h6M16 13v6" strokeLinecap="round" />
-                </svg>
-              ),
-            },
-            {
-              num: '03',
-              title: 'Plain explanation + source',
-              desc: 'Read a clear summary and jump directly to the official section text in one click.',
-              svg: (
-                <svg viewBox="0 0 36 36" className="w-8 h-8 text-[var(--primary)]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                  <path d="M8 6h14l6 6v18H8V6z" strokeLinejoin="round" />
-                  <path d="M22 6v6h6M13 18l3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ),
-            },
-          ].map((step) => (
+          <div className="lg:col-span-7 relative pl-8 sm:pl-10 space-y-8">
+            {/* Vertical base hairline & filling vermilion line */}
+            <div aria-hidden="true" className="absolute left-3 top-2 bottom-2 w-0.5 bg-[var(--rule)]" />
             <div
-              key={step.num}
-              className="relative bg-[var(--bg-soft)]/70 border border-[var(--border)] rounded-2xl p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-[var(--bg)] border border-[var(--border)] flex items-center justify-center shadow-sm">
-                  {step.svg}
+              aria-hidden="true"
+              style={{ transform: `scaleY(${Math.min(1, Math.max(0.15, timelineProgress))})` }}
+              className="absolute left-3 top-2 bottom-2 w-0.5 bg-[var(--vermilion)] origin-top transition-transform duration-150"
+            />
+
+            {[
+              {
+                num: '01',
+                title: 'Ask in your language',
+                desc: 'Write your question in English, हिन्दी, or मराठी in plain everyday words.',
+              },
+              {
+                num: '02',
+                title: 'Vidhi locates the exact section',
+                desc: 'Retrieves matching provisions across BNS 2023, BNSS 2023, BSA 2023, and the Constitution.',
+              },
+              {
+                num: '03',
+                title: 'Plain summary + verified source',
+                desc: 'Get a concise explanation first, with a direct link to inspect the full Bare Act text.',
+              },
+            ].map((step, idx) => {
+              const lit = idx + 1 <= activeStepCount;
+              return (
+                <div
+                  key={step.num}
+                  className={`relative printed-card p-5 sm:p-6 transition-opacity duration-300 ${
+                    lit ? 'opacity-100' : 'opacity-65'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-[2.15rem] sm:-left-[2.65rem] top-6 w-4 h-4 rounded-full border-2 transition-colors duration-200 ${
+                      lit
+                        ? 'bg-[var(--vermilion)] border-[var(--ink)]'
+                        : 'bg-[var(--paper)] border-[var(--ink-2)]'
+                    }`}
+                  />
+                  <span className="text-[13px] font-mono font-bold text-[var(--vermilion)] tabular-nums">
+                    STEP {step.num}
+                  </span>
+                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-[var(--ink)] mt-1 mb-2">
+                    {step.title}
+                  </h3>
+                  <p className="text-base text-[var(--ink-2)] leading-relaxed">{step.desc}</p>
                 </div>
-                <span className="font-serif text-3xl font-bold text-[var(--primary)]/35">
-                  {step.num}
-                </span>
-              </div>
-              <h3 className="font-serif text-xl font-bold text-[var(--text-heading)] mb-2">
-                {step.title}
-              </h3>
-              <p className="text-base text-[var(--ink-muted)] leading-relaxed">
-                {step.desc}
-              </p>
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* c) Interactive section: Try a real question (Static preview, zero API calls) */}
+      {/* b) Try a real question: Split card with typewriter effect */}
       <section
         ref={tryRef}
-        className={`py-14 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[var(--bg-soft)]/60 border-y border-[var(--border)] reveal-section ${tryVisible ? 'is-visible' : ''}`}
+        className={`py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-[var(--paper-2)] border-y border-[var(--rule)] reveal-section ${tryVisible ? 'is-visible' : ''}`}
       >
-        <div className="max-w-5xl mx-auto">
-          <div className="mb-8">
-            <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--accent)] font-semibold mb-2">
-              Instant Preview
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--text-heading)]">
-              Try a real question
-            </h2>
-          </div>
+        <div className="max-w-6xl mx-auto">
+          <SectionHeader number="02" label="Try" title="Try a real question" />
 
-          <div className="bg-[var(--bg)] border border-[var(--border)] rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
-            <div className="flex flex-wrap gap-2.5" role="tablist" aria-label="Sample legal questions">
+          <div className="printed-card p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Left: 3 question chips */}
+            <div className="lg:col-span-5 flex flex-col gap-3" role="tablist" aria-label="Sample legal questions">
               {SAMPLE_QUESTIONS.map((item) => {
                 const isSelected = item.id === activeSample.id;
                 return (
@@ -217,10 +293,10 @@ export const LandingSections = ({
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => setSelectedSampleId(item.id)}
-                    className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-medium transition-all duration-150 border ${
+                    className={`min-h-[48px] px-4 py-3 rounded-lg text-left text-base font-medium border transition-colors duration-150 ${
                       isSelected
-                        ? 'bg-[var(--primary)] text-[var(--primary-ink)] border-[var(--primary)] shadow-sm'
-                        : 'bg-[var(--bg-soft)]/70 text-[var(--ink)] border-[var(--border)] hover:border-[var(--primary)]'
+                        ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+                        : 'bg-[var(--paper)] text-[var(--ink)] border-[var(--rule)] hover:border-[var(--vermilion)]'
                     }`}
                   >
                     {item.question}
@@ -229,35 +305,50 @@ export const LandingSections = ({
               })}
             </div>
 
-            <div className="p-5 rounded-2xl bg-[var(--bg-soft)]/50 border border-[var(--border)] space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-[var(--primary)]/12 text-[var(--primary)]">
-                  {activeSample.sectionRef}
-                </span>
-                <span className="text-xs text-[var(--ink-muted)] font-medium">
-                  Sample answer. Ask Vidhi for a verified answer.
-                </span>
+            {/* Right: Typewriter preview (click to skip) */}
+            <div
+              onClick={() => setTypedLength(activeSample.sampleAnswer.length)}
+              className="lg:col-span-7 p-5 sm:p-6 rounded-lg bg-[var(--paper-2)] border border-[var(--rule)] flex flex-col justify-between cursor-pointer"
+              title="Click to reveal full sample answer"
+            >
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13px] font-mono font-bold px-2.5 py-0.5 rounded border border-[var(--peacock)] text-[var(--peacock)]">
+                    {activeSample.sectionRef}
+                  </span>
+                  <span className="text-[13px] text-[var(--ink-2)] font-medium">
+                    Sample answer. Ask Vidhi for a verified answer.
+                  </span>
+                </div>
+                <p className="text-base sm:text-[17px] text-[var(--ink)] leading-relaxed min-h-[4.5rem]">
+                  {activeSample.sampleAnswer.slice(0, typedLength)}
+                  {typedLength < activeSample.sampleAnswer.length && (
+                    <span className="inline-block w-0.5 h-4 bg-[var(--vermilion)] ml-0.5 align-middle" aria-hidden="true" />
+                  )}
+                </p>
               </div>
-              <p className="text-base sm:text-lg text-[var(--ink)] leading-relaxed">
-                {activeSample.sampleAnswer}
-              </p>
-              <div className="pt-2 flex flex-wrap gap-3">
+
+              <div className="pt-4 mt-4 border-t border-[var(--rule)] flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => onOpenAskVidhi?.()}
-                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--primary)] hover:opacity-95 text-[var(--primary-ink)] text-sm font-semibold inline-flex items-center gap-2 transition-transform duration-150 hover:-translate-y-0.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenAskVidhi?.();
+                  }}
+                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--ink)] hover:bg-[var(--vermilion)] text-[var(--paper)] text-sm font-semibold inline-flex items-center gap-2 transition-colors duration-150"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>Ask this in Vidhi</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={(e) => {
+                    e.stopPropagation();
                     activeSample.act === 'BNSS'
                       ? onOpenBnssExplorer?.(activeSample.sectionNumber)
-                      : onOpenBnsExplorer?.(activeSample.sectionNumber)
-                  }
-                  className="min-h-[44px] px-5 py-2.5 rounded-full border border-[var(--border-strong)] text-[var(--ink)] hover:border-[var(--primary)] hover:text-[var(--primary)] text-sm font-medium inline-flex items-center gap-1.5"
+                      : onOpenBnsExplorer?.(activeSample.sectionNumber);
+                  }}
+                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--paper)] border border-[var(--ink)] text-[var(--ink)] hover:text-[var(--vermilion)] text-sm font-medium inline-flex items-center gap-1.5"
                 >
                   <span>Read {activeSample.sectionRef}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -268,169 +359,157 @@ export const LandingSections = ({
         </div>
       </section>
 
-      {/* d) Old law to new law: IPC -> BNS Flip Cards */}
+      {/* c) Old law to new law: Ledger table (desktop) / Stacked cards (mobile) */}
       <section
         ref={compareRef}
         className={`py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto reveal-section ${compareVisible ? 'is-visible' : ''}`}
       >
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-          <div>
-            <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--accent)] font-semibold mb-2">
-              IPC 1860 to BNS 2023
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--text-heading)]">
-              Old law to new law
-            </h2>
-          </div>
-          <p className="text-xs font-medium text-[var(--ink-muted)] px-3 py-1.5 rounded-full bg-[var(--bg-soft)] border border-[var(--border)]">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <SectionHeader number="03" label="Compare" title="Old law to new law" />
+          <p className="text-[13px] font-medium text-[var(--ink-2)] mb-10">
             Sample comparison. Verify with the official text.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {IPC_TO_BNS_COMPARISONS.map((card) => {
-            const isFlipped = !!flippedCards[card.ipcCode];
-            return (
-              <div
-                key={card.ipcCode}
-                className={`flip-card h-64 cursor-pointer ${isFlipped ? 'is-flipped' : ''}`}
-                onClick={() =>
-                  setFlippedCards((prev) => ({ ...prev, [card.ipcCode]: !prev[card.ipcCode] }))
-                }
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setFlippedCards((prev) => ({ ...prev, [card.ipcCode]: !prev[card.ipcCode] }));
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-pressed={isFlipped}
-                aria-label={`${card.ipcCode} to ${card.bnsCode}. Press Enter to flip.`}
-              >
-                <div className="flip-card-inner relative w-full h-full">
-                  {/* Front: Old IPC */}
-                  <div className="flip-card-face absolute inset-0 rounded-2xl bg-[var(--bg-soft)] border border-[var(--border)] p-5 flex flex-col justify-between shadow-sm hover:-translate-y-1 transition-transform duration-200">
-                    <div>
-                      <span className="text-xs font-mono uppercase tracking-wider text-[var(--ink-muted)]">
-                        Former IPC Provision
-                      </span>
-                      <h3 className="font-serif text-2xl font-bold text-[var(--text-heading)] mt-2">
-                        {card.ipcCode}
-                      </h3>
-                      <p className="text-sm text-[var(--ink-muted)] mt-2 leading-relaxed">
-                        {card.ipcTitle}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
-                      <span>Tap or press Enter to flip</span>
-                      <RotateCw className="w-4 h-4" />
-                    </div>
-                  </div>
-
-                  {/* Back: New BNS */}
-                  <div className="flip-card-face flip-card-back absolute inset-0 rounded-2xl bg-[var(--primary)] text-[var(--primary-ink)] p-5 flex flex-col justify-between shadow-md">
-                    <div>
-                      <span className="text-xs font-mono uppercase tracking-wider opacity-85">
-                        New BNS 2023
-                      </span>
-                      <h3 className="font-serif text-2xl font-bold mt-1">
-                        {card.bnsCode}
-                      </h3>
-                      <p className="text-xs font-semibold opacity-95 mt-0.5">{card.bnsTitle}</p>
-                      <p className="text-xs opacity-90 mt-2 leading-relaxed">{card.note}</p>
-                    </div>
+        {/* Desktop Ledger Table (md+) */}
+        <div className="hidden md:block printed-card overflow-hidden">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[var(--ink)] bg-[var(--paper-2)] text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink)]">
+                <th className="py-3.5 px-5">Former IPC</th>
+                <th className="py-3.5 px-5">New BNS 2023</th>
+                <th className="py-3.5 px-5">Key Summary</th>
+                <th className="py-3.5 px-5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--rule)]">
+              {IPC_TO_BNS_COMPARISONS.map((row) => (
+                <tr
+                  key={row.ipcCode}
+                  className="group transition-colors duration-150 hover:bg-[var(--paper-2)]/70 border-l-4 border-l-transparent hover:border-l-[var(--vermilion)]"
+                >
+                  <td className="py-4 px-5 font-mono text-sm font-semibold text-[var(--ink-2)] tabular-nums">
+                    {row.ipcCode}
+                  </td>
+                  <td className="py-4 px-5 font-mono text-sm font-bold text-[var(--ink)] tabular-nums">
+                    {row.bnsCode} — <span className="font-sans font-semibold">{row.bnsTitle}</span>
+                  </td>
+                  <td className="py-4 px-5 text-sm text-[var(--ink-2)]">{row.note}</td>
+                  <td className="py-4 px-5 text-right">
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenBnsExplorer?.(card.bnsSectionNumber);
-                      }}
-                      className="min-h-[36px] text-xs font-semibold underline underline-offset-4 text-left"
+                      onClick={() => onOpenBnsExplorer?.(row.bnsSectionNumber)}
+                      className="min-h-[44px] px-3 text-sm font-semibold text-[var(--peacock)] hover:text-[var(--vermilion)] underline underline-offset-4"
                     >
-                      Open {card.bnsCode} →
+                      Open →
                     </button>
-                  </div>
-                </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Stacked Ledger Cards (< md) */}
+        <div className="md:hidden space-y-4">
+          {IPC_TO_BNS_COMPARISONS.map((row) => (
+            <div key={row.ipcCode} className="printed-card p-4 space-y-2 border-l-4 border-l-[var(--vermilion)]">
+              <div className="font-mono text-[13px] text-[var(--ink-2)] tabular-nums">
+                {row.ipcCode} ({row.ipcTitle})
               </div>
-            );
-          })}
+              <div className="font-mono text-base font-bold text-[var(--ink)] tabular-nums">
+                → {row.bnsCode}: {row.bnsTitle}
+              </div>
+              <p className="text-sm text-[var(--ink-2)]">{row.note}</p>
+              <button
+                type="button"
+                onClick={() => onOpenBnsExplorer?.(row.bnsSectionNumber)}
+                className="min-h-[44px] inline-flex items-center text-sm font-semibold text-[var(--peacock)] underline underline-offset-4"
+              >
+                Open {row.bnsCode} →
+              </button>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* e) Counter Strip */}
+      {/* d) Counter strip: 2 cols + 3rd centered on mobile, hairline rules */}
       <section
         ref={counterRef}
-        className={`py-12 px-4 sm:px-6 lg:px-8 bg-[var(--primary)] text-[var(--primary-ink)] reveal-section ${counterVisible ? 'is-visible' : ''}`}
+        className={`py-12 px-4 sm:px-6 lg:px-8 bg-[var(--paper-2)] border-y border-[var(--rule)] reveal-section ${counterVisible ? 'is-visible' : ''}`}
       >
-        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
+        <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--rule)] text-center">
           <button
             type="button"
             onClick={() => onOpenBnsExplorer?.(null)}
-            className="min-h-[44px] p-3 rounded-2xl hover:bg-white/10 transition-colors"
+            className="min-h-[44px] p-4 hover:text-[var(--vermilion)] transition-colors"
           >
-            <div className="font-serif text-4xl sm:text-5xl font-bold">
+            <div className="font-serif text-4xl sm:text-5xl font-bold text-[var(--ink)] tabular-nums">
               <AnimatedCounter target={358} />
             </div>
-            <div className="text-sm font-medium opacity-90 mt-1">BNS Sections Indexed</div>
+            <div className="text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink-2)] mt-1">
+              BNS Sections
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenBnssExplorer?.(null)}
-            className="min-h-[44px] p-3 rounded-2xl hover:bg-white/10 transition-colors"
+            className="min-h-[44px] p-4 hover:text-[var(--vermilion)] transition-colors"
           >
-            <div className="font-serif text-4xl sm:text-5xl font-bold">
+            <div className="font-serif text-4xl sm:text-5xl font-bold text-[var(--ink)] tabular-nums">
               <AnimatedCounter target={531} />
             </div>
-            <div className="text-sm font-medium opacity-90 mt-1">BNSS Sections Indexed</div>
+            <div className="text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink-2)] mt-1">
+              BNSS Sections
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenBsaExplorer?.(null)}
-            className="min-h-[44px] p-3 rounded-2xl hover:bg-white/10 transition-colors"
+            className="col-span-2 sm:col-span-1 min-h-[44px] p-4 hover:text-[var(--vermilion)] transition-colors"
           >
-            <div className="font-serif text-4xl sm:text-5xl font-bold">
+            <div className="font-serif text-4xl sm:text-5xl font-bold text-[var(--ink)] tabular-nums">
               <AnimatedCounter target={170} />
             </div>
-            <div className="text-sm font-medium opacity-90 mt-1">BSA Sections Indexed</div>
+            <div className="text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink-2)] mt-1">
+              BSA Sections
+            </div>
           </button>
         </div>
       </section>
 
-      {/* f) Built for everyone */}
+      {/* e) Built for everyone: Staggered grid */}
       <section
         ref={audienceRef}
         className={`py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto reveal-section ${audienceVisible ? 'is-visible' : ''}`}
       >
-        <div className="max-w-2xl mb-10">
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--accent)] font-semibold mb-2">
-            Accessible Legal Clarity
-          </p>
-          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--text-heading)]">
-            Built for everyone
-          </h2>
-        </div>
+        <SectionHeader number="04" label="Audience" title="Built for everyone" />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {AUDIENCE_CARDS.map((card) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {AUDIENCE_CARDS.map((card, idx) => (
             <div
               key={card.id}
-              className="rounded-2xl bg-[var(--bg-soft)]/75 border border-[var(--border)] p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
+              className={`printed-card p-6 flex flex-col justify-between transition-transform duration-200 md:hover:-translate-y-1 ${
+                idx % 2 === 1 ? 'lg:mt-6' : ''
+              }`}
             >
               <div>
-                <h3 className="font-serif text-2xl font-bold text-[var(--text-heading)] mb-2.5">
+                <span className="text-[13px] font-mono text-[var(--vermilion)] font-bold tabular-nums">
+                  0{idx + 1}
+                </span>
+                <h3 className="font-serif text-2xl font-bold text-[var(--ink)] mt-1 mb-2.5">
                   {card.title}
                 </h3>
-                <p className="text-base text-[var(--ink-muted)] leading-relaxed mb-6">
+                <p className="text-base text-[var(--ink-2)] leading-relaxed mb-6">
                   {card.benefit}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleAudienceClick(card.target)}
-                className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary)] hover:underline underline-offset-4 text-left"
+                className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--peacock)] hover:text-[var(--vermilion)] underline underline-offset-4 text-left"
               >
                 <span>{card.ctaLabel}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -440,28 +519,20 @@ export const LandingSections = ({
         </div>
       </section>
 
-      {/* g) Know your rights in 60 seconds */}
+      {/* f) Know your rights in 60 seconds: Horizontal scroll-snap + progress bar */}
       <section
         ref={rightsRef}
-        className={`py-14 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[var(--bg-soft)]/60 border-t border-[var(--border)] reveal-section ${rightsVisible ? 'is-visible' : ''}`}
+        className={`py-16 px-4 sm:px-6 lg:px-8 bg-[var(--paper-2)] border-t border-[var(--rule)] reveal-section ${rightsVisible ? 'is-visible' : ''}`}
       >
         <div className="max-w-7xl mx-auto">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div>
-              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--accent)] font-semibold mb-2">
-                General Information
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[var(--text-heading)]">
-                Know your rights in 60 seconds
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeader number="05" label="Rights" title="Know your rights in 60 seconds" />
+            <div className="hidden sm:flex items-center gap-2 mb-10">
               <button
                 type="button"
                 onClick={() => scrollStrip(-1)}
                 aria-label="Scroll rights tips left"
-                className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--bg)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--ink)] hover:text-[var(--primary)]"
+                className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--paper)] border border-[var(--ink)] flex items-center justify-center text-[var(--ink)] hover:text-[var(--vermilion)]"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -469,86 +540,101 @@ export const LandingSections = ({
                 type="button"
                 onClick={() => scrollStrip(1)}
                 aria-label="Scroll rights tips right"
-                className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--bg)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--ink)] hover:text-[var(--primary)]"
+                className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--paper)] border border-[var(--ink)] flex items-center justify-center text-[var(--ink)] hover:text-[var(--vermilion)]"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           </div>
 
+          <p className="text-[13px] font-medium text-[var(--ink-2)] mb-4">
+            General information, not legal advice.
+          </p>
+
           <div
             ref={stripRef}
+            onScroll={handleStripScroll}
             className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4"
           >
-            {RIGHTS_TIPS.map((tip) => (
+            {RIGHTS_TIPS.map((tip, idx) => (
               <article
                 key={tip.id}
-                className="snap-start shrink-0 w-72 sm:w-80 rounded-2xl bg-[var(--bg)] border border-[var(--border)] p-6 shadow-sm flex flex-col justify-between"
+                className="snap-start shrink-0 w-72 sm:w-80 printed-card p-6 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[var(--primary)]/12 text-[var(--primary)]">
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <div className="w-11 h-11 rounded-lg bg-[var(--paper-2)] border border-[var(--rule)] flex items-center justify-center">
+                      {RIGHT_SVGS[idx % RIGHT_SVGS.length]}
+                    </div>
+                    <span className="text-[13px] font-mono font-semibold px-2.5 py-0.5 rounded border border-[var(--peacock)] text-[var(--peacock)]">
                       {tip.ref}
                     </span>
-                    <span className="text-xs text-[var(--ink-muted)]">{tip.tag}</span>
                   </div>
-                  <h3 className="font-serif text-xl font-bold text-[var(--text-heading)] mb-2">
+                  <h3 className="font-serif text-xl font-bold text-[var(--ink)] mb-2">
                     {tip.title}
                   </h3>
-                  <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
+                  <p className="text-sm text-[var(--ink-2)] leading-relaxed">
                     {tip.body}
                   </p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center gap-1.5 text-xs text-[var(--primary)] font-medium">
+                <div className="mt-4 pt-3 border-t border-[var(--rule)] flex items-center gap-1.5 text-[13px] text-[var(--peacock)] font-medium">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>Verified statutory reference</span>
+                  <span>General information</span>
                 </div>
               </article>
             ))}
           </div>
+
+          {/* Scroll Progress Bar */}
+          <div className="mt-3 h-1 w-full bg-[var(--rule)] rounded-full overflow-hidden" aria-hidden="true">
+            <div
+              style={{ width: `${Math.max(15, stripProgress)}%` }}
+              className="h-full bg-[var(--vermilion)] transition-[width] duration-150"
+            />
+          </div>
         </div>
       </section>
 
-      {/* h) Footer Band */}
-      <footer className="py-12 px-4 sm:px-6 lg:px-8 bg-[var(--bg)] border-t border-[var(--border)] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      {/* g) Editorial Footer with Vermilion Rule & Large Serif Wordmark */}
+      <footer className="py-14 px-4 sm:px-6 lg:px-8 bg-[var(--paper)] border-t-2 border-[var(--vermilion)] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           <div className="md:col-span-6 space-y-3">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[var(--primary)]" />
-              <span className="font-serif text-xl font-bold text-[var(--text-heading)]">
-                VIDHI · Indian Legal Assistant
+            <div className="flex items-center gap-2.5">
+              <BookOpen className="w-6 h-6 text-[var(--vermilion)]" />
+              <span className="font-serif text-3xl font-bold tracking-[0.06em] text-[var(--ink)]">
+                VIDHI
               </span>
             </div>
-            <p className="text-sm text-[var(--ink-muted)] max-w-xl leading-relaxed">
+            <p className="text-sm text-[var(--ink-2)] max-w-xl leading-relaxed">
               Vidhi provides general legal information, not legal advice. For your specific situation, consult a qualified lawyer.
             </p>
-            <p className="text-xs text-[var(--ink-muted)]">
-              Languages supported: English · हिन्दी · मराठी
+            <p className="text-[13px] font-medium text-[var(--ink)]">
+              Languages: English · हिन्दी · मराठी
             </p>
           </div>
 
           <div className="md:col-span-3 space-y-2">
-            <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
+            <h3 className="text-[13px] font-mono uppercase tracking-wider font-semibold text-[var(--ink-2)]">
               Statutory Codes
             </h3>
             <ul className="space-y-1 text-sm">
               <li>
-                <button type="button" onClick={() => onOpenBnsExplorer?.(null)} className="min-h-[36px] text-[var(--ink)] hover:text-[var(--primary)]">
+                <button type="button" onClick={() => onOpenBnsExplorer?.(null)} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
                   BNS Explorer (358)
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onOpenBnssExplorer?.(null)} className="min-h-[36px] text-[var(--ink)] hover:text-[var(--primary)]">
+                <button type="button" onClick={() => onOpenBnssExplorer?.(null)} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
                   BNSS Explorer (531)
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onOpenBsaExplorer?.(null)} className="min-h-[36px] text-[var(--ink)] hover:text-[var(--primary)]">
+                <button type="button" onClick={() => onOpenBsaExplorer?.(null)} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
                   BSA Explorer (170)
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onOpenCompare?.()} className="min-h-[36px] text-[var(--ink)] hover:text-[var(--primary)]">
+                <button type="button" onClick={() => onOpenCompare?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
                   Compare Sections
                 </button>
               </li>
@@ -556,27 +642,27 @@ export const LandingSections = ({
           </div>
 
           <div className="md:col-span-3 space-y-2">
-            <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
+            <h3 className="text-[13px] font-mono uppercase tracking-wider font-semibold text-[var(--ink-2)]">
               Tools &amp; Resources
             </h3>
             <ul className="space-y-1 text-sm">
               <li>
-                <button type="button" onClick={() => onOpenActionChecklists?.()} className="min-h-[36px] text-[var(--accent)] font-semibold hover:underline">
+                <button type="button" onClick={() => onOpenActionChecklists?.()} className="min-h-[44px] text-[var(--vermilion)] font-semibold hover:underline">
                   SOS: What Should I Do Now?
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onOpenCaseLibrary?.()} className="min-h-[36px] text-[var(--ink)] hover:text-[var(--primary)]">
+                <button type="button" onClick={() => onOpenCaseLibrary?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
                   Case Library
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onOpenLegalSources?.()} className="min-h-[36px] text-[var(--ink)] hover:text-[var(--primary)]">
+                <button type="button" onClick={() => onOpenLegalSources?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
                   Legal Sources
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onOpenAbout?.()} className="min-h-[36px] text-[var(--ink)] hover:text-[var(--primary)]">
+                <button type="button" onClick={() => onOpenAbout?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
                   About VIDHI
                 </button>
               </li>
