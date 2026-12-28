@@ -68,10 +68,10 @@ export const HeroContent = ({
       </div>
 
       {/* Main Editorial Headline */}
-      <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-serif leading-[1.08] tracking-[-0.01em] text-legal-ivory mb-6 [text-shadow:_0_3px_20px_rgba(0,0,0,0.85)]">
+      <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-serif leading-[1.08] tracking-[-0.01em] text-legal-ivory mb-6">
         <span className="block font-normal">
           {text.heading1}{' '}
-          <span className="italic font-semibold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-legal-gold-light to-amber-200 drop-shadow-sm">
+          <span className="italic font-semibold text-legal-gold">
             {text.headingHighlight}
           </span>
         </span>
@@ -88,14 +88,18 @@ export const HeroContent = ({
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto mb-6">
         
-        {/* Primary CTA */}
+        {/* Primary Elevated Floating CTA */}
         <button 
           type="button"
           onClick={onOpenAskVidhi}
-          className="group relative flex items-center justify-center gap-3 min-h-[48px] px-8 py-3.5 rounded-full bg-gradient-to-r from-[#F7F4EB] via-[#FFF9EC] to-[#DFC299] hover:from-white hover:to-[#F3D8B0] text-legal-obsidian font-semibold text-base tracking-wide shadow-[0_12px_32px_rgba(197,168,128,0.35)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] border border-amber-200"
+          style={{
+            backgroundColor: 'var(--cta-bg)',
+            color: 'var(--cta-text)',
+          }}
+          className="group relative flex items-center justify-center gap-3 min-h-[48px] px-8 py-3.5 rounded-full font-semibold text-base tracking-wide shadow-[0_14px_30px_-8px_rgba(130,89,20,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-8px_rgba(130,89,20,0.55)] active:translate-y-0 border border-white/30"
         >
           <span>{text.primaryCta}</span>
-          <ArrowRight className="w-4 h-4 text-legal-obsidian group-hover:translate-x-1 transition-transform duration-200" />
+          <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
         </button>
 
         {/* Secondary CTA */}

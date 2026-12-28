@@ -49,6 +49,7 @@ export default function App() {
     } catch (e) {}
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('light', theme === 'light');
+      document.documentElement.setAttribute('data-theme', theme);
     }
   }, [theme]);
 
@@ -332,8 +333,14 @@ export default function App() {
   return (
     <div 
       onMouseMove={handleMouseMove}
-      className="relative min-h-screen w-full bg-[#080C14] text-[#F7F4EB] overflow-x-hidden font-sans selection:bg-amber-900/40 selection:text-amber-100"
+      style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
+      className="relative min-h-screen w-full overflow-x-hidden font-sans selection:bg-amber-500/25"
     >
+      {/* Subtle Mid-Tone Ambient Glows (Warm Gold & Cool Slate) */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl" />
+        <div className="absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-slate-400/10 blur-3xl" />
+      </div>
       
       {/* 
         ==================================================
@@ -390,11 +397,11 @@ export default function App() {
         ==================================================
       */}
       <main 
-        className={`relative min-h-screen w-full transition-all duration-300 ease-in-out ${
-          isSidebarCollapsed ? 'md:pl-20' : 'md:pl-64'
+        className={`relative min-h-screen w-full transition-all duration-200 ease-in-out ${
+          isSidebarCollapsed ? 'md:pl-[6.25rem]' : 'md:pl-[17.25rem]'
         } pl-0 flex flex-col justify-between`}
       >
-        <section className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between pt-16">
+        <section className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between pt-20">
           
           {/* LAYER 1: SUPREME COURT BACKGROUND (Clearly Visible & Architectural) */}
           <div className="absolute inset-[-6px] z-0 overflow-hidden pointer-events-none">
@@ -420,7 +427,7 @@ export default function App() {
           </div>
 
           {/* Supreme Court Architectural Landmark Label */}
-          <div className="absolute top-20 right-6 sm:right-10 z-10 hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel-subtle text-legal-ivory/70 border border-white/10 animate-fade-in pointer-events-none shadow-md">
+          <div className="absolute top-22 right-4 sm:right-8 z-10 hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-legal-ivory/85 animate-fade-in pointer-events-none">
             <Landmark className="w-3.5 h-3.5 text-legal-gold" />
             <span className="text-[10px] font-mono uppercase tracking-[0.25em]">
               SUPREME COURT OF INDIA
@@ -478,8 +485,8 @@ export default function App() {
 
             </div>
 
-            {/* Minimal Bottom Bar / Trust Footnote */}
-            <div className="mt-6 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-legal-ivory/80 font-sans">
+            {/* Floating Bottom Status Bar */}
+            <div className="mt-6 mb-1 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] rounded-2xl glass-floating-bar flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-legal-ivory/85 font-sans">
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
                 <span>BNS (358), BNSS (531) &amp; BSA (170) Sections Indexed &amp; Grounded</span>
