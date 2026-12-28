@@ -60,28 +60,28 @@ export const HeroContent = ({
     >
       
       {/* Eyebrow Badge */}
-      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill border border-amber-400/25 mb-6 text-legal-gold">
-        <Sparkles className="w-3.5 h-3.5 text-legal-gold animate-pulse-subtle" />
-        <span className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase font-sans">
+      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-pill border border-[var(--primary)]/25 mb-6 text-[var(--primary)]">
+        <Sparkles className="w-4 h-4 text-[var(--accent)]" />
+        <span className="text-xs font-semibold tracking-[0.14em] uppercase font-sans">
           {text.eyebrow}
         </span>
       </div>
 
       {/* Main Editorial Headline */}
-      <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-serif leading-[1.08] tracking-[-0.01em] text-legal-ivory mb-6">
+      <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-serif leading-[1.08] tracking-[-0.01em] text-[var(--text-heading)] mb-6">
         <span className="block font-normal">
           {text.heading1}{' '}
-          <span className="italic font-semibold text-legal-gold">
+          <span className="italic font-semibold text-[var(--accent)]">
             {text.headingHighlight}
           </span>
         </span>
-        <span className="block font-normal text-legal-ivory/95 mt-1 sm:mt-2">
+        <span className="block font-normal text-[var(--ink)] mt-1 sm:mt-2">
           {text.heading2}
         </span>
       </h1>
 
       {/* Supporting Text */}
-      <p className={`text-sm sm:text-base md:text-lg text-legal-ivory/90 max-w-xl font-sans font-light mb-8 [text-shadow:_0_2px_12px_rgba(0,0,0,0.9)] ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+      <p className={`text-base sm:text-lg text-[var(--ink-muted)] max-w-xl font-sans font-normal mb-8 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
         {text.subtext}
       </p>
 
@@ -96,7 +96,7 @@ export const HeroContent = ({
             backgroundColor: 'var(--cta-bg)',
             color: 'var(--cta-text)',
           }}
-          className="group relative flex items-center justify-center gap-3 min-h-[48px] px-8 py-3.5 rounded-full font-semibold text-base tracking-wide shadow-[0_14px_30px_-8px_rgba(130,89,20,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-8px_rgba(130,89,20,0.55)] active:translate-y-0 border border-white/30"
+          className="group relative flex items-center justify-center gap-3 min-h-[48px] px-8 py-3.5 rounded-full font-semibold text-base tracking-wide shadow-[0_14px_30px_-8px_rgba(14,92,90,0.40)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-8px_rgba(14,92,90,0.50)] active:translate-y-0"
         >
           <span>{text.primaryCta}</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
@@ -106,25 +106,25 @@ export const HeroContent = ({
         <button 
           type="button"
           onClick={onOpenLegalSources}
-          className="group flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3.5 rounded-full glass-panel hover:bg-white/10 text-legal-ivory font-medium text-sm border border-white/20 transition-all duration-300 hover:border-amber-400/40 hover:text-white shadow-lg"
+          className="group flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3.5 rounded-full glass-panel-subtle text-[var(--ink)] hover:text-[var(--primary)] font-medium text-base border border-[var(--border-strong)] transition-all duration-200 hover:-translate-y-0.5 shadow-sm"
         >
-          <BookMarked className="w-4 h-4 text-legal-gold group-hover:scale-110 transition-transform duration-200" />
+          <BookMarked className="w-4 h-4 text-[var(--primary)] group-hover:scale-110 transition-transform duration-200" />
           <span>{text.secondaryCta}</span>
         </button>
       </div>
 
       {/* Subtle Language Indicator */}
-      <div className="flex items-center gap-2 text-xs text-legal-ivory/85 font-sans tracking-wide [text-shadow:_0_1px_8px_rgba(0,0,0,0.8)] mb-4">
+      <div className="flex items-center gap-2 text-xs sm:text-sm text-[var(--ink-muted)] font-sans tracking-wide mb-4">
         <span className="font-normal">{text.availableLabel}</span>
-        <span className="text-legal-ivory font-medium">English</span>
-        <span className="text-amber-400 font-bold">·</span>
-        <span className="text-legal-ivory font-medium font-sans">हिन्दी</span>
-        <span className="text-amber-400 font-bold">·</span>
-        <span className="text-legal-ivory font-medium font-sans">मराठी</span>
+        <span className="text-[var(--ink)] font-semibold">English</span>
+        <span className="text-[var(--accent)] font-bold">·</span>
+        <span className="text-[var(--ink)] font-semibold font-sans">हिन्दी</span>
+        <span className="text-[var(--accent)] font-bold">·</span>
+        <span className="text-[var(--ink)] font-semibold font-sans">मराठी</span>
       </div>
 
       {/* Legal Disclaimer Notice */}
-      <p className={`text-xs text-legal-ivory/85 max-w-xl px-3.5 py-2.5 rounded-xl glass-panel-subtle border border-amber-500/20 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+      <p className={`text-xs sm:text-sm text-[var(--ink-muted)] max-w-xl px-4 py-2.5 rounded-2xl bg-[var(--bg-soft)]/80 border border-[var(--border)] ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
         {text.disclaimer}
       </p>
 

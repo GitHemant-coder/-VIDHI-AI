@@ -19,10 +19,10 @@ import { EFIRAssistantModal } from './components/EFIRAssistantModal';
 import { CriminalCaseAnalyzerModal } from './components/CriminalCaseAnalyzerModal';
 import { EvidenceTimelineModal } from './components/EvidenceTimelineModal';
 import { ActionChecklistsModal } from './components/ActionChecklistsModal';
-import { Sidebar } from './components/Sidebar';
+import { LandingSections } from './components/LandingSections';
 import { authService } from './services/auth';
 import { onColdStartNotice } from './services/apiClient';
-import { Landmark } from 'lucide-react';
+import { Landmark, ChevronDown } from 'lucide-react';
 
 export default function App() {
   const [currentLang, setCurrentLang] = useState('en');
@@ -33,6 +33,15 @@ export default function App() {
   const [pendingAction, setPendingAction] = useState(null);
   const [askVidhiTab, setAskVidhiTab] = useState('ask');
   const [coldStartMessage, setColdStartMessage] = useState(null);
+  const [hasScrolled, setHasScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY > 40) setHasScrolled(true);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Theme state (light mode by default)
   const [theme, setTheme] = useState(() => {
@@ -318,33 +327,28 @@ export default function App() {
     setAuthModalMessage(null);
   };
 
-  // Layer 1 Background Parallax (Subtle opposite shift 3-5px)
-  const bgShiftX = (mouseOffset.x * -0.25).toFixed(2);
-  const bgShiftY = (mouseOffset.y * -0.25).toFixed(2);
+  // Layer 1 Background Parallax (max 0.2 speed, desktop only, disabled under reduced motion)
+  const isDesktopPointer = typeof window !== 'undefined' && window.innerWidth >= 768;
+  const bgShiftX = isDesktopPointer ? (mouseOffset.x * -0.18).toFixed(2) : '0';
+  const bgShiftY = isDesktopPointer ? (mouseOffset.y * -0.18).toFixed(2) : '0';
 
-  // Layer 3 Card Parallax (Pronounced shift 8-12px)
-  const cardShiftX = (mouseOffset.x * 0.6).toFixed(2);
-  const cardShiftY = (mouseOffset.y * 0.6).toFixed(2);
+  // Layer 3 Card Parallax
+  const cardShiftX = isDesktopPointer ? (mouseOffset.x * 0.35).toFixed(2) : '0';
+  const cardShiftY = isDesktopPointer ? (mouseOffset.y * 0.35).toFixed(2) : '0';
 
-  // Layer 3 Legal Sources Card Parallax (4-7px)
-  const sourceShiftX = (mouseOffset.x * 0.35).toFixed(2);
-  const sourceShiftY = (mouseOffset.y * 0.35).toFixed(2);
+  // Layer 3 Legal Sources Card Parallax
+  const sourceShiftX = isDesktopPointer ? (mouseOffset.x * 0.2).toFixed(2) : '0';
+  const sourceShiftY = isDesktopPointer ? (mouseOffset.y * 0.2).toFixed(2) : '0';
 
   return (
     <div 
       onMouseMove={handleMouseMove}
-      style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
-      className="relative min-h-screen w-full overflow-x-hidden font-sans selection:bg-amber-500/25"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
+      className="relative min-h-screen w-full overflow-x-clip warm-mesh-bg font-sans selection:bg-[#0E5C5A]/20"
     >
-      {/* Subtle Mid-Tone Ambient Glows (Warm Gold & Cool Slate) */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl" />
-        <div className="absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-slate-400/10 blur-3xl" />
-      </div>
-      
       {/* 
         ==================================================
-        1. TOP NAVIGATION WITH USER AUTH & BRAND LOGO
+        1. FLOATING HORIZONTAL TOP NAVIGATION
         ==================================================
       */}
       <Navbar 
@@ -358,26 +362,10 @@ export default function App() {
         }}
         onOpenProfile={() => setIsProfileOpen(true)}
         onLogout={handleLogout}
-        isSidebarCollapsed={isSidebarCollapsed}
-        onToggleSidebarCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
-        onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
         theme={theme}
         onToggleTheme={handleToggleTheme}
-      />
-
-      {/* 
-        ==================================================
-        2. LEFT SIDEBAR (PERSISTENT ON DESKTOP & TABLET, DRAWER ON MOBILE)
-        ==================================================
-      */}
-      <Sidebar 
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
-        isMobileOpen={isMobileSidebarOpen}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
         activeModule={activeModule}
         onNavigateHome={handleNavigateHome}
-        onOpenAskVidhi={handleOpenAskVidhi}
         onOpenAbout={handleOpenAbout}
         onOpenBnsExplorer={() => handleOpenBnsExplorer(null)}
         onOpenBnssExplorer={() => handleOpenBnssExplorer(null)}
@@ -393,18 +381,14 @@ export default function App() {
 
       {/* 
         ==================================================
-        3. MAIN VIEWPORT & CONTENT AREA (OFFSET ON MD+)
+        2. MAIN VIEWPORT, HERO & EDITORIAL LANDING SECTIONS
         ==================================================
       */}
-      <main 
-        className={`relative min-h-screen w-full transition-all duration-200 ease-in-out ${
-          isSidebarCollapsed ? 'md:pl-[6.25rem]' : 'md:pl-[17.25rem]'
-        } pl-0 flex flex-col justify-between`}
-      >
-        <section className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between pt-20">
+      <main className="relative w-full flex flex-col">
+        <section className="relative min-h-[100svh] w-full overflow-hidden flex flex-col justify-between pt-[calc(4.5rem+24px)] pb-6">
           
-          {/* LAYER 1: SUPREME COURT BACKGROUND (Clearly Visible & Architectural) */}
-          <div className="absolute inset-[-6px] z-0 overflow-hidden pointer-events-none">
+          {/* LAYER 1: SUPREME COURT BACKGROUND (Contained cleanly, no edge bleed) */}
+          <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
             <img 
               src="/assets/supremecourt.png" 
               alt="Supreme Court of India"
@@ -412,14 +396,13 @@ export default function App() {
                 transform: `translate3d(${bgShiftX}px, ${bgShiftY}px, 0) scale(${isLoaded ? 1.0 : 1.02})`,
                 transition: isLoaded 
                   ? 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)' 
-                  : 'transform 1.8s cubic-bezier(0.16, 1, 0.3, 1)',
+                  : 'transform 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
               }}
-              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%] filter brightness-[0.88] contrast-[1.05]"
+              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%] opacity-40 dark:opacity-55"
               loading="eager"
             />
 
-            {/* Natural Cinematic Lighting & Layered Overlays */}
-            <div className="absolute inset-0 bg-radial-at-c from-amber-500/10 via-transparent to-transparent opacity-70 pointer-events-none" />
+            {/* Soft Light-to-Transparent Scrims */}
             <div className="absolute inset-0 cinematic-vignette-subtle pointer-events-none" />
             <div className="absolute inset-0 cinematic-text-readability pointer-events-none" />
             <div className="absolute inset-x-0 top-0 h-24 cinematic-top-subtle pointer-events-none" />
@@ -427,20 +410,26 @@ export default function App() {
           </div>
 
           {/* Supreme Court Architectural Landmark Label */}
-          <div className="absolute top-22 right-4 sm:right-8 z-10 hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-legal-ivory/85 animate-fade-in pointer-events-none">
-            <Landmark className="w-3.5 h-3.5 text-legal-gold" />
-            <span className="text-[10px] font-mono uppercase tracking-[0.25em]">
-              SUPREME COURT OF INDIA
-            </span>
+          <div
+            style={{ zIndex: 'var(--z-content)' }}
+            className="relative max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex justify-end pointer-events-none"
+          >
+            <div className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-mono uppercase tracking-[0.16em] text-[var(--ink)]">
+              <Landmark className="w-3.5 h-3.5 text-[var(--primary)]" />
+              <span>Supreme Court of India</span>
+            </div>
           </div>
 
           {/* MAIN HERO COMPOSITION (LAYER 2 & LAYER 3) */}
-          <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 pb-6 sm:pb-8 flex-1 flex flex-col justify-end">
+          <div
+            style={{ zIndex: 'var(--z-content)' }}
+            className="relative max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-4 flex-1 flex flex-col justify-center"
+          >
             
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full">
               
-              {/* LAYER 2: Lower-Left Editorial Headline & Hero Content */}
-              <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-end">
+              {/* LAYER 2: Editorial Headline & Hero Content */}
+              <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-center">
                 <HeroContent 
                   currentLang={currentLang}
                   onOpenAskVidhi={handleOpenAskVidhi}
@@ -449,8 +438,8 @@ export default function App() {
                 />
               </div>
 
-              {/* LAYER 3: Floating Constitution Card & Legal Sources Card (3D Floating Above Court) */}
-              <div className="lg:col-span-5 xl:col-span-4 flex flex-col sm:flex-row lg:flex-col items-center lg:items-end gap-4 justify-end z-30">
+              {/* LAYER 3: Floating Constitution Card & Legal Sources Card */}
+              <div className="lg:col-span-5 xl:col-span-4 flex flex-col sm:flex-row lg:flex-col items-center lg:items-end gap-4 justify-end">
                 
                 {/* Floating Constitution of India Visual Card */}
                 <div 
@@ -458,7 +447,6 @@ export default function App() {
                     transform: `translate3d(${cardShiftX}px, ${cardShiftY}px, 0)`,
                     transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                   }}
-                  className="animate-float-subtle"
                 >
                   <ConstitutionCard 
                     onOpenConstitutionDoc={() => setIsConstitutionDocOpen(true)}
@@ -473,7 +461,7 @@ export default function App() {
                     transform: `translate3d(${sourceShiftX}px, ${sourceShiftY}px, 0)`,
                     transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                   }}
-                  className="w-full sm:w-auto lg:w-full flex justify-end"
+                  className="w-full sm:w-auto lg:w-full flex justify-center lg:justify-end"
                 >
                   <LegalSourcesCard 
                     onOpenLegalSources={handleOpenLegalSources}
@@ -485,23 +473,35 @@ export default function App() {
 
             </div>
 
-            {/* Floating Bottom Status Bar */}
-            <div className="mt-6 mb-1 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] rounded-2xl glass-floating-bar flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-legal-ivory/85 font-sans">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                <span>BNS (358), BNSS (531) &amp; BSA (170) Sections Indexed &amp; Grounded</span>
-              </div>
-
-              <div className="flex items-center gap-4">
-                <span>BNS · BNSS · BSA · Constitution</span>
-                <span>•</span>
-                <span className="text-legal-gold/90 font-medium">Vidhi AI Legal Assistant</span>
+            {/* a) Hero Scroll Cue (fades out after first scroll) */}
+            <div
+              className={`mt-6 flex justify-center transition-opacity duration-300 ${
+                hasScrolled ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`}
+            >
+              <div className="inline-flex flex-col items-center gap-1 text-xs font-medium text-[var(--ink-muted)]">
+                <span>Scroll to explore</span>
+                <ChevronDown className="w-4 h-4 text-[var(--primary)] animate-bounce" />
               </div>
             </div>
 
           </div>
 
         </section>
+
+        {/* b–h) Editorial Landing Sections */}
+        <LandingSections
+          onOpenAskVidhi={handleOpenAskVidhi}
+          onOpenBnsExplorer={handleOpenBnsExplorer}
+          onOpenBnssExplorer={handleOpenBnssExplorer}
+          onOpenBsaExplorer={handleOpenBsaExplorer}
+          onOpenCompare={handleOpenCompare}
+          onOpenCaseAnalyzer={handleOpenCaseAnalyzer}
+          onOpenActionChecklists={handleOpenActionChecklists}
+          onOpenCaseLibrary={handleOpenCaseLibrary}
+          onOpenLegalSources={handleOpenLegalSources}
+          onOpenAbout={handleOpenAbout}
+        />
       </main>
 
       {/* 
@@ -701,12 +701,13 @@ export default function App() {
         onOpenAskVidhi={handleOpenAskVidhi}
       />
 
-      {/* Cold-Start Waking Up Banner */}
+      {/* Cold-Start Waking Up Toast (bottom-center mobile, top-right desktop) */}
       {coldStartMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-[9999] max-w-sm rounded-xl border border-amber-500/30 bg-slate-900/95 px-4 py-3 text-sm text-amber-100 shadow-lg backdrop-blur"
+          style={{ zIndex: 'var(--z-toast)' }}
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:bottom-auto md:top-20 md:right-4 w-[calc(100vw-2rem)] max-w-sm rounded-2xl glass-panel border border-[var(--accent)]/40 px-4 py-3 text-sm text-[var(--ink)] shadow-lg"
         >
           {coldStartMessage}
         </div>
