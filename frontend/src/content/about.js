@@ -14,7 +14,7 @@ export const ABOUT_CONTENT = {
     {
       id: 'what-does',
       heading: 'What Vidhi does',
-      body: 'You ask a question in English, Hindi, or Marathi. Vidhi finds the relevant provisions and explains them in plain language. Each answer shows the section it relied on, so you can read the official text yourself. The app also compares older IPC sections with their BNS equivalents and gives step-by-step checklists for urgent situations, such as online fraud or a road accident.',
+      body: "You ask a question in English, Hindi, or Marathi. Vidhi retrieves the relevant provisions from its indexed legal database and uses Google's Gemini service to explain them in plain language. Each answer shows the section it relied on, so you can read the official text yourself. The app also compares older IPC sections with their BNS equivalents and gives step-by-step checklists for urgent situations, such as online fraud or a road accident.",
     },
     {
       id: 'what-does-not',
@@ -29,7 +29,7 @@ export const ABOUT_CONTENT = {
     {
       id: 'privacy',
       heading: 'Your privacy',
-      body: "Your questions are sent to Google's Gemini service to generate answers, so please avoid entering Aadhaar numbers, bank details, passwords, or other sensitive identifiers. If you sign in with Google, we store your name, email address, and profile picture to identify your account. If you register with email, we store your email address and a hashed version of your password, never the password itself. A sign-in token in your browser keeps you logged in. If you are signed in, your question history is saved in our database so you can view it later, and you can delete individual items, clear your entire history, or delete your account at any time. We do not sell your data or show advertisements.",
+      body: "Vidhi retrieves relevant sections from its database of BNS, BNSS, BSA, and Constitution text, and sends your question along with those retrieved provisions to Google's Gemini service to generate plain-language answers and translations (in English, Hindi, and Marathi). Because your questions are sent to Gemini, please avoid entering Aadhaar numbers, bank details, passwords, or other sensitive identifiers. If you sign in with Google, we store your name, email address, and profile picture to identify your account. If you register with email, we store your email address and a hashed version of your password, never the password itself. A sign-in token in your browser keeps you logged in. If you are signed in, your question history is saved in our database so you can view it later, and you can delete individual items, clear your entire history, or delete your account at any time. We do not sell your data or show advertisements.",
     },
     {
       id: 'contact',
