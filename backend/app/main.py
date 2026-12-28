@@ -807,20 +807,30 @@ async def analyze_document(
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 
     extracted_text = ""
-    try:
-        if ext == ".pdf":
-            reader = pypdf.PdfReader(io.BytesIO(bytes(content)))
+    raw_bytes = bytes(content)
+    if ext == ".pdf":
+        if not raw_bytes.lstrip()[:5].startswith(b"%PDF-"):
+            raise HTTPException(status_code=400, detail="Invalid PDF file signature.")
+        try:
+            reader = pypdf.PdfReader(io.BytesIO(raw_bytes))
+            max_pages = int(os.getenv("MAX_PDF_PAGES", "50"))
+            if len(reader.pages) > max_pages:
+                raise HTTPException(status_code=400, detail=f"PDF exceeds the maximum limit of {max_pages} pages.")
             pages_text = []
             for p in reader.pages:
                 t = p.extract_text()
                 if t:
                     pages_text.append(t)
             extracted_text = "\n\n".join(pages_text)
-        else:
-            extracted_text = content.decode("utf-8", errors="replace")
-    except Exception as ex:
-        logger.error(f"Error extracting text from uploaded file {safe_filename}: {ex}")
-        raise HTTPException(status_code=400, detail="Failed to parse document text.")
+        except HTTPException:
+            raise
+        except Exception as ex:
+            logger.error(f"Error extracting text from uploaded PDF {safe_filename}: {ex}")
+            raise HTTPException(status_code=400, detail="Failed to parse document text.")
+    else:
+        if b"\x00" in raw_bytes:
+            raise HTTPException(status_code=400, detail="Text file appears to contain binary data.")
+        extracted_text = raw_bytes.decode("utf-8", errors="replace")
 
     if not extracted_text.strip():
         raise HTTPException(
@@ -1568,7 +1578,8 @@ async def generate_timeline_endpoint(
                 detail="A maximum of 5 files can be uploaded at a time."
             )
         for upload_file in files:
-            safe_filename = Path(upload_file.filename).name if upload_file.filename else "uploaded_document"
+            clean_base = Path(upload_file.filename).name if upload_file.filename else "uploaded_document"
+            safe_filename = re.sub(r'[^\w\.-]', '_', clean_base) or "uploaded_document"
             ext = Path(safe_filename).suffix.lower()
             if ext not in SUPPORTED_EXTENSIONS:
                 raise HTTPException(
