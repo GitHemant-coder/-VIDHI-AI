@@ -448,7 +448,7 @@ export const EFIRAssistantModal = ({ isOpen, onClose }) => {
   const guideSteps = getGuideSteps(searchTerm, setSearchTerm, setCurrentStep);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8 bg-black/80 backdrop-blur-md animate-fade-in overflow-y-auto">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6 md:p-8 bg-black/80 backdrop-blur-md animate-fade-in overflow-y-auto">
       <div className="relative w-full vidhi-modal-shell frosted-panel min-h-[600px] max-h-[90vh] flex flex-col rounded-2xl border border-amber-500/25 shadow-2xl overflow-hidden min-w-0">
         
         {/* Header */}

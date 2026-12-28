@@ -123,7 +123,7 @@ export const CaseLibraryModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in">
       <div className="relative w-full vidhi-modal-shell frosted-panel h-[90vh] border border-purple-500/30 rounded-2xl shadow-2xl flex flex-col overflow-hidden min-w-0">
         
         {/* Header */}

@@ -341,7 +341,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
     : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/70 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5 bg-black/70 backdrop-blur-md overflow-y-auto">
       <div className="relative w-full vidhi-modal-shell frosted-panel my-6 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-[#F7F4EB] min-w-0">
         
         {/* ═══════════════ MODAL HEADER ═══════════════ */}
@@ -1141,7 +1141,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
 
       {/* ═══════════════ EDIT EVENT MODAL ═══════════════ */}
       {isEditingEvent && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="w-full max-w-lg p-6 rounded-2xl glass-panel border border-white/15 bg-[#1D1915] text-legal-ivory space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-serif text-base font-bold text-legal-gold">
@@ -1239,7 +1239,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
 
       {/* ═══════════════ ADD EVENT MODAL ═══════════════ */}
       {isAddingEvent && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="w-full max-w-lg p-6 rounded-2xl glass-panel border border-white/15 bg-[#1D1915] text-legal-ivory space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-serif text-base font-bold text-emerald-300">
@@ -1335,7 +1335,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
 
       {/* ═══════════════ RESET CONFIRMATION MODAL ═══════════════ */}
       {confirmResetOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="w-full max-w-sm p-6 rounded-2xl glass-panel border border-rose-500/30 bg-[#1D1915] text-legal-ivory space-y-4">
             <div className="flex items-center gap-2 text-rose-400">
               <AlertTriangle className="w-5 h-5" />

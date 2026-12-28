@@ -448,7 +448,7 @@ export const AskVidhiModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/90 backdrop-blur-2xl animate-fade-in">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/90 backdrop-blur-2xl animate-fade-in">
       <div className="relative w-full vidhi-modal-shell frosted-panel h-[94vh] rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col min-w-0">
 
         {/* ═══════════════ HEADER ═══════════════ */}

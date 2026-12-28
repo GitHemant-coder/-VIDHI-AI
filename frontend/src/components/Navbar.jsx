@@ -200,7 +200,7 @@ export const Navbar = ({
       <header
         ref={navRef}
         style={{ zIndex: 'var(--z-nav)' }}
-        className="fixed top-3 left-3 right-3 max-w-[calc(100vw-24px)] box-border min-w-0 min-h-[56px] px-3 sm:px-5 rounded-[20px] frosted-bar transition-colors duration-200 flex items-center justify-between gap-2"
+        className="fixed top-3 left-3 right-3 max-w-[calc(100vw-24px)] box-border min-w-0 min-h-[56px] px-3 sm:px-5 rounded-[20px] frosted-bar transition-colors duration-200 flex items-center justify-between gap-3"
       >
         {/* LEFT: BRAND LOGO */}
         <button
@@ -224,7 +224,7 @@ export const Navbar = ({
                 AI
               </span>
             </div>
-            <span className="text-xs text-[var(--ink-muted)] hidden xl:inline">
+            <span className="text-xs text-[var(--ink-muted)] hidden 2xl:inline">
               VIDHI · Legal Assistant
             </span>
           </div>
@@ -431,7 +431,7 @@ export const Navbar = ({
           <button
             type="button"
             onClick={() => triggerAction(onOpenActionChecklists)}
-            className="hidden lg:flex items-center justify-center gap-1.5 min-w-[76px] min-h-[44px] px-3.5 py-1.5 rounded-full bg-[var(--accent)] hover:opacity-90 text-white text-[13px] font-bold tracking-wide border border-black/15 transition-opacity duration-150 shrink-0 whitespace-nowrap"
+            className="hidden lg:flex items-center justify-center gap-1 min-w-[64px] min-h-[36px] px-2.5 py-1 rounded-full bg-[var(--accent)] hover:opacity-90 text-white text-xs font-bold tracking-wide border border-black/15 transition-opacity duration-150 shrink-0 whitespace-nowrap"
             title="What Should I Do Now?"
           >
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
