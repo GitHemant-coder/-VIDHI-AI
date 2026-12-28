@@ -1,302 +1,708 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Scale, 
-  Globe, 
-  ChevronDown, 
-  Menu, 
-  ArrowRight, 
-  User, 
-  LogOut, 
-  PanelLeftClose,
-  PanelLeftOpen,
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Scale,
+  Globe,
+  ChevronDown,
+  Menu,
+  X,
+  ArrowRight,
+  User,
+  LogOut,
   Sparkles,
   Sun,
-  Moon
+  Moon,
+  AlertCircle,
 } from 'lucide-react';
 
-export const Navbar = ({ 
-  currentLang = 'en', 
-  onSelectLang, 
-  onOpenAskVidhi, 
-  user = null, 
-  onOpenAuth, 
-  onOpenProfile, 
+export const Navbar = ({
+  currentLang = 'en',
+  onSelectLang,
+  onOpenAskVidhi,
+  user = null,
+  onOpenAuth,
+  onOpenProfile,
   onLogout,
-  isSidebarCollapsed = false,
-  onToggleSidebarCollapse,
-  onToggleMobileSidebar,
   theme = 'light',
-  onToggleTheme
+  onToggleTheme,
+  activeModule = 'home',
+  onNavigateHome,
+  onOpenAbout,
+  onOpenBnsExplorer,
+  onOpenBnssExplorer,
+  onOpenBsaExplorer,
+  onOpenCompare,
+  onOpenCaseAnalyzer,
+  onOpenTimeline,
+  onOpenEFIRAssistant,
+  onOpenActionChecklists,
+  onOpenCaseLibrary,
+  onOpenLegalSources,
 }) => {
+  const [openMenu, setOpenMenu] = useState(null); // 'codes' | 'tools' | null
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileAccordion, setMobileAccordion] = useState({ codes: true, tools: false });
   const [avatarError, setAvatarError] = useState(false);
 
-  // Reset avatar error fallback if user picture or email changes
+  const navRef = useRef(null);
+  const codesTriggerRef = useRef(null);
+  const toolsTriggerRef = useRef(null);
+  const hoverCloseTimer = useRef(null);
+
   useEffect(() => {
     setAvatarError(false);
   }, [user?.picture, user?.email]);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenMenu(null);
+        setLangDropdownOpen(false);
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  // Close mobile drawer on Escape
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setMobileDrawerOpen(false);
+        setLangDropdownOpen(false);
+        setUserDropdownOpen(false);
+        if (openMenu === 'codes') {
+          setOpenMenu(null);
+          codesTriggerRef.current?.focus();
+        } else if (openMenu === 'tools') {
+          setOpenMenu(null);
+          toolsTriggerRef.current?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [openMenu]);
+
+  // Lock body scroll only when mobile drawer is open
+  useEffect(() => {
+    if (mobileDrawerOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileDrawerOpen]);
 
   const languages = [
     { code: 'en', label: 'English', native: 'English' },
     { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
     { code: 'mr', label: 'Marathi', native: 'मराठी' },
   ];
-
-  const activeLanguage = languages.find(l => l.code === currentLang) || languages[0];
+  const activeLanguage = languages.find((l) => l.code === currentLang) || languages[0];
 
   const getUserInitials = (name) => {
     if (!name) return 'V';
     const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
     return name.slice(0, 2).toUpperCase();
   };
 
+  const statutoryItems = [
+    { id: 'bns', label: 'BNS Explorer', badge: '358', action: () => onOpenBnsExplorer?.(null) },
+    { id: 'bnss', label: 'BNSS Explorer', badge: '531', action: () => onOpenBnssExplorer?.(null) },
+    { id: 'bsa', label: 'BSA Explorer', badge: '170', action: () => onOpenBsaExplorer?.(null) },
+    { id: 'compare', label: 'Compare Sections', badge: null, action: onOpenCompare },
+  ];
+
+  const toolItems = [
+    { id: 'checklists', label: 'What Should I Do Now?', badge: 'SOS', action: onOpenActionChecklists },
+    { id: 'analyzer', label: 'Criminal Case Analyzer', badge: null, action: onOpenCaseAnalyzer },
+    { id: 'timeline', label: 'Evidence Timeline Builder', badge: null, action: onOpenTimeline },
+    { id: 'efir', label: 'E-FIR Guide', badge: null, action: onOpenEFIRAssistant },
+    { id: 'caselib', label: 'Case Library', badge: null, action: onOpenCaseLibrary },
+    { id: 'sources', label: 'Legal Sources', badge: null, action: onOpenLegalSources },
+  ];
+
+  const isCodesActive = statutoryItems.some((i) => i.id === activeModule);
+  const isToolsActive = toolItems.some((i) => i.id === activeModule);
+
+  const handleMenuMouseEnter = (key) => {
+    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
+    setOpenMenu(key);
+  };
+
+  const handleMenuMouseLeave = () => {
+    hoverCloseTimer.current = setTimeout(() => setOpenMenu(null), 130);
+  };
+
+  const handleDropdownKeyDown = (e, menuKey, triggerRef) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const container = e.currentTarget;
+      const items = Array.from(container.querySelectorAll('[role="menuitem"]'));
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      const nextIdx = e.key === 'ArrowDown'
+        ? (idx + 1) % items.length
+        : (idx - 1 + items.length) % items.length;
+      items[nextIdx]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpenMenu(null);
+      triggerRef.current?.focus();
+    }
+  };
+
+  const triggerAction = (fn) => {
+    setOpenMenu(null);
+    setMobileDrawerOpen(false);
+    fn?.();
+  };
+
+  const navLinkClass = (active) =>
+    `min-h-[44px] px-2.5 lg:px-3 py-2 text-sm font-medium rounded-xl transition-colors duration-150 flex items-center gap-1 whitespace-nowrap relative ${
+      active
+        ? 'text-[var(--primary)] font-semibold'
+        : 'text-[var(--ink)] hover:text-[var(--primary)] hover:bg-[var(--ink)]/5'
+    }`;
+
   return (
-    <header className="fixed top-3 left-3 right-3 h-14 z-40 px-3.5 sm:px-5 rounded-2xl glass-floating-bar transition-all duration-200 flex items-center justify-between">
-      
-      {/* ──────────────────────────────────────────────────────────── */}
-      {/* LEFT: SIDEBAR TOGGLE & BRAND LOGO                            */}
-      {/* ──────────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 sm:gap-4">
-        
-        {/* Mobile Hamburger Toggle (< md) */}
+    <>
+      <header
+        ref={navRef}
+        style={{ zIndex: 'var(--z-nav)' }}
+        className="fixed top-3 left-3 right-3 min-h-[56px] px-3 sm:px-5 rounded-2xl glass-floating-bar transition-all duration-200 flex items-center justify-between gap-2"
+      >
+        {/* LEFT: BRAND LOGO */}
         <button
           type="button"
-          onClick={onToggleMobileSidebar}
-          className="flex md:hidden items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-xl glass-panel-subtle text-legal-ivory hover:text-white border border-white/10 hover:border-amber-400/30 transition-colors"
-          aria-label="Toggle Navigation Drawer"
-          title="Open Navigation Menu"
+          onClick={() => {
+            triggerAction(onNavigateHome);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="flex items-center gap-2.5 min-h-[44px] pr-2 rounded-xl text-left shrink-0"
+          aria-label="VIDHI Home"
         >
-          <Menu className="w-5 h-5 text-legal-gold" />
-        </button>
-
-        {/* Desktop & Tablet Sidebar Collapse Toggle (md+) */}
-        <button
-          type="button"
-          onClick={onToggleSidebarCollapse}
-          className="hidden md:flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-xl glass-panel-subtle text-legal-ivory hover:text-white border border-white/10 hover:border-amber-400/30 transition-all group"
-          aria-label={isSidebarCollapsed ? "Expand Sidebar Navigation" : "Collapse Sidebar Navigation"}
-          title={isSidebarCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse Sidebar"}
-        >
-          {isSidebarCollapsed ? (
-            <PanelLeftOpen className="w-5 h-5 text-legal-gold group-hover:scale-105 transition-transform" />
-          ) : (
-            <PanelLeftClose className="w-5 h-5 text-legal-ivory/80 group-hover:text-legal-gold transition-colors" />
-          )}
-        </button>
-
-        {/* VIDHI Brand Logo */}
-        <div 
-          className="flex items-center gap-3 cursor-pointer group" 
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 via-amber-900/10 to-transparent border border-amber-500/30 flex items-center justify-center text-amber-200 shadow-md group-hover:border-amber-400/50 transition-all duration-300">
-            <Scale className="w-4 h-4 text-legal-gold" />
+          <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/12 border border-[var(--primary)]/25 flex items-center justify-center shrink-0">
+            <Scale className="w-4 h-4 text-[var(--primary)]" />
           </div>
-
-          <div className="flex flex-col">
+          <div className="flex flex-col leading-tight">
             <div className="flex items-center gap-1.5">
-              <span className="font-serif text-xl sm:text-2xl font-bold tracking-[0.16em] text-legal-ivory">
+              <span className="font-serif text-xl font-bold tracking-[0.14em] text-[var(--text-heading)]">
                 VIDHI
               </span>
-              <span className="text-[9px] uppercase font-mono tracking-widest px-1.5 py-0.2 rounded bg-amber-400/10 text-legal-gold border border-amber-400/20">
+              <span className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--accent)]/12 text-[var(--accent)] border border-[var(--accent)]/25">
                 AI
               </span>
             </div>
-            <span className="text-[11px] uppercase font-sans tracking-[0.18em] text-legal-ivory/75 hidden sm:inline">
-              Legal Assistant
+            <span className="text-xs text-[var(--ink-muted)] hidden xl:inline">
+              VIDHI · Legal Assistant
             </span>
           </div>
-        </div>
-
-      </div>
-
-      {/* ──────────────────────────────────────────────────────────── */}
-      {/* RIGHT: LANGUAGE + USER AUTH + ASK VIDHI CTA                  */}
-      {/* ──────────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
-        
-        {/* Theme Toggle (Dark / Light Mode) */}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-legal-ivory/90 hover:text-legal-ivory hover:border-amber-400/30 transition-all duration-200 border border-white/10"
-          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        >
-          {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-legal-gold" />
-          ) : (
-            <Moon className="w-4 h-4 text-legal-gold" />
-          )}
         </button>
 
-        {/* Language Selector Dropdown (Keyboard Accessible) */}
-        <div
-          className="relative"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setLangDropdownOpen(false);
-          }}
-        >
-          <button 
+        {/* CENTER: HORIZONTAL DESKTOP / TABLET NAVIGATION (md+) */}
+        <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-0.5 lg:gap-1">
+          <button
             type="button"
-            onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-            className="flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-full glass-panel-subtle text-xs text-legal-ivory/95 hover:text-legal-ivory hover:border-amber-400/30 transition-all duration-200 border border-white/10"
-            aria-label="Select Language"
-            aria-haspopup="listbox"
-            aria-expanded={langDropdownOpen}
+            onClick={() => triggerAction(onNavigateHome)}
+            className={navLinkClass(activeModule === 'home')}
           >
-            <Globe className="w-4 h-4 text-legal-gold" />
-            <span className="font-medium hidden sm:inline">{activeLanguage.native}</span>
-            <span className="font-mono text-xs uppercase sm:hidden">{activeLanguage.code}</span>
-            <ChevronDown className={`w-3.5 h-3.5 text-legal-ivory/75 transition-transform duration-200 ${langDropdownOpen ? 'rotate-180' : ''}`} />
+            <span>Home</span>
+            {activeModule === 'home' && (
+              <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
+            )}
           </button>
 
-          {langDropdownOpen && (
-            <div 
-              role="listbox"
-              aria-label="Available languages"
-              className="absolute right-0 mt-2 w-40 py-1.5 rounded-xl glass-panel border border-white/15 shadow-2xl shadow-black/80 z-50 animate-fade-in bg-[#0B0F17]"
-              onMouseLeave={() => setLangDropdownOpen(false)}
-            >
-              {languages.map((lang) => (
-                <button
-                  key={lang.code}
-                  type="button"
-                  role="option"
-                  aria-selected={currentLang === lang.code}
-                  onClick={() => {
-                    onSelectLang(lang.code);
-                    setLangDropdownOpen(false);
-                  }}
-                  className={`w-full min-h-[44px] px-3.5 py-2 text-left text-xs flex items-center justify-between transition-colors ${
-                    currentLang === lang.code 
-                      ? 'text-legal-gold bg-amber-500/15 font-semibold' 
-                      : 'text-legal-ivory/90 hover:text-legal-ivory hover:bg-white/5'
-                  }`}
-                >
-                  <span>{lang.native}</span>
-                  <span className="text-xs font-mono text-legal-ivory/70 uppercase">{lang.code}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+          <button
+            type="button"
+            onClick={() => triggerAction(onOpenAskVidhi)}
+            className={navLinkClass(activeModule === 'ask')}
+          >
+            <span>Ask Vidhi</span>
+            {activeModule === 'ask' && (
+              <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
+            )}
+          </button>
 
-        {/* User Authenticated State or Sign In Button */}
-        {user ? (
-          <div className="relative">
+          <button
+            type="button"
+            onClick={() => triggerAction(onOpenAbout)}
+            className={navLinkClass(activeModule === 'about')}
+          >
+            <span>About</span>
+            {activeModule === 'about' && (
+              <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
+            )}
+          </button>
+
+          {/* Statutory Codes Dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => handleMenuMouseEnter('codes')}
+            onMouseLeave={handleMenuMouseLeave}
+          >
             <button
+              ref={codesTriggerRef}
               type="button"
-              onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className="flex items-center gap-2 pl-1.5 pr-2.5 sm:pr-3 py-1 rounded-full glass-panel border border-amber-400/30 hover:border-amber-400/60 transition-all shadow-md"
+              aria-haspopup="menu"
+              aria-expanded={openMenu === 'codes'}
+              onClick={() => setOpenMenu((prev) => (prev === 'codes' ? null : 'codes'))}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setOpenMenu('codes');
+                  }
+                }
+              }}
+              className={navLinkClass(isCodesActive)}
             >
-              {user.picture && !avatarError ? (
-                <img 
-                  src={user.picture} 
-                  alt={user.name || "User"} 
-                  referrerPolicy="no-referrer"
-                  crossOrigin="anonymous"
-                  onError={() => setAvatarError(true)}
-                  className="w-7 h-7 rounded-full object-cover border border-amber-400/40 shrink-0"
-                />
-              ) : (
-                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-600 to-amber-400 text-legal-obsidian font-bold text-xs flex items-center justify-center shadow-sm shrink-0">
-                  {getUserInitials(user.name)}
-                </div>
+              <span>Statutory Codes</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'codes' ? 'rotate-180' : ''}`} />
+              {isCodesActive && (
+                <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
               )}
-
-              <div className="flex items-center gap-1">
-                <span className="text-xs font-semibold text-legal-ivory max-w-[80px] sm:max-w-[110px] truncate hidden sm:inline">
-                  {user.name.split(' ')[0]}
-                </span>
-                <ChevronDown className={`w-3 h-3 text-legal-ivory/60 transition-transform ${userDropdownOpen ? 'rotate-180' : ''}`} />
-              </div>
             </button>
 
-            {/* User Dropdown Menu */}
-            {userDropdownOpen && (
-              <div 
-                className="absolute right-0 mt-2 w-56 py-2 rounded-2xl glass-panel border border-white/15 shadow-2xl z-50 animate-fade-in divide-y divide-white/10 bg-[#0B0F17]"
-                onMouseLeave={() => setUserDropdownOpen(false)}
+            {openMenu === 'codes' && (
+              <div
+                role="menu"
+                aria-label="Statutory Codes"
+                onKeyDown={(e) => handleDropdownKeyDown(e, 'codes', codesTriggerRef)}
+                style={{ zIndex: 'var(--z-nav)' }}
+                className="absolute left-0 mt-2 w-64 p-2 rounded-2xl glass-panel border border-white/50 shadow-xl origin-top transition-all duration-180"
               >
-                <div className="px-4 py-2.5">
-                  <p className="text-xs font-bold text-legal-ivory truncate">{user.name}</p>
-                  <p className="text-[11px] text-legal-ivory/60 truncate font-mono">{user.email}</p>
-                  <span className="inline-block mt-1 text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                    {user.provider === 'google' ? 'Google Account' : 'Verified Member'}
-                  </span>
-                </div>
-
-                <div className="py-1">
+                <div className="absolute -top-1.5 left-6 w-3 h-3 rotate-45 bg-[var(--glass-fallback)] border-l border-t border-white/50" />
+                {statutoryItems.map((item) => (
                   <button
+                    key={item.id}
                     type="button"
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      if (onOpenProfile) onOpenProfile();
-                    }}
-                    className="w-full px-4 py-2 text-left text-xs text-legal-ivory/90 hover:text-legal-gold hover:bg-white/5 flex items-center gap-2 transition-colors"
+                    role="menuitem"
+                    onClick={() => triggerAction(item.action)}
+                    title={item.label}
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-sm flex items-center justify-between gap-2 text-left transition-colors duration-150 ${
+                      activeModule === item.id
+                        ? 'bg-[var(--primary)]/12 text-[var(--primary)] font-semibold'
+                        : 'text-[var(--ink)] hover:bg-[var(--primary)]/8 hover:text-[var(--primary)]'
+                    }`}
                   >
-                    <User className="w-3.5 h-3.5 text-legal-gold" />
-                    <span>View Profile &amp; Account</span>
+                    <span>{item.label}</span>
+                    {item.badge && (
+                      <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-[var(--primary)]/12 text-[var(--primary)] border border-[var(--primary)]/20">
+                        {item.badge}
+                      </span>
+                    )}
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      onOpenAskVidhi();
-                    }}
-                    className="w-full px-4 py-2 text-left text-xs text-legal-ivory/90 hover:text-legal-gold hover:bg-white/5 flex items-center gap-2 transition-colors"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-legal-gold" />
-                    <span>Ask Vidhi Legal Assistant</span>
-                  </button>
-                </div>
-
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      onLogout();
-                    }}
-                    className="w-full px-4 py-2 text-left text-xs text-red-300 hover:text-red-200 hover:bg-red-950/30 flex items-center gap-2 transition-colors"
-                  >
-                    <LogOut className="w-3.5 h-3.5 text-red-400" />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
+                ))}
               </div>
             )}
           </div>
-        ) : (
+
+          {/* Analysis & Tools Dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => handleMenuMouseEnter('tools')}
+            onMouseLeave={handleMenuMouseLeave}
+          >
+            <button
+              ref={toolsTriggerRef}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={openMenu === 'tools'}
+              onClick={() => setOpenMenu((prev) => (prev === 'tools' ? null : 'tools'))}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setOpenMenu('tools');
+                }
+              }}
+              className={navLinkClass(isToolsActive)}
+            >
+              <span>Analysis &amp; Tools</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'tools' ? 'rotate-180' : ''}`} />
+              {isToolsActive && (
+                <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
+              )}
+            </button>
+
+            {openMenu === 'tools' && (
+              <div
+                role="menu"
+                aria-label="Analysis and Tools"
+                onKeyDown={(e) => handleDropdownKeyDown(e, 'tools', toolsTriggerRef)}
+                style={{ zIndex: 'var(--z-nav)' }}
+                className="absolute left-0 mt-2 w-72 p-2 rounded-2xl glass-panel border border-white/50 shadow-xl origin-top transition-all duration-180"
+              >
+                <div className="absolute -top-1.5 left-6 w-3 h-3 rotate-45 bg-[var(--glass-fallback)] border-l border-t border-white/50" />
+                {toolItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => triggerAction(item.action)}
+                    title={item.label}
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-sm flex items-center justify-between gap-2 text-left transition-colors duration-150 ${
+                      activeModule === item.id
+                        ? 'bg-[var(--primary)]/12 text-[var(--primary)] font-semibold'
+                        : 'text-[var(--ink)] hover:bg-[var(--primary)]/8 hover:text-[var(--primary)]'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {item.badge && (
+                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--accent)] text-white">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Distinct High-Contrast SOS Pill */}
           <button
             type="button"
-            onClick={onOpenAuth}
-            className="flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full glass-panel-subtle hover:bg-white/10 text-xs font-medium text-legal-ivory hover:text-white border border-white/15 hover:border-amber-400/35 transition-all"
+            onClick={() => triggerAction(onOpenActionChecklists)}
+            className="ml-1 min-h-[44px] px-3.5 py-1.5 rounded-full bg-[var(--accent)] hover:opacity-95 text-white text-xs font-bold tracking-wide flex items-center gap-1.5 shadow-sm transition-all duration-150"
+            title="What Should I Do Now?"
           >
-            <User className="w-3.5 h-3.5 text-legal-gold" />
-            <span>Sign In</span>
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>SOS</span>
           </button>
-        )}
+        </nav>
 
-        {/* Secondary Top-bar Ask Vidhi Shortcut (Hero holds the primary CTA) */}
-        <button 
-          type="button"
-          onClick={onOpenAskVidhi}
-          className="hidden sm:flex group relative items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full glass-panel-subtle hover:bg-amber-500/15 text-legal-ivory border border-amber-400/35 hover:border-amber-400/60 text-xs font-medium tracking-wide transition-all duration-200"
-        >
-          <Sparkles className="w-3 h-3 text-legal-obsidian" />
-          <span className="hidden sm:inline">Ask Vidhi</span>
-          <ArrowRight className="w-3 h-3 text-legal-obsidian group-hover:translate-x-0.5 transition-transform" />
-        </button>
+        {/* RIGHT: THEME TOGGLE + LANGUAGE + USER + PRIMARY ASK VIDHI */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150"
+            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-[var(--primary)]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[var(--primary)]" />
+            )}
+          </button>
 
-      </div>
+          {/* Language Selector */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setLangDropdownOpen((prev) => !prev)}
+              className="flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150"
+              aria-label="Select Language"
+              aria-haspopup="listbox"
+              aria-expanded={langDropdownOpen}
+            >
+              <Globe className="w-4 h-4 text-[var(--primary)]" />
+              <span className="font-medium hidden sm:inline">{activeLanguage.native}</span>
+              <span className="font-mono text-xs uppercase sm:hidden">{activeLanguage.code}</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${langDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
 
-    </header>
+            {langDropdownOpen && (
+              <div
+                role="listbox"
+                aria-label="Available languages"
+                style={{ zIndex: 'var(--z-nav)' }}
+                className="absolute right-0 mt-2 w-40 py-1.5 rounded-2xl glass-panel border border-white/50 shadow-xl"
+              >
+                {languages.map((lang) => (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    role="option"
+                    aria-selected={currentLang === lang.code}
+                    onClick={() => {
+                      onSelectLang(lang.code);
+                      setLangDropdownOpen(false);
+                    }}
+                    className={`w-full min-h-[44px] px-3.5 py-2 text-left text-sm flex items-center justify-between transition-colors ${
+                      currentLang === lang.code
+                        ? 'text-[var(--primary)] bg-[var(--primary)]/10 font-semibold'
+                        : 'text-[var(--ink)] hover:bg-[var(--primary)]/8'
+                    }`}
+                  >
+                    <span>{lang.native}</span>
+                    <span className="text-xs font-mono text-[var(--ink-muted)] uppercase">{lang.code}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* User Menu / Sign In (Desktop & Tablet md+) */}
+          <div className="hidden md:block relative">
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setUserDropdownOpen((prev) => !prev)}
+                  className="flex items-center gap-2 min-h-[44px] pl-1.5 pr-3 py-1 rounded-full glass-panel-subtle hover:border-[var(--primary)]/40 transition-all"
+                >
+                  {user.picture && !avatarError ? (
+                    <img
+                      src={user.picture}
+                      alt={user.name || 'User'}
+                      referrerPolicy="no-referrer"
+                      crossOrigin="anonymous"
+                      onError={() => setAvatarError(true)}
+                      className="w-7 h-7 rounded-full object-cover border border-[var(--primary)]/30 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-[var(--primary)] text-[var(--primary-ink)] font-bold text-xs flex items-center justify-center shrink-0">
+                      {getUserInitials(user.name)}
+                    </div>
+                  )}
+                  <span className="text-xs font-semibold text-[var(--ink)] max-w-[96px] truncate hidden lg:inline">
+                    {user.name.split(' ')[0]}
+                  </span>
+                  <ChevronDown className={`w-3.5 h-3.5 text-[var(--ink-muted)] transition-transform ${userDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {userDropdownOpen && (
+                  <div
+                    style={{ zIndex: 'var(--z-nav)' }}
+                    className="absolute right-0 mt-2 w-56 py-2 rounded-2xl glass-panel border border-white/50 shadow-xl divide-y divide-[var(--border)]"
+                  >
+                    <div className="px-4 py-2.5">
+                      <p className="text-sm font-bold text-[var(--ink)] truncate">{user.name}</p>
+                      <p className="text-xs text-[var(--ink-muted)] truncate font-mono">{user.email}</p>
+                    </div>
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          onOpenProfile?.();
+                        }}
+                        className="w-full min-h-[44px] px-4 py-2 text-left text-sm text-[var(--ink)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/8 flex items-center gap-2"
+                      >
+                        <User className="w-4 h-4 text-[var(--primary)]" />
+                        <span>View Profile &amp; Account</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          onOpenAskVidhi?.();
+                        }}
+                        className="w-full min-h-[44px] px-4 py-2 text-left text-sm text-[var(--ink)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/8 flex items-center gap-2"
+                      >
+                        <Sparkles className="w-4 h-4 text-[var(--primary)]" />
+                        <span>Ask Vidhi Assistant</span>
+                      </button>
+                    </div>
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          onLogout?.();
+                        }}
+                        className="w-full min-h-[44px] px-4 py-2 text-left text-sm text-[var(--accent)] hover:bg-[var(--accent)]/10 flex items-center gap-2"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm font-medium text-[var(--ink)] hover:text-[var(--primary)] transition-colors"
+              >
+                <User className="w-4 h-4 text-[var(--primary)]" />
+                <span>Sign In</span>
+              </button>
+            )}
+          </div>
+
+          {/* Ask Vidhi Primary Nav Button (Desktop & Tablet md+) */}
+          <button
+            type="button"
+            onClick={() => triggerAction(onOpenAskVidhi)}
+            className="hidden md:flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-[var(--primary)] hover:opacity-95 text-[var(--primary-ink)] text-sm font-semibold shadow-sm transition-all duration-150"
+          >
+            <span>Ask Vidhi</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+
+          {/* Mobile Hamburger (< 768px) */}
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="flex md:hidden items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)]"
+            aria-label="Open Navigation Menu"
+            aria-expanded={mobileDrawerOpen}
+          >
+            <Menu className="w-5 h-5 text-[var(--primary)]" />
+          </button>
+        </div>
+      </header>
+
+      {/* MOBILE FULL-HEIGHT GLASS DRAWER FROM RIGHT (< 768px) */}
+      {mobileDrawerOpen && (
+        <div style={{ zIndex: 'var(--z-drawer)' }} className="md:hidden fixed inset-0 flex justify-end">
+          <div
+            className="fixed inset-0 bg-black/35 backdrop-blur-sm"
+            onClick={() => setMobileDrawerOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            aria-label="Mobile Navigation"
+            className="relative w-80 max-w-[88vw] h-full glass-panel rounded-l-2xl rounded-r-none flex flex-col overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] pr-[env(safe-area-inset-right)]"
+          >
+            <div className="p-4 border-b border-[var(--border)] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Scale className="w-5 h-5 text-[var(--primary)]" />
+                <span className="font-serif text-lg font-bold tracking-wider text-[var(--text-heading)]">
+                  VIDHI
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--ink)] hover:bg-[var(--ink)]/5"
+                aria-label="Close Navigation Drawer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 p-4 space-y-2">
+              <button
+                type="button"
+                onClick={() => triggerAction(onNavigateHome)}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-base font-medium text-[var(--ink)] hover:bg-[var(--primary)]/10"
+              >
+                Home
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerAction(onOpenAskVidhi)}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-base font-semibold bg-[var(--primary)] text-[var(--primary-ink)]"
+              >
+                Ask Vidhi
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerAction(onOpenAbout)}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-base font-medium text-[var(--ink)] hover:bg-[var(--primary)]/10"
+              >
+                About
+              </button>
+
+              {/* Accordion: Statutory Codes */}
+              <div className="pt-2 border-t border-[var(--border)]">
+                <button
+                  type="button"
+                  aria-expanded={mobileAccordion.codes}
+                  onClick={() => setMobileAccordion((p) => ({ ...p, codes: !p.codes }))}
+                  className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[var(--ink-muted)] font-semibold"
+                >
+                  <span>Statutory Codes</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${mobileAccordion.codes ? 'rotate-180' : ''}`} />
+                </button>
+                {mobileAccordion.codes && (
+                  <div className="space-y-1 pl-2">
+                    {statutoryItems.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => triggerAction(item.action)}
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between text-sm text-[var(--ink)] hover:bg-[var(--primary)]/10"
+                      >
+                        <span>{item.label}</span>
+                        {item.badge && (
+                          <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-[var(--primary)]/12 text-[var(--primary)]">
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion: Analysis & Tools */}
+              <div className="pt-2 border-t border-[var(--border)]">
+                <button
+                  type="button"
+                  aria-expanded={mobileAccordion.tools}
+                  onClick={() => setMobileAccordion((p) => ({ ...p, tools: !p.tools }))}
+                  className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[var(--ink-muted)] font-semibold"
+                >
+                  <span>Analysis &amp; Tools</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${mobileAccordion.tools ? 'rotate-180' : ''}`} />
+                </button>
+                {mobileAccordion.tools && (
+                  <div className="space-y-1 pl-2">
+                    {toolItems.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => triggerAction(item.action)}
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between text-sm text-[var(--ink)] hover:bg-[var(--primary)]/10"
+                      >
+                        <span>{item.label}</span>
+                        {item.badge && (
+                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--accent)] text-white">
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* SOS & Account in Mobile Drawer */}
+              <div className="pt-3 border-t border-[var(--border)] space-y-2">
+                <button
+                  type="button"
+                  onClick={() => triggerAction(onOpenActionChecklists)}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-bold flex items-center justify-center gap-2"
+                >
+                  <AlertCircle className="w-4 h-4" />
+                  <span>SOS: What Should I Do Now?</span>
+                </button>
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={() => triggerAction(onOpenProfile)}
+                    className="w-full min-h-[44px] px-4 py-2 rounded-xl glass-panel-subtle text-sm font-medium text-[var(--ink)]"
+                  >
+                    Profile ({user.name.split(' ')[0]})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => triggerAction(onOpenAuth)}
+                    className="w-full min-h-[44px] px-4 py-2 rounded-xl glass-panel-subtle text-sm font-medium text-[var(--ink)]"
+                  >
+                    Sign In
+                  </button>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+    </>
   );
 };
