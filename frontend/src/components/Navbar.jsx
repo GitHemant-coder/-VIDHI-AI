@@ -55,7 +55,7 @@ export const Navbar = ({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-16 z-40 px-4 sm:px-6 bg-[#070A0F]/90 border-b border-white/10 backdrop-blur-md transition-all duration-300 flex items-center justify-between">
+    <header className="fixed top-3 left-3 right-3 h-14 z-40 px-3.5 sm:px-5 rounded-2xl glass-floating-bar transition-all duration-200 flex items-center justify-between">
       
       {/* ──────────────────────────────────────────────────────────── */}
       {/* LEFT: SIDEBAR TOGGLE & BRAND LOGO                            */}

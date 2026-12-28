@@ -333,11 +333,11 @@ export function Sidebar({
 
       {/* Sidebar Footer: Desktop Collapse Toggle */}
       {!isDrawer && (
-        <div className="p-3 border-t border-white/10 bg-[#070A0F]/60">
+        <div className="p-3 border-t border-white/10 rounded-b-2xl">
           <button
             type="button"
             onClick={onToggleCollapse}
-            className={`w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-legal-ivory/80 hover:text-white hover:bg-white/5 transition-all duration-200 ${
+            className={`w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-legal-ivory/80 hover:text-white hover:bg-white/10 transition-all duration-200 ${
               isCollapsed ? 'justify-center px-0' : ''
             }`}
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
@@ -361,10 +361,10 @@ export function Sidebar({
   return (
     <>
       {/* ──────────────────────────────────────────────────────────── */}
-      {/* 1. DESKTOP & TABLET PERSISTENT SIDEBAR (Hidden on mobile < md)*/}
+      {/* 1. DESKTOP & TABLET PERSISTENT FLOATING SIDEBAR (md+)        */}
       {/* ──────────────────────────────────────────────────────────── */}
       <aside 
-        className={`hidden md:flex flex-col fixed top-16 bottom-0 left-0 z-30 bg-[#0B0F17]/95 border-r border-white/10 backdrop-blur-md transition-all duration-300 ease-in-out shadow-2xl ${
+        className={`hidden md:flex flex-col fixed top-20 bottom-3 left-3 z-30 rounded-2xl glass-floating-bar transition-all duration-200 ease-in-out ${
           isCollapsed ? 'w-20' : 'w-64'
         }`}
       >

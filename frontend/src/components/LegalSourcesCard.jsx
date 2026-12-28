@@ -8,7 +8,7 @@ export const LegalSourcesCard = ({
   return (
     <div 
       onClick={onOpenLegalSources}
-      className="cursor-pointer group glass-panel hover:border-amber-400/40 p-3.5 rounded-2xl border border-white/10 transition-all duration-300 shadow-xl shadow-black/60 max-w-[320px] w-full select-none"
+      className="cursor-pointer group glass-panel hover:border-[#D4AF37]/50 hover:-translate-y-0.5 p-3.5 rounded-2xl border border-white/15 transition-all duration-200 shadow-xl max-w-[320px] w-full select-none"
     >
       <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
         <div className="flex items-center gap-1.5">

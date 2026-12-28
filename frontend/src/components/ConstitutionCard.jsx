@@ -33,7 +33,7 @@ export const ConstitutionCard = ({
         {/* Main Glass Card (Apple / Premium Legal-Tech Aesthetic) */}
         <div 
           onClick={onOpenConstitutionDoc}
-          className="relative w-64 sm:w-72 md:w-80 rounded-2xl glass-panel border border-white/12 hover:border-amber-400/40 p-3.5 shadow-2xl shadow-black/90 overflow-hidden"
+          className="relative w-64 sm:w-72 md:w-80 rounded-2xl glass-panel border border-white/15 hover:border-[#D4AF37]/50 p-3.5 shadow-2xl overflow-hidden transition-all duration-200"
         >
           
           {/* Top subtle highlight rim */}
