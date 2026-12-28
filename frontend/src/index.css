@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ──────────────────────────────────────────────────────────── */
-/* IVORY & VERMILION IDENTITY TOKENS                            */
+/* WARM CHARCOAL SLATE PALETTE (:root default) & INVERTED LIGHT */
 /* ──────────────────────────────────────────────────────────── */
 :root {
   --z-base: 0;
@@ -14,77 +14,95 @@
   --z-modal: 80;
   --z-toast: 90;
 
-  --paper: #F6F1E7;
-  --paper-2: #EDE5D3;
-  --ink: #14213D;
-  --ink-2: #3B4660;
-  --vermilion: #B8321E;
-  --peacock: #1E5F63;
-  --saffron-soft: #E9B872;
-  --rule: rgba(20, 33, 61, 0.14);
-  --card-shadow: 4px 4px 0 var(--ink);
+  --slate-base: #242933;
+  --slate-surface: #2B313D;
+  --frosted-slate: rgba(244, 240, 232, 0.08);
+  --frosted-fallback: rgba(36, 41, 51, 0.94);
+  --soft-stone: rgba(244, 240, 232, 0.14);
+  --ivory: #F2EFE9;
+  --muted-stone: #B4AFA6;
+  --brass: #C18A56;
+  --sage: #6B8E7E;
+  --sage-text: #92B8A6;
+  --brick: #B5533C;
+  --ink-dark: #1F242D;
+  --rule: rgba(244, 240, 232, 0.14);
+  --card-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.36);
 
-  /* Compatibility mappings for modals & existing components */
-  --bg: var(--paper);
-  --bg-soft: var(--paper-2);
-  --bg-page: var(--paper);
-  --bg-surface: var(--paper);
-  --bg-surface-subtle: var(--paper-2);
-  --bg-input: #FFFFFF;
-  --surface-glass: var(--paper);
-  --glass-fallback: var(--paper);
-  --text-heading: var(--ink);
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-2);
-  --text-muted: var(--ink-2);
-  --text-accent: var(--vermilion);
-  --primary: var(--peacock);
-  --primary-ink: #FFFFFF;
-  --accent: var(--vermilion);
-  --border: var(--rule);
-  --border-subtle: var(--rule);
-  --border-strong: var(--ink);
-  --focus: var(--peacock);
-  --cta-bg: var(--ink);
-  --cta-hover: var(--vermilion);
-  --cta-text: #F6F1E7;
+  /* Semantic aliases */
+  --paper: var(--slate-base);
+  --paper-2: var(--slate-surface);
+  --ink: var(--ivory);
+  --ink-2: var(--muted-stone);
+  --vermilion: var(--brass);
+  --peacock: var(--sage-text);
+  --bg: var(--slate-base);
+  --bg-soft: var(--slate-surface);
+  --bg-page: var(--slate-base);
+  --bg-surface: var(--slate-surface);
+  --bg-surface-subtle: rgba(244, 240, 232, 0.06);
+  --bg-input: rgba(31, 36, 45, 0.72);
+  --text-heading: var(--ivory);
+  --text-primary: var(--ivory);
+  --text-secondary: var(--muted-stone);
+  --text-muted: var(--muted-stone);
+  --text-accent: var(--brass);
+  --primary: var(--brass);
+  --primary-ink: var(--ink-dark);
+  --accent: var(--brick);
+  --border: var(--soft-stone);
+  --border-subtle: var(--soft-stone);
+  --border-strong: rgba(244, 240, 232, 0.28);
+  --focus: var(--brass);
+  --cta-bg: var(--ivory);
+  --cta-hover: #FFFFFF;
+  --cta-text: var(--ink-dark);
 }
 
-[data-theme="dark"],
-html:not(.light) {
-  --paper: #0D1526;
-  --paper-2: #141F38;
-  --ink: #F6F1E7;
-  --ink-2: #C2C9D6;
-  --vermilion: #E0533C;
-  --peacock: #4DB6AC;
-  --saffron-soft: #E9B872;
-  --rule: rgba(246, 241, 231, 0.16);
-  --card-shadow: 4px 4px 0 rgba(233, 184, 114, 0.35);
+[data-theme="light"],
+html.light {
+  --slate-base: #F2EFE9;
+  --slate-surface: #E6E1D6;
+  --frosted-slate: rgba(36, 41, 51, 0.06);
+  --frosted-fallback: rgba(242, 239, 233, 0.95);
+  --soft-stone: rgba(31, 36, 45, 0.16);
+  --ivory: #1F242D;
+  --muted-stone: #57534E;
+  --brass: #8E5B2D;
+  --sage: #3F6152;
+  --sage-text: #3F6152;
+  --brick: #B5533C;
+  --ink-dark: #F2EFE9;
+  --rule: rgba(31, 36, 45, 0.14);
+  --card-shadow: 0 14px 32px -12px rgba(31, 36, 45, 0.14);
 
-  --bg: var(--paper);
-  --bg-soft: var(--paper-2);
-  --bg-page: var(--paper);
-  --bg-surface: var(--paper);
-  --bg-surface-subtle: var(--paper-2);
-  --bg-input: #09101E;
-  --surface-glass: var(--paper);
-  --glass-fallback: var(--paper);
-  --text-heading: var(--ink);
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-2);
-  --text-muted: var(--ink-2);
-  --text-accent: var(--vermilion);
-  --primary: var(--peacock);
-  --primary-ink: #0D1526;
-  --accent: var(--vermilion);
-  --border: var(--rule);
-  --border-subtle: var(--rule);
-  --border-strong: rgba(246, 241, 231, 0.45);
-  --focus: var(--peacock);
-  --cta-bg: var(--vermilion);
-  --cta-hover: #C9412B;
-  --cta-text: #FFFFFF;
+  --paper: var(--slate-base);
+  --paper-2: var(--slate-surface);
+  --ink: var(--ivory);
+  --ink-2: var(--muted-stone);
+  --vermilion: var(--brass);
+  --peacock: var(--sage-text);
+  --bg: var(--slate-base);
+  --bg-soft: var(--slate-surface);
+  --bg-page: var(--slate-base);
+  --bg-surface: var(--slate-surface);
+  --bg-surface-subtle: rgba(31, 36, 45, 0.05);
+  --bg-input: #FFFFFF;
+  --text-heading: var(--ivory);
+  --text-primary: var(--ivory);
+  --text-secondary: var(--muted-stone);
+  --text-muted: var(--muted-stone);
+  --text-accent: var(--brass);
+  --primary: var(--brass);
+  --primary-ink: #FFFFFF;
+  --accent: var(--brick);
+  --border: var(--soft-stone);
+  --border-subtle: var(--soft-stone);
+  --border-strong: rgba(31, 36, 45, 0.28);
+  --focus: var(--brass);
+  --cta-bg: #1F242D;
+  --cta-hover: #2E3542;
+  --cta-text: #F2EFE9;
 }
 
 @layer base {
@@ -94,8 +112,8 @@ html:not(.light) {
     min-height: 100%;
     height: auto;
     overflow-x: clip;
-    background-color: var(--paper);
-    color: var(--ink);
+    background-color: var(--slate-base);
+    color: var(--ivory);
     font-family: 'Source Sans 3', 'Noto Sans Devanagari', sans-serif;
     font-size: 16px;
     line-height: 1.6;
@@ -118,76 +136,102 @@ html:not(.light) {
   }
 
   *:focus-visible {
-    outline: 2px solid var(--peacock);
+    outline: 2px solid var(--brass);
     outline-offset: 2px;
   }
 }
 
-/* Subtle 3% SVG Paper-Grain Noise Overlay */
 .paper-grain-bg {
-  background-color: var(--paper);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-color: var(--slate-base);
 }
 
-/* Printed Law Book Tactile Surfaces */
-.printed-card {
-  background-color: var(--paper);
-  border: 1px solid var(--ink);
+/* Frosted Slate Glass (Top bar, Dropdowns, Drawer, Hero cards only) */
+.frosted-glass {
+  background: var(--frosted-fallback);
+  border: 1px solid var(--soft-stone);
   box-shadow: var(--card-shadow);
-  border-radius: 12px;
+  border-radius: 20px;
+}
+
+.frosted-bar {
+  background: var(--frosted-fallback);
+  border: 1px solid var(--soft-stone);
+  box-shadow: var(--card-shadow);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .frosted-glass,
+  .frosted-bar {
+    background: var(--frosted-slate);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+  }
+}
+
+/* Solid / Non-glass surface cards for content sections */
+.printed-card {
+  background-color: var(--slate-surface);
+  border: 1px solid var(--soft-stone);
+  box-shadow: var(--card-shadow);
+  border-radius: 20px;
 }
 
 .printed-bar {
-  background-color: var(--paper);
-  border: 1px solid var(--ink);
+  background: var(--frosted-fallback);
+  border: 1px solid var(--soft-stone);
   box-shadow: var(--card-shadow);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .printed-bar {
+    background: var(--frosted-slate);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+  }
 }
 
 .glass-panel {
-  background-color: var(--paper);
-  border: 1px solid var(--ink);
+  background-color: var(--slate-surface);
+  border: 1px solid var(--soft-stone);
   box-shadow: var(--card-shadow);
-  border-radius: 14px;
+  border-radius: 20px;
 }
 
 .glass-panel-subtle {
-  background-color: var(--paper-2);
-  border: 1px solid var(--rule);
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--soft-stone);
 }
 
 .glass-pill {
-  background-color: var(--paper-2);
-  border: 1px solid var(--ink);
+  background: var(--frosted-slate);
+  border: 1px solid var(--soft-stone);
   border-radius: 999px;
 }
 
 .glass-floating-bar {
-  background-color: var(--paper);
-  border: 1px solid var(--ink);
+  background: var(--frosted-fallback);
+  border: 1px solid var(--soft-stone);
   box-shadow: var(--card-shadow);
 }
 
-/* Duotone Supreme Court Photo Treatment */
-.duotone-court-img {
-  mix-blend-mode: multiply;
-  filter: grayscale(100%) contrast(1.08) brightness(1.04);
-  opacity: 0.28;
+/* Hero Photo Overlay: Neutral Warm-Charcoal Left-to-Right Gradient (No Blue) */
+.hero-charcoal-scrim {
+  background: linear-gradient(
+    90deg,
+    rgba(36, 41, 51, 0.88) 0%,
+    rgba(36, 41, 51, 0.62) 45%,
+    rgba(36, 41, 51, 0.25) 100%
+  );
 }
 
-[data-theme="dark"] .duotone-court-img,
-html:not(.light) .duotone-court-img {
-  mix-blend-mode: screen;
-  filter: grayscale(100%) contrast(1.1);
-  opacity: 0.16;
-}
-
-/* Hero Scrims */
-.cinematic-text-readability {
-  background: linear-gradient(95deg, rgba(246, 241, 231, 0.94) 0%, rgba(246, 241, 231, 0.72) 48%, transparent 82%);
-}
-[data-theme="dark"] .cinematic-text-readability,
-html:not(.light) .cinematic-text-readability {
-  background: linear-gradient(95deg, rgba(13, 21, 38, 0.92) 0%, rgba(13, 21, 38, 0.6) 52%, transparent 85%);
+[data-theme="light"] .hero-charcoal-scrim,
+html.light .hero-charcoal-scrim {
+  background: linear-gradient(
+    90deg,
+    rgba(242, 239, 233, 0.90) 0%,
+    rgba(242, 239, 233, 0.68) 48%,
+    rgba(242, 239, 233, 0.22) 100%
+  );
 }
 
 /* Motion & Reduced Motion Guards */
@@ -251,53 +295,4 @@ html:not(.light) .cinematic-text-readability {
     opacity: 1 !important;
     transform: none !important;
   }
-}
-
-/* Light-mode overrides for legacy dark utility classes inside modals */
-html.light [class*="bg-[#070A0F]"],
-html.light [class*="bg-[#080C14]"],
-html.light [class*="bg-[#0B0F17]"],
-html.light [class*="bg-[#0E1626]"],
-html.light [class*="bg-[#06090F]"],
-html.light .bg-legal-dark,
-html.light .bg-legal-obsidian,
-html.light .bg-legal-navy {
-  background-color: var(--paper) !important;
-}
-html.light [class*="from-[#080C14]"],
-html.light [class*="from-amber-950/25"],
-html.light [class*="via-[#0B0F17]"],
-html.light [class*="to-[#06090F]"],
-html.light [class*="to-[#070A0F]"] {
-  background-image: none !important;
-  background-color: var(--paper) !important;
-}
-html.light [class*="bg-black/"]:not(.fixed) {
-  background-color: var(--paper-2) !important;
-}
-html.light [class*="text-legal-ivory"] {
-  color: var(--ink) !important;
-}
-html.light .text-legal-ivory\/70,
-html.light .text-legal-ivory\/60,
-html.light .text-legal-ivory\/80,
-html.light .text-legal-ivory\/50,
-html.light .text-legal-ivory\/40 {
-  color: var(--ink-2) !important;
-}
-html.light .text-legal-gold,
-html.light [class*="text-legal-gold/"] {
-  color: var(--vermilion) !important;
-}
-html.light .text-amber-200,
-html.light .text-amber-300 {
-  color: var(--vermilion) !important;
-}
-html.light .text-emerald-300 {
-  color: var(--peacock) !important;
-}
-html.light .border-white\/10,
-html.light .border-white\/15,
-html.light .border-white\/5 {
-  border-color: var(--rule) !important;
 }

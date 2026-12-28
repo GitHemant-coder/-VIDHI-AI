@@ -1,18 +1,21 @@
 <!doctype html>
-<html lang="en" class="min-h-full light">
+<html lang="en" class="min-h-full">
   <head>
     <meta charset="UTF-8" />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('vidhi_theme');
-          if (saved === 'dark') {
-            document.documentElement.classList.remove('light');
-          } else {
+          if (saved === 'light') {
             document.documentElement.classList.add('light');
+            document.documentElement.setAttribute('data-theme', 'light');
+          } else {
+            document.documentElement.classList.remove('light');
+            document.documentElement.setAttribute('data-theme', 'dark');
           }
         } catch (e) {
-          document.documentElement.classList.add('light');
+          document.documentElement.classList.remove('light');
+          document.documentElement.setAttribute('data-theme', 'dark');
         }
       })();
     </script>
@@ -26,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
-  <body class="min-h-full w-full bg-[#F6F1E7] text-[#14213D] font-sans antialiased selection:bg-[#B8321E]/15 selection:text-[#14213D]">
+  <body class="min-h-full w-full bg-[#242933] text-[#F2EFE9] font-sans antialiased selection:bg-[#C18A56]/25 selection:text-[#F2EFE9]">
     <div id="root" class="min-h-full w-full"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
