@@ -46,13 +46,13 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Theme state (Warm Charcoal Slate dark mode by default)
+  // Theme state (Warm Alabaster & Antique Gold light mode by default)
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem('vidhi_theme');
       if (saved === 'light' || saved === 'dark') return saved;
     } catch (e) {}
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ──────────────────────────────────────────────────────────── */
-/* WARM CHARCOAL SLATE PALETTE (:root default) & INVERTED LIGHT */
+/* WARM ALABASTER & ANTIQUE GOLD (:root default) + ESPRESSO DARK */
 /* ──────────────────────────────────────────────────────────── */
 :root {
   --z-base: 0;
@@ -14,101 +14,105 @@
   --z-modal: 80;
   --z-toast: 90;
 
-  --slate-base: #242933;
-  --slate-surface: #2B313D;
-  --frosted-nav: rgba(36, 41, 51, 0.92);
-  --frosted-panel: rgba(36, 41, 51, 0.96);
-  --frosted-card: rgba(36, 41, 51, 0.90);
+  --slate-base: #F7F4EE;
+  --slate-surface: #EFEAE0;
+  --frosted-nav: rgba(255, 253, 249, 0.92);
+  --frosted-panel: rgba(255, 253, 249, 0.96);
+  --frosted-card: rgba(255, 253, 249, 0.92);
   --frosted-slate: var(--frosted-card);
-  --frosted-fallback: rgba(36, 41, 51, 0.98);
-  --soft-stone: rgba(244, 240, 232, 0.14);
-  --ivory: #F2EFE9;
-  --muted-stone: #B4AFA6;
-  --brass: #C18A56;
-  --sage: #6B8E7E;
-  --sage-text: #92B8A6;
+  --frosted-fallback: rgba(255, 253, 249, 0.98);
+  --soft-stone: rgba(166, 128, 60, 0.18);
+  --ivory: #231F1A;
+  --muted-stone: #6B6256;
+  --brass: #A67C2E;
+  --brass-hover: #8F6820;
+  --champagne-wash: rgba(166, 128, 60, 0.10);
+  --sage: #5A7A68;
+  --sage-text: #3E5D4C;
   --brick: #B5533C;
-  --ink-dark: #1F242D;
-  --rule: rgba(244, 240, 232, 0.14);
-  --card-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.36);
+  --ink-dark: #F7F4EE;
+  --rule: rgba(166, 128, 60, 0.22);
+  --card-shadow: 0 14px 32px -12px rgba(35, 31, 26, 0.12);
 
   /* Semantic aliases */
   --paper: var(--slate-base);
   --paper-2: var(--slate-surface);
   --ink: var(--ivory);
   --ink-2: var(--muted-stone);
-  --vermilion: var(--brass);
+  --vermilion: var(--brick);
   --peacock: var(--sage-text);
   --bg: var(--slate-base);
   --bg-soft: var(--slate-surface);
   --bg-page: var(--slate-base);
   --bg-surface: var(--slate-surface);
-  --bg-surface-subtle: rgba(244, 240, 232, 0.06);
-  --bg-input: rgba(31, 36, 45, 0.72);
-  --text-heading: var(--ivory);
-  --text-primary: var(--ivory);
-  --text-secondary: var(--muted-stone);
-  --text-muted: var(--muted-stone);
-  --text-accent: var(--brass);
-  --primary: var(--brass);
-  --primary-ink: var(--ink-dark);
-  --accent: var(--brick);
+  --bg-surface-subtle: var(--champagne-wash);
+  --bg-input: #FFFFFF;
+  --text-heading: #231F1A;
+  --text-primary: #231F1A;
+  --text-secondary: #6B6256;
+  --text-muted: #6B6256;
+  --text-accent: #8F6820;
+  --primary: #A67C2E;
+  --primary-ink: #F7F4EE;
+  --accent: #B5533C;
   --border: var(--soft-stone);
   --border-subtle: var(--soft-stone);
-  --border-strong: rgba(244, 240, 232, 0.28);
-  --focus: var(--brass);
-  --cta-bg: var(--ivory);
-  --cta-hover: #FFFFFF;
-  --cta-text: var(--ink-dark);
+  --border-strong: rgba(166, 128, 60, 0.34);
+  --focus: #8F6820;
+  --cta-bg: #231F1A;
+  --cta-hover: #362F28;
+  --cta-text: #F7F4EE;
 }
 
-[data-theme="light"],
-html.light {
-  --slate-base: #F2EFE9;
-  --slate-surface: #E6E1D6;
-  --frosted-nav: rgba(246, 243, 236, 0.94);
-  --frosted-panel: rgba(246, 243, 236, 0.97);
-  --frosted-card: rgba(246, 243, 236, 0.94);
+[data-theme="dark"],
+html.dark {
+  --slate-base: #1D1915;
+  --slate-surface: #27221C;
+  --frosted-nav: rgba(29, 25, 21, 0.92);
+  --frosted-panel: rgba(29, 25, 21, 0.96);
+  --frosted-card: rgba(35, 31, 26, 0.92);
   --frosted-slate: var(--frosted-card);
-  --frosted-fallback: rgba(246, 243, 236, 0.99);
-  --soft-stone: rgba(31, 36, 45, 0.16);
-  --ivory: #1F242D;
-  --muted-stone: #57534E;
-  --brass: #8E5B2D;
-  --sage: #3F6152;
-  --sage-text: #3F6152;
+  --frosted-fallback: rgba(29, 25, 21, 0.98);
+  --soft-stone: rgba(201, 157, 74, 0.22);
+  --ivory: #F7F4EE;
+  --muted-stone: #BEB5A8;
+  --brass: #C99D4A;
+  --brass-hover: #DFB768;
+  --champagne-wash: rgba(201, 157, 74, 0.14);
+  --sage: #7BA18C;
+  --sage-text: #9BC2AD;
   --brick: #B5533C;
-  --ink-dark: #F2EFE9;
-  --rule: rgba(31, 36, 45, 0.14);
-  --card-shadow: 0 14px 32px -12px rgba(31, 36, 45, 0.14);
+  --ink-dark: #231F1A;
+  --rule: rgba(201, 157, 74, 0.20);
+  --card-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.45);
 
   --paper: var(--slate-base);
   --paper-2: var(--slate-surface);
   --ink: var(--ivory);
   --ink-2: var(--muted-stone);
-  --vermilion: var(--brass);
+  --vermilion: var(--brick);
   --peacock: var(--sage-text);
   --bg: var(--slate-base);
   --bg-soft: var(--slate-surface);
   --bg-page: var(--slate-base);
   --bg-surface: var(--slate-surface);
-  --bg-surface-subtle: rgba(31, 36, 45, 0.05);
-  --bg-input: #FFFFFF;
-  --text-heading: var(--ivory);
-  --text-primary: var(--ivory);
-  --text-secondary: var(--muted-stone);
-  --text-muted: var(--muted-stone);
-  --text-accent: var(--brass);
-  --primary: var(--brass);
-  --primary-ink: #FFFFFF;
-  --accent: var(--brick);
+  --bg-surface-subtle: var(--champagne-wash);
+  --bg-input: rgba(35, 31, 26, 0.85);
+  --text-heading: #F7F4EE;
+  --text-primary: #F7F4EE;
+  --text-secondary: #BEB5A8;
+  --text-muted: #BEB5A8;
+  --text-accent: #D4A954;
+  --primary: #C99D4A;
+  --primary-ink: #231F1A;
+  --accent: #B5533C;
   --border: var(--soft-stone);
   --border-subtle: var(--soft-stone);
-  --border-strong: rgba(31, 36, 45, 0.28);
-  --focus: var(--brass);
-  --cta-bg: #1F242D;
-  --cta-hover: #2E3542;
-  --cta-text: #F2EFE9;
+  --border-strong: rgba(201, 157, 74, 0.36);
+  --focus: #D4A954;
+  --cta-bg: #F7F4EE;
+  --cta-hover: #FFFFFF;
+  --cta-text: #231F1A;
 }
 
 @layer base {
@@ -175,18 +179,18 @@ html.light {
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .frosted-glass {
     background: var(--frosted-card);
-    backdrop-filter: blur(20px) saturate(120%);
-    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
   }
   .frosted-panel {
     background: var(--frosted-panel);
-    backdrop-filter: blur(20px) saturate(120%);
-    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
   }
   .frosted-bar {
     background: var(--frosted-nav);
-    backdrop-filter: blur(20px) saturate(120%);
-    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
   }
 }
 
@@ -268,23 +272,23 @@ html.light {
   box-shadow: var(--card-shadow);
 }
 
-/* Hero Photo Overlay: Neutral Warm-Charcoal Left-to-Right Gradient (No Blue) */
+/* Hero Photo Overlay: Warm Alabaster / Espresso Left-to-Right Gradient (No Blue) */
 .hero-charcoal-scrim {
   background: linear-gradient(
     90deg,
-    rgba(36, 41, 51, 0.88) 0%,
-    rgba(36, 41, 51, 0.62) 45%,
-    rgba(36, 41, 51, 0.25) 100%
+    rgba(247, 244, 238, 0.94) 0%,
+    rgba(247, 244, 238, 0.74) 46%,
+    rgba(247, 244, 238, 0.16) 100%
   );
 }
 
-[data-theme="light"] .hero-charcoal-scrim,
-html.light .hero-charcoal-scrim {
+[data-theme="dark"] .hero-charcoal-scrim,
+html.dark .hero-charcoal-scrim {
   background: linear-gradient(
     90deg,
-    rgba(242, 239, 233, 0.90) 0%,
-    rgba(242, 239, 233, 0.68) 48%,
-    rgba(242, 239, 233, 0.22) 100%
+    rgba(29, 25, 21, 0.92) 0%,
+    rgba(29, 25, 21, 0.68) 46%,
+    rgba(29, 25, 21, 0.22) 100%
   );
 }
 
