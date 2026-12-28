@@ -27,39 +27,23 @@ export const ConstitutionCard = ({
         className="relative group/card cursor-pointer preserve-3d"
       >
         
-        {/* Subtle Warm Gold Ambient Light Glow Behind Card (Layer 3 Depth) */}
-        <div className="absolute -inset-2 bg-gradient-to-tr from-amber-500/20 via-amber-700/10 to-amber-400/20 rounded-3xl blur-2xl opacity-40 group-hover/card:opacity-75 transition-opacity duration-700 pointer-events-none" />
-
-        {/* Main Glass Card (Apple / Premium Legal-Tech Aesthetic) */}
+        {/* Printed Act Document Card */}
         <div 
           onClick={onOpenConstitutionDoc}
-          className="relative w-64 sm:w-72 md:w-80 rounded-2xl glass-panel border border-white/15 hover:border-[#D4AF37]/50 p-3.5 shadow-2xl overflow-hidden transition-all duration-200"
+          className="doc-float relative w-full max-w-[320px] sm:w-72 md:w-80 printed-card p-3.5 transition-transform duration-200 md:hover:rotate-[0.5deg] overflow-hidden"
         >
-          
-          {/* Top subtle highlight rim */}
-          <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-
-          {/* Card Top Label & View Doc Action */}
-          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-white/10">
+          {/* Card Top Label & Verified Stamp */}
+          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[var(--rule)]">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse-subtle" />
-              <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.2em] text-legal-gold">
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--vermilion)]" aria-hidden="true" />
+              <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.06em] text-[var(--ink)]">
                 Constitution of India
               </span>
             </div>
             
-            {/* Clickable 'View Doc' trigger */}
-            <button 
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenConstitutionDoc();
-              }}
-              className="text-[10px] font-mono text-legal-ivory/60 hover:text-legal-gold flex items-center gap-1 transition-colors px-1.5 py-0.5 rounded hover:bg-white/5"
-              title="Open Constitution Document"
-            >
-              <Eye className="w-3 h-3 text-legal-gold/80" />
-              <span>View Doc</span>
-            </button>
+            <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 border border-[var(--vermilion)] text-[var(--vermilion)] rounded">
+              Verified source
+            </span>
           </div>
 
           {/* Card Visual / Image Preview */}

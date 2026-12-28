@@ -46,9 +46,11 @@ export const Navbar = ({
   const [avatarError, setAvatarError] = useState(false);
 
   const navRef = useRef(null);
+  const desktopNavRef = useRef(null);
   const codesTriggerRef = useRef(null);
   const toolsTriggerRef = useRef(null);
   const hoverCloseTimer = useRef(null);
+  const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0, opacity: 0 });
 
   useEffect(() => {
     setAvatarError(false);
@@ -132,6 +134,27 @@ export const Navbar = ({
   const isCodesActive = statutoryItems.some((i) => i.id === activeModule);
   const isToolsActive = toolItems.some((i) => i.id === activeModule);
 
+  const moveUnderlineTo = (el) => {
+    if (!el || !desktopNavRef.current) return;
+    const navRect = desktopNavRef.current.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    setUnderlineStyle({
+      left: elRect.left - navRect.left + 10,
+      width: Math.max(16, elRect.width - 20),
+      opacity: 1,
+    });
+  };
+
+  useEffect(() => {
+    if (!desktopNavRef.current) return;
+    const activeEl = desktopNavRef.current.querySelector('[data-nav-active="true"]');
+    if (activeEl) {
+      moveUnderlineTo(activeEl);
+    } else {
+      setUnderlineStyle((prev) => ({ ...prev, opacity: 0 }));
+    }
+  }, [activeModule]);
+
   const handleMenuMouseEnter = (key) => {
     if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
     setOpenMenu(key);
@@ -166,10 +189,10 @@ export const Navbar = ({
   };
 
   const navLinkClass = (active) =>
-    `min-h-[44px] px-2.5 lg:px-3 py-2 text-sm font-medium rounded-xl transition-colors duration-150 flex items-center gap-1 whitespace-nowrap relative ${
+    `min-h-[44px] px-2.5 lg:px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-150 flex items-center gap-1 whitespace-nowrap relative ${
       active
-        ? 'text-[var(--primary)] font-semibold'
-        : 'text-[var(--ink)] hover:text-[var(--primary)] hover:bg-[var(--ink)]/5'
+        ? 'text-[var(--vermilion)] font-semibold'
+        : 'text-[var(--ink)] hover:text-[var(--vermilion)]'
     }`;
 
   return (
@@ -177,7 +200,7 @@ export const Navbar = ({
       <header
         ref={navRef}
         style={{ zIndex: 'var(--z-nav)' }}
-        className="fixed top-3 left-3 right-3 min-h-[56px] px-3 sm:px-5 rounded-2xl glass-floating-bar transition-all duration-200 flex items-center justify-between gap-2"
+        className="fixed top-3 left-3 right-3 min-h-[56px] px-3 sm:px-5 rounded-xl printed-bar transition-colors duration-200 flex items-center justify-between gap-2"
       >
         {/* LEFT: BRAND LOGO */}
         <button
@@ -208,67 +231,83 @@ export const Navbar = ({
         </button>
 
         {/* CENTER: HORIZONTAL DESKTOP / TABLET NAVIGATION (md+) */}
-        <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-0.5 lg:gap-1">
+        <nav
+          ref={desktopNavRef}
+          aria-label="Primary Navigation"
+          onMouseLeave={() => {
+            const activeEl = desktopNavRef.current?.querySelector('[data-nav-active="true"]');
+            if (activeEl) moveUnderlineTo(activeEl);
+            else setUnderlineStyle((p) => ({ ...p, opacity: 0 }));
+          }}
+          className="hidden md:flex items-center gap-0.5 lg:gap-1 relative"
+        >
+          {/* Sliding Vermilion Underline */}
+          <span
+            aria-hidden="true"
+            style={{
+              transform: `translateX(${underlineStyle.left}px)`,
+              width: `${underlineStyle.width}px`,
+              opacity: underlineStyle.opacity,
+            }}
+            className="pointer-events-none absolute bottom-1.5 left-0 h-[2px] bg-[var(--vermilion)] transition-all duration-250 ease-out"
+          />
+
           <button
             type="button"
+            data-nav-active={activeModule === 'home' ? 'true' : undefined}
+            onMouseEnter={(e) => moveUnderlineTo(e.currentTarget)}
             onClick={() => triggerAction(onNavigateHome)}
             className={navLinkClass(activeModule === 'home')}
           >
             <span>Home</span>
-            {activeModule === 'home' && (
-              <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
-            )}
           </button>
 
           <button
             type="button"
+            data-nav-active={activeModule === 'ask' ? 'true' : undefined}
+            onMouseEnter={(e) => moveUnderlineTo(e.currentTarget)}
             onClick={() => triggerAction(onOpenAskVidhi)}
             className={navLinkClass(activeModule === 'ask')}
           >
             <span>Ask Vidhi</span>
-            {activeModule === 'ask' && (
-              <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
-            )}
           </button>
 
           <button
             type="button"
+            data-nav-active={activeModule === 'about' ? 'true' : undefined}
+            onMouseEnter={(e) => moveUnderlineTo(e.currentTarget)}
             onClick={() => triggerAction(onOpenAbout)}
             className={navLinkClass(activeModule === 'about')}
           >
             <span>About</span>
-            {activeModule === 'about' && (
-              <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
-            )}
           </button>
 
           {/* Statutory Codes Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => handleMenuMouseEnter('codes')}
+            onMouseEnter={(e) => {
+              handleMenuMouseEnter('codes');
+              moveUnderlineTo(e.currentTarget);
+            }}
             onMouseLeave={handleMenuMouseLeave}
           >
             <button
               ref={codesTriggerRef}
               type="button"
+              data-nav-active={isCodesActive ? 'true' : undefined}
               aria-haspopup="menu"
               aria-expanded={openMenu === 'codes'}
               onClick={() => setOpenMenu((prev) => (prev === 'codes' ? null : 'codes'))}
               onKeyDown={(e) => {
-                if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-                  if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    setOpenMenu('codes');
-                  }
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setOpenMenu('codes');
                 }
               }}
               className={navLinkClass(isCodesActive)}
             >
               <span>Statutory Codes</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'codes' ? 'rotate-180' : ''}`} />
-              {isCodesActive && (
-                <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
-              )}
             </button>
 
             {openMenu === 'codes' && (
@@ -277,9 +316,8 @@ export const Navbar = ({
                 aria-label="Statutory Codes"
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'codes', codesTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
-                className="absolute left-0 mt-2 w-64 p-2 rounded-2xl glass-panel border border-white/50 shadow-xl origin-top transition-all duration-180"
+                className="dropdown-clip-reveal absolute left-0 mt-2 w-64 p-2 rounded-xl printed-card"
               >
-                <div className="absolute -top-1.5 left-6 w-3 h-3 rotate-45 bg-[var(--glass-fallback)] border-l border-t border-white/50" />
                 {statutoryItems.map((item) => (
                   <button
                     key={item.id}
@@ -287,15 +325,15 @@ export const Navbar = ({
                     role="menuitem"
                     onClick={() => triggerAction(item.action)}
                     title={item.label}
-                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-sm flex items-center justify-between gap-2 text-left transition-colors duration-150 ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 text-left transition-colors duration-150 ${
                       activeModule === item.id
-                        ? 'bg-[var(--primary)]/12 text-[var(--primary)] font-semibold'
-                        : 'text-[var(--ink)] hover:bg-[var(--primary)]/8 hover:text-[var(--primary)]'
+                        ? 'bg-[var(--paper-2)] text-[var(--vermilion)] font-semibold'
+                        : 'text-[var(--ink)] hover:bg-[var(--paper-2)] hover:text-[var(--vermilion)]'
                     }`}
                   >
                     <span>{item.label}</span>
                     {item.badge && (
-                      <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-[var(--primary)]/12 text-[var(--primary)] border border-[var(--primary)]/20">
+                      <span className="text-[13px] font-mono font-semibold px-2 py-0.5 rounded border border-[var(--ink)]/30 text-[var(--ink)]">
                         {item.badge}
                       </span>
                     )}
@@ -308,12 +346,16 @@ export const Navbar = ({
           {/* Analysis & Tools Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => handleMenuMouseEnter('tools')}
+            onMouseEnter={(e) => {
+              handleMenuMouseEnter('tools');
+              moveUnderlineTo(e.currentTarget);
+            }}
             onMouseLeave={handleMenuMouseLeave}
           >
             <button
               ref={toolsTriggerRef}
               type="button"
+              data-nav-active={isToolsActive ? 'true' : undefined}
               aria-haspopup="menu"
               aria-expanded={openMenu === 'tools'}
               onClick={() => setOpenMenu((prev) => (prev === 'tools' ? null : 'tools'))}
@@ -327,9 +369,6 @@ export const Navbar = ({
             >
               <span>Analysis &amp; Tools</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'tools' ? 'rotate-180' : ''}`} />
-              {isToolsActive && (
-                <span className="absolute bottom-1.5 left-3 right-3 h-0.5 rounded-full bg-[var(--primary)]" />
-              )}
             </button>
 
             {openMenu === 'tools' && (
@@ -338,9 +377,8 @@ export const Navbar = ({
                 aria-label="Analysis and Tools"
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'tools', toolsTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
-                className="absolute left-0 mt-2 w-72 p-2 rounded-2xl glass-panel border border-white/50 shadow-xl origin-top transition-all duration-180"
+                className="dropdown-clip-reveal absolute left-0 mt-2 w-72 p-2 rounded-xl printed-card"
               >
-                <div className="absolute -top-1.5 left-6 w-3 h-3 rotate-45 bg-[var(--glass-fallback)] border-l border-t border-white/50" />
                 {toolItems.map((item) => (
                   <button
                     key={item.id}
@@ -348,15 +386,15 @@ export const Navbar = ({
                     role="menuitem"
                     onClick={() => triggerAction(item.action)}
                     title={item.label}
-                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-sm flex items-center justify-between gap-2 text-left transition-colors duration-150 ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 text-left transition-colors duration-150 ${
                       activeModule === item.id
-                        ? 'bg-[var(--primary)]/12 text-[var(--primary)] font-semibold'
-                        : 'text-[var(--ink)] hover:bg-[var(--primary)]/8 hover:text-[var(--primary)]'
+                        ? 'bg-[var(--paper-2)] text-[var(--vermilion)] font-semibold'
+                        : 'text-[var(--ink)] hover:bg-[var(--paper-2)] hover:text-[var(--vermilion)]'
                     }`}
                   >
                     <span>{item.label}</span>
                     {item.badge && (
-                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--accent)] text-white">
+                      <span className="text-[13px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--vermilion)] text-white">
                         {item.badge}
                       </span>
                     )}
@@ -366,11 +404,11 @@ export const Navbar = ({
             )}
           </div>
 
-          {/* Distinct High-Contrast SOS Pill */}
+          {/* Distinct Vermilion SOS Pill */}
           <button
             type="button"
             onClick={() => triggerAction(onOpenActionChecklists)}
-            className="ml-1 min-h-[44px] px-3.5 py-1.5 rounded-full bg-[var(--accent)] hover:opacity-95 text-white text-xs font-bold tracking-wide flex items-center gap-1.5 shadow-sm transition-all duration-150"
+            className="ml-1 min-h-[44px] px-3.5 py-1.5 rounded-full bg-[var(--vermilion)] hover:opacity-90 text-white text-[13px] font-bold tracking-wide flex items-center gap-1.5 border border-[var(--ink)] transition-opacity duration-150"
             title="What Should I Do Now?"
           >
             <AlertCircle className="w-3.5 h-3.5" />

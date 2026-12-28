@@ -59,72 +59,87 @@ export const HeroContent = ({
       className="max-w-2xl lg:max-w-3xl flex flex-col items-start text-left z-20 animate-fade-in-up"
     >
       
-      {/* Eyebrow Badge */}
-      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-pill border border-[var(--primary)]/25 mb-6 text-[var(--primary)]">
-        <Sparkles className="w-4 h-4 text-[var(--accent)]" />
-        <span className="text-xs font-semibold tracking-[0.14em] uppercase font-sans">
-          {text.eyebrow}
+      {/* Printed Legal Reference Eyebrow */}
+      <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-[var(--ink)] bg-[var(--paper-2)] mb-5 text-[var(--ink)]">
+        <span className="w-2 h-2 rounded-full bg-[var(--vermilion)]" aria-hidden="true" />
+        <span className="text-[13px] font-mono font-semibold tracking-[0.08em] uppercase font-sans">
+          § 00 · {text.eyebrow}
         </span>
       </div>
 
-      {/* Main Editorial Headline */}
-      <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] font-serif leading-[1.08] tracking-[-0.01em] text-[var(--text-heading)] mb-6">
-        <span className="block font-normal">
-          {text.heading1}{' '}
-          <span className="italic font-semibold text-[var(--accent)]">
-            {text.headingHighlight}
-          </span>
+      {/* Two-Line Headline with Word-by-Word Masked Reveal */}
+      <h1 className="text-[clamp(2.5rem,5vw,3.5rem)] font-serif leading-[1.08] tracking-[-0.02em] text-[var(--ink)] mb-5">
+        <span className="block font-semibold">
+          {text.heading1.split(' ').map((word, idx) => (
+            <span key={idx} className="inline-block overflow-hidden align-bottom mr-[0.22em]">
+              <span className="word-reveal" style={{ animationDelay: `${idx * 60}ms` }}>
+                {word}
+              </span>
+            </span>
+          ))}
+          {text.headingHighlight.split(' ').map((word, idx) => (
+            <span key={`h-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.22em]">
+              <span
+                className="word-reveal italic font-semibold text-[var(--vermilion)]"
+                style={{ animationDelay: `${(text.heading1.split(' ').length + idx) * 60}ms` }}
+              >
+                {word}
+              </span>
+            </span>
+          ))}
         </span>
-        <span className="block font-normal text-[var(--ink)] mt-1 sm:mt-2">
-          {text.heading2}
+        <span className="block font-normal text-[var(--ink)] mt-1">
+          {text.heading2.split(' ').map((word, idx) => (
+            <span key={`l2-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.22em]">
+              <span
+                className="word-reveal"
+                style={{ animationDelay: `${(text.heading1.split(' ').length + text.headingHighlight.split(' ').length + idx) * 60}ms` }}
+              >
+                {word}
+              </span>
+            </span>
+          ))}
         </span>
       </h1>
 
       {/* Supporting Text */}
-      <p className={`text-base sm:text-lg text-[var(--ink-muted)] max-w-xl font-sans font-normal mb-8 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+      <p className={`text-base sm:text-[17px] text-[var(--ink-2)] max-w-xl font-sans mb-7 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
         {text.subtext}
       </p>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto mb-6">
-        
-        {/* Primary Elevated Floating CTA */}
+      {/* Action Buttons (Full-width stacked on mobile) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto mb-5">
         <button 
           type="button"
           onClick={onOpenAskVidhi}
-          style={{
-            backgroundColor: 'var(--cta-bg)',
-            color: 'var(--cta-text)',
-          }}
-          className="group relative flex items-center justify-center gap-3 min-h-[48px] px-8 py-3.5 rounded-full font-semibold text-base tracking-wide shadow-[0_14px_30px_-8px_rgba(14,92,90,0.40)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-8px_rgba(14,92,90,0.50)] active:translate-y-0"
+          className="group flex items-center justify-center gap-3 min-h-[48px] w-full sm:w-auto px-7 py-3.5 rounded-full bg-[var(--ink)] hover:bg-[var(--vermilion)] text-[var(--paper)] font-semibold text-base tracking-wide border border-[var(--ink)] transition-colors duration-200"
         >
           <span>{text.primaryCta}</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
         </button>
 
-        {/* Secondary CTA */}
         <button 
           type="button"
           onClick={onOpenLegalSources}
-          className="group flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3.5 rounded-full glass-panel-subtle text-[var(--ink)] hover:text-[var(--primary)] font-medium text-base border border-[var(--border-strong)] transition-all duration-200 hover:-translate-y-0.5 shadow-sm"
+          className="group flex items-center justify-center gap-2.5 min-h-[48px] w-full sm:w-auto px-6 py-3.5 rounded-full bg-[var(--paper)] hover:bg-[var(--paper-2)] text-[var(--ink)] font-medium text-base border border-[var(--ink)] transition-colors duration-200"
         >
-          <BookMarked className="w-4 h-4 text-[var(--primary)] group-hover:scale-110 transition-transform duration-200" />
+          <BookMarked className="w-4 h-4 text-[var(--peacock)]" />
           <span>{text.secondaryCta}</span>
         </button>
       </div>
 
-      {/* Subtle Language Indicator */}
-      <div className="flex items-center gap-2 text-xs sm:text-sm text-[var(--ink-muted)] font-sans tracking-wide mb-4">
-        <span className="font-normal">{text.availableLabel}</span>
+      {/* Language Indicator */}
+      <div className="flex items-center gap-2 text-[13px] text-[var(--ink-2)] font-sans mb-4">
+        <span>{text.availableLabel}</span>
         <span className="text-[var(--ink)] font-semibold">English</span>
-        <span className="text-[var(--accent)] font-bold">·</span>
-        <span className="text-[var(--ink)] font-semibold font-sans">हिन्दी</span>
-        <span className="text-[var(--accent)] font-bold">·</span>
-        <span className="text-[var(--ink)] font-semibold font-sans">मराठी</span>
+        <span className="text-[var(--vermilion)] font-bold">·</span>
+        <span className="text-[var(--ink)] font-semibold">हिन्दी</span>
+        <span className="text-[var(--vermilion)] font-bold">·</span>
+        <span className="text-[var(--ink)] font-semibold">मराठी</span>
       </div>
 
       {/* Legal Disclaimer Notice */}
-      <p className={`text-xs sm:text-sm text-[var(--ink-muted)] max-w-xl px-4 py-2.5 rounded-2xl bg-[var(--bg-soft)]/80 border border-[var(--border)] ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+      <p className={`text-[13px] text-[var(--ink-2)] max-w-xl px-4 py-2.5 rounded-lg bg-[var(--paper-2)] border border-[var(--rule)] ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
         {text.disclaimer}
       </p>
 

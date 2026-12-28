@@ -34,10 +34,13 @@ export default function App() {
   const [askVidhiTab, setAskVidhiTab] = useState('ask');
   const [coldStartMessage, setColdStartMessage] = useState(null);
   const [hasScrolled, setHasScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
     const onScroll = () => {
       if (window.scrollY > 40) setHasScrolled(true);
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -327,25 +330,31 @@ export default function App() {
     setAuthModalMessage(null);
   };
 
-  // Layer 1 Background Parallax (max 0.2 speed, desktop only, disabled under reduced motion)
+  // Layer 1 Background Parallax (max 0.15 speed, desktop only, disabled under reduced motion)
   const isDesktopPointer = typeof window !== 'undefined' && window.innerWidth >= 768;
-  const bgShiftX = isDesktopPointer ? (mouseOffset.x * -0.18).toFixed(2) : '0';
-  const bgShiftY = isDesktopPointer ? (mouseOffset.y * -0.18).toFixed(2) : '0';
+  const bgShiftX = isDesktopPointer ? (mouseOffset.x * -0.14).toFixed(2) : '0';
+  const bgShiftY = isDesktopPointer ? (mouseOffset.y * -0.14).toFixed(2) : '0';
 
   // Layer 3 Card Parallax
-  const cardShiftX = isDesktopPointer ? (mouseOffset.x * 0.35).toFixed(2) : '0';
-  const cardShiftY = isDesktopPointer ? (mouseOffset.y * 0.35).toFixed(2) : '0';
+  const cardShiftX = isDesktopPointer ? (mouseOffset.x * 0.28).toFixed(2) : '0';
+  const cardShiftY = isDesktopPointer ? (mouseOffset.y * 0.28).toFixed(2) : '0';
 
   // Layer 3 Legal Sources Card Parallax
-  const sourceShiftX = isDesktopPointer ? (mouseOffset.x * 0.2).toFixed(2) : '0';
-  const sourceShiftY = isDesktopPointer ? (mouseOffset.y * 0.2).toFixed(2) : '0';
+  const sourceShiftX = isDesktopPointer ? (mouseOffset.x * 0.18).toFixed(2) : '0';
+  const sourceShiftY = isDesktopPointer ? (mouseOffset.y * 0.18).toFixed(2) : '0';
 
   return (
     <div 
       onMouseMove={handleMouseMove}
-      style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)' }}
-      className="relative min-h-screen w-full overflow-x-clip warm-mesh-bg font-sans selection:bg-[#0E5C5A]/20"
+      style={{ backgroundColor: 'var(--paper)', color: 'var(--ink)' }}
+      className="relative min-h-screen w-full overflow-x-clip paper-grain-bg font-sans selection:bg-[#B8321E]/15"
     >
+      {/* Top Vermilion Reading-Progress Bar */}
+      <div
+        aria-hidden="true"
+        style={{ width: `${scrollProgress}%`, zIndex: 'var(--z-toast)' }}
+        className="fixed top-0 left-0 h-[3px] bg-[var(--vermilion)] pointer-events-none transition-[width] duration-75"
+      />
       {/* 
         ==================================================
         1. FLOATING HORIZONTAL TOP NAVIGATION
@@ -398,15 +407,12 @@ export default function App() {
                   ? 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)' 
                   : 'transform 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
               }}
-              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%] opacity-40 dark:opacity-55"
+              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%] duotone-court-img"
               loading="eager"
             />
 
             {/* Soft Light-to-Transparent Scrims */}
-            <div className="absolute inset-0 cinematic-vignette-subtle pointer-events-none" />
             <div className="absolute inset-0 cinematic-text-readability pointer-events-none" />
-            <div className="absolute inset-x-0 top-0 h-24 cinematic-top-subtle pointer-events-none" />
-            <div className="absolute inset-x-0 bottom-0 h-32 cinematic-bottom-subtle pointer-events-none" />
           </div>
 
           {/* Supreme Court Architectural Landmark Label */}
@@ -473,15 +479,17 @@ export default function App() {
 
             </div>
 
-            {/* a) Hero Scroll Cue (fades out after first scroll) */}
+            {/* Vermilion Scroll Cue Line + Traveling Dot (hides after first scroll) */}
             <div
               className={`mt-6 flex justify-center transition-opacity duration-300 ${
                 hasScrolled ? 'opacity-0 pointer-events-none' : 'opacity-100'
               }`}
             >
-              <div className="inline-flex flex-col items-center gap-1 text-xs font-medium text-[var(--ink-muted)]">
-                <span>Scroll to explore</span>
-                <ChevronDown className="w-4 h-4 text-[var(--primary)] animate-bounce" />
+              <div className="flex flex-col items-center gap-1.5 text-[13px] font-mono uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                <span>Scroll</span>
+                <div className="relative w-px h-10 bg-[var(--vermilion)]/35" aria-hidden="true">
+                  <span className="scroll-dot absolute -left-[3px] top-0 w-[7px] h-[7px] rounded-full bg-[var(--vermilion)]" />
+                </div>
               </div>
             </div>
 
