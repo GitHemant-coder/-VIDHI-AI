@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 from app.services.embedding_service import get_embedding_service
+from app.services.json_fallback_retriever import search_json_sections
 from app.services.vector_store import get_legal_sections_collection, BSA_COLLECTION_NAME
 
 logger = logging.getLogger(__name__)
@@ -48,10 +49,12 @@ def retrieve_bsa(
     t_start = time.perf_counter()
     try:
         enhanced_q = enhance_bsa_query(query)
+        bsa_collection = get_legal_sections_collection(collection_name=collection_name)
+        if bsa_collection.count() == 0:
+            return search_json_sections("bsa", enhanced_q, top_k=top_k)
+
         embedding_service = get_embedding_service()
         query_emb = embedding_service.encode_queries(enhanced_q)
-
-        bsa_collection = get_legal_sections_collection(collection_name=collection_name)
 
         n_search = max(top_k * 3, 15)
         results = bsa_collection.query(

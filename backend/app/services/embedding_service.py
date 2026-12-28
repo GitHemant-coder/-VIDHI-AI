@@ -1,6 +1,6 @@
 import os
 import math
-from typing import List
+from typing import List, Union
 from google import genai
 from google.genai import types
 
@@ -80,20 +80,30 @@ class EmbeddingService:
     def encode_query(self, text: str) -> List[float]:
         return embed_query(text)
 
+    def encode_queries(self, texts: Union[str, List[str]]) -> Union[List[float], List[List[float]]]:
+        if isinstance(texts, str):
+            return embed_query(texts)
+        return [embed_query(t) for t in texts]
+
     def encode_passage(self, text: str) -> List[float]:
         return embed_passage(text)
 
-    def encode_passages(self, texts: List[str], batch_size: int = 50) -> List[List[float]]:
+    def encode_passages(self, texts: Union[str, List[str]], batch_size: int = 50) -> Union[List[float], List[List[float]]]:
+        if isinstance(texts, str):
+            return embed_passage(texts)
         return embed_passages(texts, batch_size=batch_size)
 
     def embed_query(self, text: str) -> List[float]:
         return embed_query(text)
 
+    def embed_queries(self, texts: Union[str, List[str]]) -> Union[List[float], List[List[float]]]:
+        return self.encode_queries(texts)
+
     def embed_passage(self, text: str) -> List[float]:
         return embed_passage(text)
 
-    def embed_passages(self, texts: List[str], batch_size: int = 50) -> List[List[float]]:
-        return embed_passages(texts, batch_size=batch_size)
+    def embed_passages(self, texts: Union[str, List[str]], batch_size: int = 50) -> Union[List[float], List[List[float]]]:
+        return self.encode_passages(texts, batch_size=batch_size)
 
 
 embedding_service = EmbeddingService()

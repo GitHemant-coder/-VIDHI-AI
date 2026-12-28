@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 
 from app.services.embedding_service import get_embedding_service, EmbeddingService
+from app.services.json_fallback_retriever import search_json_sections
 from app.services.offence_aliases import labels_for_title
 from app.services.vector_store import get_legal_sections_collection, DEFAULT_COLLECTION_NAME, DEFAULT_DB_PATH
 
@@ -117,8 +118,12 @@ def search_legal_sections(
         embedding_service = get_embedding_service()
 
     expanded_query = expand_multilingual_legal_query(query)
-    query_embedding = embedding_service.encode_queries(expanded_query)
     collection = get_legal_sections_collection(collection_name=collection_name, db_path=db_path)
+
+    if collection.count() == 0:
+        return search_json_sections("bns", expanded_query, top_k=top_k)
+
+    query_embedding = embedding_service.encode_queries(expanded_query)
 
     n_candidates = max(top_k * CANDIDATE_MULTIPLIER, MIN_CANDIDATES)
     results = collection.query(
