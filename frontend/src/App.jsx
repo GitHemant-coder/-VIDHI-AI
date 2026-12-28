@@ -715,7 +715,7 @@ export default function App() {
           role="status"
           aria-live="polite"
           style={{ zIndex: 'var(--z-toast)' }}
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:bottom-auto md:top-20 md:right-4 w-[calc(100vw-2rem)] max-w-sm rounded-2xl glass-panel border border-[var(--accent)]/40 px-4 py-3 text-sm text-[var(--ink)] shadow-lg"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:bottom-auto md:top-20 md:right-4 w-full max-w-[calc(100%-24px)] sm:max-w-sm rounded-2xl glass-panel border border-[var(--accent)]/40 px-4 py-3 text-sm text-[var(--ink)] shadow-lg"
         >
           {coldStartMessage}
         </div>

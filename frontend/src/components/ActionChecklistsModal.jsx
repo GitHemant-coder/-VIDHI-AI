@@ -166,7 +166,7 @@ export const ActionChecklistsModal = ({
       aria-modal="true"
       aria-labelledby="action-checklists-title"
     >
-      <div className="relative w-full max-w-4xl rounded-2xl glass-panel border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative w-full vidhi-modal-shell frosted-panel rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col max-h-[92vh] min-w-0">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-white/10 bg-[#0B0F17]/95">
           <div className="flex items-center gap-3 min-w-0">
@@ -234,7 +234,7 @@ export const ActionChecklistsModal = ({
         <div className="p-5 sm:p-6 overflow-y-auto bg-[#080C14]/90 flex-1 custom-scrollbar">
           {!selectedScenario ? (
             /* Scenario Selector Grid */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] gap-4">
               {ACTION_SCENARIOS.map((scenario) => {
                 const Icon = ICON_MAP[scenario.iconName] || ShieldAlert;
                 const accent = ACCENT_STYLES[scenario.accentColor] || ACCENT_STYLES.amber;

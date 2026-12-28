@@ -119,7 +119,7 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6 bg-black/85 backdrop-blur-xl animate-fade-in font-sans">
-      <div className="relative w-full max-w-5xl h-[92vh] sm:h-[88vh] flex flex-col rounded-2xl glass-panel border border-amber-500/30 shadow-2xl shadow-black overflow-hidden bg-[#080C14]">
+      <div className="relative w-full vidhi-modal-shell frosted-panel h-[92vh] sm:h-[88vh] flex flex-col rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden min-w-0">
         
         {/* ================================================================ */}
         {/* MODAL HEADER */}

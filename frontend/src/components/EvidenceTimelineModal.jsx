@@ -342,7 +342,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/70 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-6xl my-6 bg-[#0B0F17]/95 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-[#F7F4EB]">
+      <div className="relative w-full vidhi-modal-shell frosted-panel my-6 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-[#F7F4EB] min-w-0">
         
         {/* ═══════════════ MODAL HEADER ═══════════════ */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#070A0F]/90 sticky top-0 z-20">

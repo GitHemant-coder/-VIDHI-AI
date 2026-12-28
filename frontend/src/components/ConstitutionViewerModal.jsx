@@ -14,7 +14,7 @@ export const ConstitutionViewerModal = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-xl animate-fade-in">
-      <div className="relative w-full max-w-6xl h-[92vh] flex flex-col rounded-2xl glass-panel border border-amber-500/30 shadow-2xl shadow-black overflow-hidden">
+      <div className="relative w-full vidhi-modal-shell frosted-panel h-[92vh] flex flex-col rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden min-w-0">
         
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#0B0F17]/90">

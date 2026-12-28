@@ -449,7 +449,7 @@ export const EFIRAssistantModal = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8 bg-black/80 backdrop-blur-md animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-4xl min-h-[600px] max-h-[90vh] flex flex-col rounded-2xl bg-[#0B101B] border border-amber-500/25 shadow-2xl overflow-hidden">
+      <div className="relative w-full vidhi-modal-shell frosted-panel min-h-[600px] max-h-[90vh] flex flex-col rounded-2xl border border-amber-500/25 shadow-2xl overflow-hidden min-w-0">
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-gradient-to-r from-amber-950/30 via-transparent to-transparent">

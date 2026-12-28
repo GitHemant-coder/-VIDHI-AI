@@ -68,7 +68,7 @@ export const UserProfileModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-2xl animate-fade-in">
-      <div className="relative w-full max-w-lg rounded-2xl glass-panel border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col bg-[#070A0F]/95">
+      <div className="relative w-full vidhi-modal-shell frosted-panel max-w-lg rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col min-w-0">
         
         {/* Top gold accent rim */}
         <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />

@@ -6,7 +6,7 @@ export const ConstitutionVideoModal = ({ isOpen, onClose, onOpenDoc }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-2xl animate-fade-in">
-      <div className="relative w-full max-w-4xl rounded-2xl glass-panel border border-amber-500/40 shadow-2xl shadow-black overflow-hidden flex flex-col">
+      <div className="relative w-full vidhi-modal-shell frosted-panel rounded-2xl border border-amber-500/40 shadow-2xl shadow-black overflow-hidden flex flex-col min-w-0">
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#0B0F17]/90">

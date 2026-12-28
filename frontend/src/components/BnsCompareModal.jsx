@@ -169,7 +169,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6 bg-black/85 backdrop-blur-xl animate-fade-in font-sans">
       <div 
         ref={containerRef}
-        className="relative w-full max-w-6xl h-[94vh] sm:h-[90vh] flex flex-col rounded-2xl glass-panel border border-amber-500/30 shadow-2xl shadow-black overflow-hidden bg-[#080C14]"
+        className="relative w-full vidhi-modal-shell frosted-panel h-[94vh] sm:h-[90vh] flex flex-col rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden min-w-0"
       >
         
         {/* ================================================================ */}
