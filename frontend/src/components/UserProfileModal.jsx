@@ -145,7 +145,7 @@ export const UserProfileModal = ({
           </div>
 
           {/* Session & Security Overview */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-[#0C121D] to-[#080C14] border border-amber-500/20 space-y-3">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-[#27221C] to-[#231F1A] border border-amber-500/20 space-y-3">
             <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-legal-gold">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <span>Session & Security Status</span>
@@ -231,7 +231,7 @@ export const UserProfileModal = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 px-6 border-t border-white/10 bg-[#0B0F17]/95 flex items-center justify-between gap-3">
+        <div className="p-4 px-6 border-t border-white/10 bg-[#1D1915]/95 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}

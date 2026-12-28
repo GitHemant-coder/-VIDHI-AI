@@ -368,7 +368,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
         </div>
 
         {/* Security Footnote */}
-        <div className="px-6 py-3 border-t border-white/10 bg-[#0B0F17]/95 flex items-center justify-center gap-2 text-[10px] text-legal-ivory/40">
+        <div className="px-6 py-3 border-t border-white/10 bg-[#1D1915]/95 flex items-center justify-center gap-2 text-[10px] text-legal-ivory/40">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400/80" />
           <span>256-Bit Encrypted Session · Strict Privacy</span>
         </div>

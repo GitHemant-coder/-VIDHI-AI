@@ -175,7 +175,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
         {/* ================================================================ */}
         {/* MODAL HEADER */}
         {/* ================================================================ */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-white/10 bg-[#0B0F17]/95 shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-white/10 bg-[#1D1915]/95 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-legal-gold">
               <Scale className="w-4 h-4" />
@@ -207,7 +207,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
         {/* ================================================================ */}
         {/* SECTION SELECTORS TOOLBAR */}
         {/* ================================================================ */}
-        <div className="p-4 sm:p-6 pb-4 border-b border-white/10 bg-[#090D15]/90 space-y-4 shrink-0">
+        <div className="p-4 sm:p-6 pb-4 border-b border-white/10 bg-[#211C18]/90 space-y-4 shrink-0">
           
           {/* Dual Inputs Grid with Swap & Action Buttons */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
@@ -246,7 +246,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
               {/* Suggestions Dropdown for A */}
               {showSuggestionsA && suggestionsA.length > 0 && (
                 <div 
-                  className="absolute left-0 right-0 top-full mt-1 py-1.5 rounded-xl glass-panel border border-amber-400/30 shadow-2xl z-30 max-h-52 overflow-y-auto bg-[#0B0F17]"
+                  className="absolute left-0 right-0 top-full mt-1 py-1.5 rounded-xl glass-panel border border-amber-400/30 shadow-2xl z-30 max-h-52 overflow-y-auto bg-[#1D1915]"
                   onMouseLeave={() => setShowSuggestionsA(false)}
                 >
                   {suggestionsA.map((s) => (
@@ -313,7 +313,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
               {/* Suggestions Dropdown for B */}
               {showSuggestionsB && suggestionsB.length > 0 && (
                 <div 
-                  className="absolute left-0 right-0 top-full mt-1 py-1.5 rounded-xl glass-panel border border-amber-400/30 shadow-2xl z-30 max-h-52 overflow-y-auto bg-[#0B0F17]"
+                  className="absolute left-0 right-0 top-full mt-1 py-1.5 rounded-xl glass-panel border border-amber-400/30 shadow-2xl z-30 max-h-52 overflow-y-auto bg-[#1D1915]"
                   onMouseLeave={() => setShowSuggestionsB(false)}
                 >
                   {suggestionsB.map((s) => (
@@ -392,7 +392,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
         {/* ================================================================ */}
         {/* COMPARISON CONTENT DISPLAY */}
         {/* ================================================================ */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#080C14]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#231F1A]">
           
           {/* Error Banner */}
           {errorMessage && (

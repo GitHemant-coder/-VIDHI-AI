@@ -26,7 +26,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
       status: "Validated & Vector Indexed",
       sections: "170 Sections · Law of Evidence",
       description: "Replaces the Indian Evidence Act, 1872. Expands rules of admissibility for digital records, server logs, electronic certificates (Sec 63), confessions, and burden of proof.",
-      badgeColor: "bg-cyan-500/10 text-cyan-300 border-cyan-500/30",
+      badgeColor: "bg-amber-500/10 text-amber-300 border-amber-500/30",
       hasBsaAction: true,
     },
     {
@@ -52,7 +52,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
       <div className="relative w-full vidhi-modal-shell frosted-panel rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col max-h-[90vh] min-w-0">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#0B0F17]/95">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#1D1915]/95">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
               <Database className="w-4 h-4 text-legal-gold" />
@@ -76,7 +76,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto space-y-4 bg-[#080C14]/90">
+        <div className="p-6 overflow-y-auto space-y-4 bg-[#231F1A]/90">
           
           <div className="grid grid-cols-1 gap-3.5">
             {sources.map((item, idx) => (
@@ -135,7 +135,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                         onClose();
                         if (onOpenBsaExplorer) onOpenBsaExplorer();
                       }}
-                      className="flex items-center gap-1 text-cyan-300 hover:text-cyan-200 text-xs font-medium transition-colors"
+                      className="flex items-center gap-1 text-amber-300 hover:text-amber-200 text-xs font-medium transition-colors"
                     >
                       <span>Explore BSA</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />

@@ -140,8 +140,8 @@ export function Sidebar({
           icon: FileText,
           action: onOpenBsaExplorer,
           badge: '170',
-          badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
-          accent: 'text-cyan-300'
+          badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          accent: 'text-amber-300'
         },
         {
           id: 'compare',
@@ -179,7 +179,7 @@ export function Sidebar({
           icon: Clock,
           action: onOpenTimeline,
           badge: null,
-          accent: 'text-indigo-300'
+          accent: 'text-amber-300'
         },
         {
           id: 'efir',
@@ -214,7 +214,7 @@ export function Sidebar({
       
       {/* Top Drawer Header (Only visible on mobile slide-out drawer) */}
       {isDrawer && (
-        <div className="p-4 border-b border-white/10 flex items-center justify-between bg-[#070A0F]">
+        <div className="p-4 border-b border-white/10 flex items-center justify-between bg-[#1A1612]">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500/20 to-transparent border border-amber-500/30 flex items-center justify-center text-amber-200">
               <Scale className="w-4 h-4 text-legal-gold" />
@@ -313,7 +313,7 @@ export function Sidebar({
                     {isCollapsed && !isDrawer && (
                       <div 
                         role="tooltip"
-                        className="absolute left-full ml-3 px-3 py-1.5 rounded-lg bg-[#070A0F] border border-white/15 text-xs text-legal-ivory shadow-2xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity z-50 flex items-center gap-2"
+                        className="absolute left-full ml-3 px-3 py-1.5 rounded-lg bg-[#1A1612] border border-white/15 text-xs text-legal-ivory shadow-2xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity z-50 flex items-center gap-2"
                       >
                         <span className="font-sans font-medium">{item.label}</span>
                         {item.badge && (
@@ -384,7 +384,7 @@ export function Sidebar({
           />
 
           {/* Drawer Panel */}
-          <div className="relative w-72 max-w-[85vw] h-full bg-[#0B0F17] border-r border-white/15 shadow-2xl z-10 flex flex-col animate-slide-right">
+          <div className="relative w-72 max-w-[85vw] h-full bg-[#1D1915] border-r border-white/15 shadow-2xl z-10 flex flex-col animate-slide-right">
             {renderNavContent(true)}
           </div>
         </div>

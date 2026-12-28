@@ -46,9 +46,9 @@ const ACCENT_STYLES = {
     hoverBorder: 'hover:border-emerald-400/40'
   },
   cyan: {
-    badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
-    iconBg: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300',
-    hoverBorder: 'hover:border-cyan-400/40'
+    badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    iconBg: 'bg-amber-500/10 border-amber-500/30 text-amber-300',
+    hoverBorder: 'hover:border-amber-400/40'
   },
   purple: {
     badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
@@ -168,7 +168,7 @@ export const ActionChecklistsModal = ({
     >
       <div className="relative w-full vidhi-modal-shell frosted-panel rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col max-h-[92vh] min-w-0">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-white/10 bg-[#0B0F17]/95">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-white/10 bg-[#1D1915]/95">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
               <ListChecks className="w-5 h-5 text-legal-gold" />
@@ -231,7 +231,7 @@ export const ActionChecklistsModal = ({
         </div>
 
         {/* Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto bg-[#080C14]/90 flex-1 custom-scrollbar">
+        <div className="p-5 sm:p-6 overflow-y-auto bg-[#231F1A]/90 flex-1 custom-scrollbar">
           {!selectedScenario ? (
             /* Scenario Selector Grid */
             <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] gap-4">

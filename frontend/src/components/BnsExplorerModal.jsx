@@ -127,7 +127,7 @@ export const BnsExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
         {/* ================================================================ */}
         {/* MODAL HEADER */}
         {/* ================================================================ */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-white/10 bg-[#0B0F17]/95 shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-white/10 bg-[#1D1915]/95 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-legal-gold">
               <BookOpen className="w-4 h-4" />
@@ -163,7 +163,7 @@ export const BnsExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
           <div className="flex-1 flex flex-col overflow-hidden">
             
             {/* Search Controls Toolbar */}
-            <div className="p-4 sm:p-6 pb-3 border-b border-white/5 bg-[#090D15]/80 space-y-3 shrink-0">
+            <div className="p-4 sm:p-6 pb-3 border-b border-white/5 bg-[#211C18]/80 space-y-3 shrink-0">
               <div className="relative flex items-center">
                 <Search className="absolute left-3.5 w-4 h-4 text-legal-ivory/40 pointer-events-none" />
                 <input
@@ -228,7 +228,7 @@ export const BnsExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
             </div>
 
             {/* Section Cards Grid Area */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#080C14]">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#231F1A]">
               {errorMessage && (
                 <div className="p-4 mb-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
                   {errorMessage}
@@ -322,10 +322,10 @@ export const BnsExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
           /* ================================================================ */
           /* VIEW 2: COMPLETE SECTION DETAIL VIEW */
           /* ================================================================ */
-          <div className="flex-1 flex flex-col overflow-hidden bg-[#080C14]">
+          <div className="flex-1 flex flex-col overflow-hidden bg-[#231F1A]">
             
             {/* Top Navigation Bar in Detail View */}
-            <div className="px-5 sm:px-6 py-3 border-b border-white/10 bg-[#090D15]/90 flex items-center justify-between gap-2 shrink-0">
+            <div className="px-5 sm:px-6 py-3 border-b border-white/10 bg-[#211C18]/90 flex items-center justify-between gap-2 shrink-0">
               <button
                 onClick={handleBackToList}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg glass-panel hover:bg-white/10 text-xs font-medium text-legal-ivory/90 hover:text-white border border-white/10 transition-colors"

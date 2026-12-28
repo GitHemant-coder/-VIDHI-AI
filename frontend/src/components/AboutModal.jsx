@@ -9,7 +9,7 @@ export const AboutModal = ({ isOpen, onClose }) => {
       <div className="relative w-full vidhi-modal-shell frosted-panel rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col max-h-[90vh] min-w-0">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#0B0F17]/95">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#1D1915]/95">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
               <Scale className="w-4 h-4 text-legal-gold" />
@@ -33,7 +33,7 @@ export const AboutModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto space-y-4 bg-[#080C14]/90 text-xs sm:text-sm text-legal-ivory/80 leading-relaxed">
+        <div className="p-6 overflow-y-auto space-y-4 bg-[#231F1A]/90 text-xs sm:text-sm text-legal-ivory/80 leading-relaxed">
           
           <div className="p-4 rounded-xl glass-panel-subtle border border-amber-400/20">
             <h3 className="font-serif text-base font-semibold text-legal-ivory mb-1">

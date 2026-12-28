@@ -345,17 +345,17 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
       <div className="relative w-full vidhi-modal-shell frosted-panel my-6 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-[#F7F4EB] min-w-0">
         
         {/* ═══════════════ MODAL HEADER ═══════════════ */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#070A0F]/90 sticky top-0 z-20">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#1A1612]/90 sticky top-0 z-20">
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 via-purple-900/10 to-transparent border border-indigo-500/30 flex items-center justify-center text-indigo-300 shadow-md">
-              <Clock className="w-5 h-5 text-indigo-300" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 via-purple-900/10 to-transparent border border-amber-500/30 flex items-center justify-center text-amber-300 shadow-md">
+              <Clock className="w-5 h-5 text-amber-300" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-serif text-lg sm:text-xl font-bold tracking-wide text-legal-ivory">
                   EVIDENCE TIMELINE BUILDER
                 </h2>
-                <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold">
+                <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
                   Chronology &amp; Discrepancy Analysis
                 </span>
               </div>
@@ -390,7 +390,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
         </div>
 
         {/* ═══════════════ MODAL BODY ═══════════════ */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-6 bg-gradient-to-b from-[#0B0F17] via-[#080C14] to-[#06090F]">
+        <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-6 bg-gradient-to-b from-[#1D1915] via-[#231F1A] to-[#1A1612]">
 
           {/* Privacy & Security Banner */}
           <div className="flex items-start gap-3 p-3.5 rounded-xl bg-black/40 border border-amber-500/20 text-xs text-legal-ivory/70">
@@ -447,13 +447,13 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
               {/* Document Upload Area */}
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-legal-ivory uppercase tracking-wider flex items-center gap-1.5">
-                  <UploadCloud className="w-3.5 h-3.5 text-indigo-400" />
+                  <UploadCloud className="w-3.5 h-3.5 text-amber-400" />
                   2. Upload Supporting Legal Documents (Optional, Text-Based PDF or TXT)
                 </label>
                 
                 <div 
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-white/15 hover:border-indigo-400/40 rounded-xl p-6 text-center cursor-pointer bg-black/20 hover:bg-black/30 transition-all"
+                  className="border-2 border-dashed border-white/15 hover:border-amber-400/40 rounded-xl p-6 text-center cursor-pointer bg-black/20 hover:bg-black/30 transition-all"
                 >
                   <input
                     ref={fileInputRef}
@@ -463,7 +463,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                     onChange={handleFileSelect}
                     className="hidden"
                   />
-                  <UploadCloud className="w-8 h-8 text-indigo-300/80 mx-auto mb-2" />
+                  <UploadCloud className="w-8 h-8 text-amber-300/80 mx-auto mb-2" />
                   <p className="text-sm font-medium text-legal-ivory">
                     Click or drag &amp; drop PDF / TXT documents here
                   </p>
@@ -478,9 +478,9 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                     {selectedFiles.map((f, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-950/30 border border-indigo-500/30 text-xs text-indigo-200"
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-950/30 border border-amber-500/30 text-xs text-amber-200"
                       >
-                        <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span className="truncate max-w-[200px]">{f.name}</span>
                         <span className="text-[10px] font-mono text-legal-ivory/40">
                           {(f.size / 1024).toFixed(1)} KB
@@ -491,7 +491,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                             e.stopPropagation();
                             removeFile(idx);
                           }}
-                          className="text-indigo-300 hover:text-rose-400 transition-colors ml-1"
+                          className="text-amber-300 hover:text-rose-400 transition-colors ml-1"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -575,7 +575,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                     <span className="font-serif text-base font-bold text-legal-ivory">
                       Extracted Chronology Overview
                     </span>
-                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
                       {totalEventCount} Total Events
                     </span>
                     <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
@@ -669,11 +669,11 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                     onClick={() => setActiveTab('questions')}
                     className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                       activeTab === 'questions'
-                        ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-500/40'
+                        ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
                         : 'text-legal-ivory/70 hover:text-white hover:bg-white/5'
                     }`}
                   >
-                    <HelpCircle className="w-3.5 h-3.5 text-indigo-300" />
+                    <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
                     <span>Clarification Prompts ({timelineData.clarification_questions.length})</span>
                   </button>
                 )}
@@ -689,7 +689,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                   }}
                   className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ml-auto ${
                     activeTab === 'provisions'
-                      ? 'bg-gradient-to-r from-amber-500/20 to-indigo-500/20 text-legal-gold border border-amber-500/40'
+                      ? 'bg-gradient-to-r from-amber-500/20 to-amber-500/20 text-legal-gold border border-amber-500/40'
                       : 'bg-white/5 hover:bg-white/10 text-legal-gold/90 border border-amber-500/20'
                   }`}
                 >
@@ -720,7 +720,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                       {timelineData.chronological_events.map((event, index) => (
                         <div key={event.id || index} className="relative group">
                           {/* Timeline node */}
-                          <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-4 h-4 rounded-full bg-[#080C14] border-2 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.5)] flex items-center justify-center">
+                          <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-4 h-4 rounded-full bg-[#231F1A] border-2 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.5)] flex items-center justify-center">
                             <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                           </div>
 
@@ -741,7 +741,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                                     ? 'bg-amber-500/10 text-amber-300 border-amber-500/20'
                                     : event.source_type === 'user_added'
                                     ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
-                                    : 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20'
+                                    : 'bg-amber-500/10 text-amber-300 border-amber-500/20'
                                 }`}>
                                   {event.source_type === 'user_reported' ? 'User-reported' :
                                    event.source_type === 'user_added' ? 'User-added' :
@@ -929,10 +929,10 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                   {timelineData.clarification_questions.map((q, idx) => (
                     <div
                       key={q.id || idx}
-                      className="p-4 rounded-xl glass-panel border border-indigo-500/30 bg-indigo-950/10 space-y-1.5"
+                      className="p-4 rounded-xl glass-panel border border-amber-500/30 bg-amber-950/10 space-y-1.5"
                     >
                       <div className="flex items-start gap-2">
-                        <span className="font-mono text-xs font-bold text-indigo-300 shrink-0 mt-0.5">
+                        <span className="font-mono text-xs font-bold text-amber-300 shrink-0 mt-0.5">
                           Q{idx + 1}.
                         </span>
                         <div className="space-y-1">
@@ -996,7 +996,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                         onClick={() => setActiveLawTab('bsa')}
                         className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                           activeLawTab === 'bsa'
-                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                             : 'text-legal-ivory/60 hover:text-white'
                         }`}
                       >
@@ -1079,12 +1079,12 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                             <p className="text-xs text-legal-ivory/50 italic">No specific BSA evidence provisions retrieved.</p>
                           ) : (
                             provisionsData.bsa_provisions.map((item, idx) => (
-                              <div key={idx} className="p-4 rounded-xl glass-panel border border-cyan-400/30 bg-black/40 space-y-2">
+                              <div key={idx} className="p-4 rounded-xl glass-panel border border-amber-400/30 bg-black/40 space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
                                     BSA Section {item.section_number}
                                   </span>
-                                  <span className="text-[10px] text-cyan-300">
+                                  <span className="text-[10px] text-amber-300">
                                     Bharatiya Sakshya Adhiniyam, 2023
                                   </span>
                                 </div>
@@ -1094,7 +1094,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
                                 <p className="text-xs text-legal-ivory/80 font-sans italic bg-black/30 p-2.5 rounded-lg border border-white/5">
                                   "{item.text_excerpt}"
                                 </p>
-                                <p className="text-[11px] text-cyan-300/90 font-sans">
+                                <p className="text-[11px] text-amber-300/90 font-sans">
                                   Relevance: {item.relevance_reason}
                                 </p>
                               </div>
@@ -1125,9 +1125,9 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
         </div>
 
         {/* ═══════════════ MODAL FOOTER ═══════════════ */}
-        <div className="px-6 py-3 border-t border-white/10 bg-[#070A0F]/95 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/50 shrink-0">
+        <div className="px-6 py-3 border-t border-white/10 bg-[#1A1612]/95 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/50 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
             <span>VIDHI Timeline • In-Memory Processing • No Permanent Personal Storage</span>
           </div>
           <div className="flex items-center gap-3">
@@ -1142,7 +1142,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
       {/* ═══════════════ EDIT EVENT MODAL ═══════════════ */}
       {isEditingEvent && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-lg p-6 rounded-2xl glass-panel border border-white/15 bg-[#0B0F17] text-legal-ivory space-y-4">
+          <div className="w-full max-w-lg p-6 rounded-2xl glass-panel border border-white/15 bg-[#1D1915] text-legal-ivory space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-serif text-base font-bold text-legal-gold">
                 Edit Timeline Event
@@ -1240,7 +1240,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
       {/* ═══════════════ ADD EVENT MODAL ═══════════════ */}
       {isAddingEvent && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-lg p-6 rounded-2xl glass-panel border border-white/15 bg-[#0B0F17] text-legal-ivory space-y-4">
+          <div className="w-full max-w-lg p-6 rounded-2xl glass-panel border border-white/15 bg-[#1D1915] text-legal-ivory space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-serif text-base font-bold text-emerald-300">
                 Add Manual Event to Timeline
@@ -1336,7 +1336,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
       {/* ═══════════════ RESET CONFIRMATION MODAL ═══════════════ */}
       {confirmResetOpen && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-sm p-6 rounded-2xl glass-panel border border-rose-500/30 bg-[#0B0F17] text-legal-ivory space-y-4">
+          <div className="w-full max-w-sm p-6 rounded-2xl glass-panel border border-rose-500/30 bg-[#1D1915] text-legal-ivory space-y-4">
             <div className="flex items-center gap-2 text-rose-400">
               <AlertTriangle className="w-5 h-5" />
               <h3 className="font-serif text-base font-bold">Reset Timeline?</h3>

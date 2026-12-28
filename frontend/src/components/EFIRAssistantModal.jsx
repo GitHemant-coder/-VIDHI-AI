@@ -132,7 +132,7 @@ const getGuideSteps = (searchTerm, setSearchTerm, onJumpToStep) => [
               <p className="text-legal-ivory/70">Central statewide portal for filing e-Complaints across all police jurisdictions in Maharashtra.</p>
             </div>
             <div className="p-2.5 rounded-lg bg-black/40 border border-white/10">
-              <span className="font-semibold text-blue-200 block mb-1">Police-Unit-Specific Online Services</span>
+              <span className="font-semibold text-amber-200 block mb-1">Police-Unit-Specific Online Services</span>
               <p className="text-legal-ivory/70">Individual city commissionerates (e.g. Mumbai, Pune) offering direct local citizen services & lost/found reports.</p>
             </div>
           </div>
@@ -544,7 +544,7 @@ export const EFIRAssistantModal = ({ isOpen, onClose }) => {
               
               {/* Special Before You Start Card (Only on Step 1) */}
               {currentStep === 1 && (
-                <div className="p-5 rounded-xl bg-[#080C14] border border-amber-500/30 space-y-4">
+                <div className="p-5 rounded-xl bg-[#231F1A] border border-amber-500/30 space-y-4">
                   <h3 className="text-sm font-bold text-legal-gold uppercase tracking-wider flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5" />
                     Before You Start

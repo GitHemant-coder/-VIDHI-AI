@@ -452,7 +452,7 @@ export const AskVidhiModal = ({
       <div className="relative w-full vidhi-modal-shell frosted-panel h-[94vh] rounded-2xl border border-amber-500/30 shadow-2xl shadow-black overflow-hidden flex flex-col min-w-0">
 
         {/* ═══════════════ HEADER ═══════════════ */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-white/10 bg-[#0B0F17]/95 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-white/10 bg-[#1D1915]/95 shrink-0">
 
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 via-amber-900/10 to-transparent border border-amber-500/30 flex items-center justify-center shadow-md">
@@ -534,7 +534,7 @@ export const AskVidhiModal = ({
         </div>
 
         {/* ═══════════════ NAVIGATION TABS ═══════════════ */}
-        <div className="flex items-center px-4 sm:px-6 py-2 border-b border-white/5 bg-[#090D15]/90 gap-2 shrink-0 overflow-x-auto">
+        <div className="flex items-center px-4 sm:px-6 py-2 border-b border-white/5 bg-[#211C18]/90 gap-2 shrink-0 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('ask')}
@@ -589,7 +589,7 @@ export const AskVidhiModal = ({
         </div>
 
         {/* ═══════════════ TAB BODY ═══════════════ */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 bg-gradient-to-b from-[#080C14] to-[#06090F]">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 bg-gradient-to-b from-[#231F1A] to-[#1A1612]">
 
           {/* ══════════════════════════════════════════════════════════ */}
           {/* TAB 1: ASK LAW (BNS · BNSS · BSA)                           */}
@@ -821,14 +821,14 @@ export const AskVidhiModal = ({
 
                   {/* ── Constitution Scope Notice & Document Access ───────────── */}
                   {askResult.scope === 'constitution' && (
-                    <div className="p-4 rounded-2xl glass-panel border border-blue-400/40 bg-gradient-to-br from-blue-950/25 via-[#0B0F17]/90 to-[#070A0F] shadow-lg shadow-blue-950/20 space-y-3">
+                    <div className="p-4 rounded-2xl glass-panel border border-amber-400/40 bg-gradient-to-br from-amber-950/25 via-[#1D1915]/90 to-[#1A1612] shadow-lg shadow-amber-950/20 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-6 h-6 rounded-lg bg-blue-500/20 border border-blue-500/40 flex items-center justify-center">
-                            <BookOpen className="w-3.5 h-3.5 text-blue-300" />
+                          <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                            <BookOpen className="w-3.5 h-3.5 text-amber-300" />
                           </div>
                           <div>
-                            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-300 block">
+                            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-amber-300 block">
                               The Constitution of India
                             </span>
                             <span className="text-[10px] text-legal-ivory/50 font-sans">
@@ -837,7 +837,7 @@ export const AskVidhiModal = ({
                           </div>
                         </div>
 
-                        <span className="text-[9px] font-mono px-2.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                        <span className="text-[9px] font-mono px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
                           Viewer Available
                         </span>
                       </div>
@@ -850,9 +850,9 @@ export const AskVidhiModal = ({
                               onClose();
                               onOpenConstitutionDoc();
                             }}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-xs font-semibold text-blue-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-semibold text-amber-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
                           >
-                            <BookOpen className="w-4 h-4 text-blue-300" />
+                            <BookOpen className="w-4 h-4 text-amber-300" />
                             <span>Open Constitution Viewer</span>
                           </button>
                         )}
@@ -871,7 +871,7 @@ export const AskVidhiModal = ({
 
                   {/* ── Dynamic Legal Source Banner & Primary Source Card ───────── */}
                   {askResult.sources && askResult.sources.length > 0 && (
-                    <div className="p-4 rounded-2xl glass-panel border border-amber-400/40 bg-gradient-to-br from-amber-950/25 via-[#0B0F17]/90 to-[#070A0F] shadow-lg shadow-amber-950/20 space-y-3">
+                    <div className="p-4 rounded-2xl glass-panel border border-amber-400/40 bg-gradient-to-br from-amber-950/25 via-[#1D1915]/90 to-[#1A1612] shadow-lg shadow-amber-950/20 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
                         <div className="flex items-center gap-2.5">
                           <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
@@ -998,7 +998,7 @@ export const AskVidhiModal = ({
                   {/* ── Document-Grounded Answer Panel ───────────────────────── */}
                   <div className="rounded-2xl glass-panel border border-amber-400/30 overflow-hidden shadow-lg shadow-amber-950/20">
                     {/* Answer header */}
-                    <div className="px-4 sm:px-5 py-3 border-b border-white/10 bg-[#0B0F17]/80 flex items-center justify-between">
+                    <div className="px-4 sm:px-5 py-3 border-b border-white/10 bg-[#1D1915]/80 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
                           <MessageSquare className="w-3.5 h-3.5 text-legal-gold" />
@@ -1010,7 +1010,7 @@ export const AskVidhiModal = ({
 
                       <span className={`text-[9px] font-mono px-2 py-0.5 rounded border flex items-center gap-1 ${
                         askResult.scope === 'constitution'
-                          ? 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+                          ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                           : askResult.scope === 'out_of_scope'
                           ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
                           : askResult.scope === 'uncertain'
@@ -1096,7 +1096,7 @@ export const AskVidhiModal = ({
                             }`}
                           >
                             {/* Section card header & concise summary */}
-                            <div className="p-4 sm:p-5 bg-[#0B0F17]/60 space-y-3">
+                            <div className="p-4 sm:p-5 bg-[#1D1915]/60 space-y-3">
                               <div className="flex items-start justify-between gap-3">
                                 <div className="space-y-1.5 flex-1">
                                   <div className="flex flex-wrap items-center gap-2">
@@ -1278,7 +1278,7 @@ export const AskVidhiModal = ({
 
               {docAnalysisResult && (
                 <div className="space-y-4 animate-fade-in">
-                  <div className="rounded-2xl glass-panel border border-amber-400/30 bg-[#0B0F17]/90 overflow-hidden shadow-lg">
+                  <div className="rounded-2xl glass-panel border border-amber-400/30 bg-[#1D1915]/90 overflow-hidden shadow-lg">
                     <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-legal-gold" />
@@ -1408,7 +1408,7 @@ export const AskVidhiModal = ({
                   {bookmarksList.map(b => (
                     <div
                       key={b.id}
-                      className="p-4 rounded-xl glass-panel border border-amber-500/30 bg-[#0B0F17]/90 space-y-2.5"
+                      className="p-4 rounded-xl glass-panel border border-amber-500/30 bg-[#1D1915]/90 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -1463,7 +1463,7 @@ export const AskVidhiModal = ({
         </div>
 
         {/* ═══════════════ FOOTER ═══════════════ */}
-        <div className="px-6 py-3 border-t border-white/10 bg-[#0B0F17]/95 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/50 shrink-0">
+        <div className="px-6 py-3 border-t border-white/10 bg-[#1D1915]/95 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-legal-ivory/50 shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span>VIDHI RAG • Answers grounded in provided legal documents (BNS, BNSS &amp; BSA, 2023)</span>

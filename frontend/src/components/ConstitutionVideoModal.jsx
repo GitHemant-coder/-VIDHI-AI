@@ -9,7 +9,7 @@ export const ConstitutionVideoModal = ({ isOpen, onClose, onOpenDoc }) => {
       <div className="relative w-full vidhi-modal-shell frosted-panel rounded-2xl border border-amber-500/40 shadow-2xl shadow-black overflow-hidden flex flex-col min-w-0">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#0B0F17]/90">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#1D1915]/90">
           <div className="flex items-center gap-2.5">
             <Scale className="w-5 h-5 text-legal-gold" />
             <span className="text-sm font-serif font-bold text-legal-ivory tracking-wide">
@@ -28,7 +28,7 @@ export const ConstitutionVideoModal = ({ isOpen, onClose, onOpenDoc }) => {
         <div className="relative aspect-video w-full bg-[#05070B] flex flex-col items-center justify-center p-8 overflow-hidden group">
           
           {/* Ambient Background Aura */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-amber-900/20 via-black to-blue-950/20 opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-tr from-amber-900/20 via-black to-amber-950/20 opacity-60" />
           
           {/* Watermark Emblem */}
           <img 

@@ -68,29 +68,29 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full vidhi-modal-shell frosted-panel my-8 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-100 min-w-0">
+      <div className="relative w-full vidhi-modal-shell frosted-panel my-8 border border-stone-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-stone-100 min-w-0">
         
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90 sticky top-0 z-10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-800 bg-stone-900/90 sticky top-0 z-10">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-tr from-amber-500/20 to-indigo-500/20 border border-amber-500/30 text-amber-400">
+            <div className="p-2.5 rounded-xl bg-gradient-to-tr from-amber-500/20 to-amber-500/20 border border-amber-500/30 text-amber-400">
               <Scale className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
                 CRIMINAL CASE ANALYZER
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
                   3-Law Synthesis (BNS • BNSS • BSA)
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-stone-400">
                 Analyze a criminal scenario across substantive offences, procedure, and evidence law.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+            className="p-2 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800 transition-colors"
             title="Close"
           >
             <X className="w-5 h-5" />
@@ -109,8 +109,8 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
           </div>
 
           {/* Scenario Input Section */}
-          <div className="space-y-3 bg-slate-800/40 p-5 rounded-xl border border-slate-700/50">
-            <label className="block text-sm font-semibold text-slate-200">
+          <div className="space-y-3 bg-stone-800/40 p-5 rounded-xl border border-stone-700/50">
+            <label className="block text-sm font-semibold text-stone-200">
               Describe what happened:
             </label>
             <textarea
@@ -118,11 +118,11 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
               onChange={(e) => setScenario(e.target.value)}
               placeholder="Describe the incident in your own words (e.g., actions, injuries, stolen property, witnesses, CCTV footage, or arrest)..."
               rows={4}
-              className="w-full px-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 text-sm transition-all resize-y"
+              className="w-full px-4 py-3 rounded-xl bg-stone-900/80 border border-stone-700 text-stone-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 text-sm transition-all resize-y"
             />
             
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-stone-400">
                 {scenario.length} characters
               </span>
               
@@ -131,7 +131,7 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                   <button
                     type="button"
                     onClick={() => { setScenario(''); setResult(null); setError(null); }}
-                    className="px-3 py-2 text-xs text-slate-400 hover:text-slate-200 transition-colors"
+                    className="px-3 py-2 text-xs text-stone-400 hover:text-stone-200 transition-colors"
                   >
                     Clear
                   </button>
@@ -140,7 +140,7 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                   type="button"
                   onClick={handleAnalyze}
                   disabled={loading || !scenario.trim()}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold text-sm shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-stone-950 font-semibold text-sm shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
                 >
                   {loading ? (
                     <>
@@ -170,20 +170,20 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
             <div className="space-y-6">
               
               {/* Fact Breakdown Section */}
-              <div className="bg-slate-800/60 rounded-xl border border-slate-700/60 p-5 space-y-4">
-                <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-indigo-400" />
+              <div className="bg-stone-800/60 rounded-xl border border-stone-700/60 p-5 space-y-4">
+                <h3 className="text-sm font-bold text-stone-200 uppercase tracking-wider flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-amber-400" />
                   Fact Extraction & Categorization
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   {/* User Provided Facts */}
-                  <div className="p-3.5 rounded-lg bg-slate-900/60 border border-emerald-500/20 space-y-2">
+                  <div className="p-3.5 rounded-lg bg-stone-900/60 border border-emerald-500/20 space-y-2">
                     <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       User-Provided Facts
                     </span>
-                    <ul className="space-y-1 text-slate-300 list-disc list-inside">
+                    <ul className="space-y-1 text-stone-300 list-disc list-inside">
                       {result.fact_breakdown.user_provided_facts.map((f, i) => (
                         <li key={i}>{f}</li>
                       ))}
@@ -191,29 +191,29 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                   </div>
 
                   {/* Alleged Facts */}
-                  <div className="p-3.5 rounded-lg bg-slate-900/60 border border-amber-500/20 space-y-2">
+                  <div className="p-3.5 rounded-lg bg-stone-900/60 border border-amber-500/20 space-y-2">
                     <span className="font-semibold text-amber-400 flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5" />
                       Alleged / Reported
                     </span>
                     {result.fact_breakdown.alleged_facts.length > 0 ? (
-                      <ul className="space-y-1 text-slate-300 list-disc list-inside">
+                      <ul className="space-y-1 text-stone-300 list-disc list-inside">
                         {result.fact_breakdown.alleged_facts.map((f, i) => (
                           <li key={i}>{f}</li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-slate-500 italic">None explicitly separated as reported allegation.</p>
+                      <p className="text-stone-500 italic">None explicitly separated as reported allegation.</p>
                     )}
                   </div>
 
                   {/* Unknown / Missing Dimensions */}
-                  <div className="p-3.5 rounded-lg bg-slate-900/60 border border-indigo-500/20 space-y-2">
-                    <span className="font-semibold text-indigo-400 flex items-center gap-1.5">
+                  <div className="p-3.5 rounded-lg bg-stone-900/60 border border-amber-500/20 space-y-2">
+                    <span className="font-semibold text-amber-400 flex items-center gap-1.5">
                       <HelpCircle className="w-3.5 h-3.5" />
                       Unknown / Unmentioned
                     </span>
-                    <ul className="space-y-1 text-slate-400 list-disc list-inside">
+                    <ul className="space-y-1 text-stone-400 list-disc list-inside">
                       {result.fact_breakdown.unknown_or_missing_facts.map((f, i) => (
                         <li key={i}>{f}</li>
                       ))}
@@ -224,18 +224,18 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
 
               {/* Three Law Analysis Navigation Tabs */}
               <div className="space-y-4">
-                <div className="flex border-b border-slate-800 gap-2">
+                <div className="flex border-b border-stone-800 gap-2">
                   <button
                     onClick={() => setActiveLawTab('bns')}
                     className={`flex items-center gap-2 px-5 py-3 font-semibold text-sm border-b-2 transition-all cursor-pointer ${
                       activeLawTab === 'bns'
                         ? 'border-amber-400 text-amber-400 bg-amber-500/10 rounded-t-lg'
-                        : 'border-transparent text-slate-400 hover:text-slate-200'
+                        : 'border-transparent text-stone-400 hover:text-stone-200'
                     }`}
                   >
                     <Scale className="w-4 h-4" />
                     <span>⚖️ BNS 2023</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-stone-800 text-stone-300">
                       Offence & Punishment
                     </span>
                   </button>
@@ -244,13 +244,13 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                     onClick={() => setActiveLawTab('bnss')}
                     className={`flex items-center gap-2 px-5 py-3 font-semibold text-sm border-b-2 transition-all cursor-pointer ${
                       activeLawTab === 'bnss'
-                        ? 'border-indigo-400 text-indigo-400 bg-indigo-500/10 rounded-t-lg'
-                        : 'border-transparent text-slate-400 hover:text-slate-200'
+                        ? 'border-amber-400 text-amber-400 bg-amber-500/10 rounded-t-lg'
+                        : 'border-transparent text-stone-400 hover:text-stone-200'
                     }`}
                   >
                     <BookOpen className="w-4 h-4" />
                     <span>🏛️ BNSS 2023</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-stone-800 text-stone-300">
                       Criminal Procedure
                     </span>
                   </button>
@@ -260,12 +260,12 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                     className={`flex items-center gap-2 px-5 py-3 font-semibold text-sm border-b-2 transition-all cursor-pointer ${
                       activeLawTab === 'bsa'
                         ? 'border-emerald-400 text-emerald-400 bg-emerald-500/10 rounded-t-lg'
-                        : 'border-transparent text-slate-400 hover:text-slate-200'
+                        : 'border-transparent text-stone-400 hover:text-stone-200'
                     }`}
                   >
                     <Search className="w-4 h-4" />
                     <span>🔎 BSA 2023</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-stone-800 text-stone-300">
                       Evidence & Admissibility
                     </span>
                   </button>
@@ -273,7 +273,7 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
 
                 {/* Tab Content Display */}
                 {currentLaw && (
-                  <div className="space-y-4 bg-slate-800/40 p-5 rounded-xl border border-slate-700/60">
+                  <div className="space-y-4 bg-stone-800/40 p-5 rounded-xl border border-stone-700/60">
                     
                     {/* Law Header & Summary */}
                     <div className="space-y-2">
@@ -284,14 +284,14 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                         <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
                           currentLaw.has_relevant_provisions
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-slate-700 text-slate-400'
+                            : 'bg-stone-700 text-stone-400'
                         }`}>
                           {currentLaw.status_message}
                         </span>
                       </div>
 
                       {/* Explanation Section */}
-                      <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-700/70 text-sm text-slate-200 whitespace-pre-line leading-relaxed">
+                      <div className="p-4 rounded-xl bg-stone-900/80 border border-stone-700/70 text-sm text-stone-200 whitespace-pre-line leading-relaxed">
                         {currentLaw.summary_explanation}
                       </div>
                     </div>
@@ -299,7 +299,7 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                     {/* Retrieved Provisions Cards */}
                     {currentLaw.retrieved_provisions.length > 0 && (
                       <div className="space-y-3 pt-2">
-                        <h5 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <h5 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                           Retrieved Statutory Provisions ({currentLaw.retrieved_provisions.length})
                         </h5>
@@ -310,7 +310,7 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                             return (
                               <div
                                 key={prov.section_number}
-                                className="p-4 rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-slate-600 transition-all space-y-3"
+                                className="p-4 rounded-xl bg-stone-900/90 border border-stone-700/80 hover:border-stone-600 transition-all space-y-3"
                               >
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                   <div>
@@ -322,17 +322,17 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                                         {prov.section_title}
                                       </h6>
                                     </div>
-                                    <p className="text-xs text-slate-400 mt-1">
+                                    <p className="text-xs text-stone-400 mt-1">
                                       {prov.chapter_number ? `${prov.chapter_number} • ` : ''}{prov.chapter_title}
                                     </p>
                                   </div>
 
                                   <div className="flex items-center gap-2">
-                                    <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                                    <span className="text-[11px] px-2 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-700">
                                       {prov.source_badge}
                                     </span>
                                     {prov.source_pages && prov.source_pages.length > 0 && (
-                                      <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                                      <span className="text-[11px] px-2 py-0.5 rounded bg-stone-800 text-stone-400">
                                         Page {prov.source_pages.join(', ')}
                                       </span>
                                     )}
@@ -340,7 +340,7 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
                                 </div>
 
                                 {/* Statutory Text Excerpt */}
-                                <div className="text-xs text-slate-300 bg-slate-950/60 p-3 rounded-lg border border-slate-800/80 font-mono whitespace-pre-wrap leading-relaxed">
+                                <div className="text-xs text-stone-300 bg-stone-950/60 p-3 rounded-lg border border-stone-800/80 font-mono whitespace-pre-wrap leading-relaxed">
                                   {isExpanded ? prov.text : `${prov.text.slice(0, 280)}...`}
                                 </div>
 
@@ -367,9 +367,9 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
               </div>
 
               {/* Timing Metadata Footer */}
-              <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-400 p-3 rounded-lg bg-slate-950/40 border border-slate-800/60">
+              <div className="flex flex-wrap items-center justify-between text-[11px] text-stone-400 p-3 rounded-lg bg-stone-950/40 border border-stone-800/60">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
+                  <Clock className="w-3.5 h-3.5 text-stone-500" />
                   Total Pipeline: <strong>{result.timing.total_time_ms} ms</strong>
                 </span>
                 <div className="flex items-center gap-3">
