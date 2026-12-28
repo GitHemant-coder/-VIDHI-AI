@@ -2,6 +2,91 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ──────────────────────────────────────────────────────────── */
+/* IVORY & VERMILION IDENTITY TOKENS                            */
+/* ──────────────────────────────────────────────────────────── */
+:root {
+  --z-base: 0;
+  --z-content: 10;
+  --z-sticky: 50;
+  --z-nav: 60;
+  --z-drawer: 70;
+  --z-modal: 80;
+  --z-toast: 90;
+
+  --paper: #F6F1E7;
+  --paper-2: #EDE5D3;
+  --ink: #14213D;
+  --ink-2: #3B4660;
+  --vermilion: #B8321E;
+  --peacock: #1E5F63;
+  --saffron-soft: #E9B872;
+  --rule: rgba(20, 33, 61, 0.14);
+  --card-shadow: 4px 4px 0 var(--ink);
+
+  /* Compatibility mappings for modals & existing components */
+  --bg: var(--paper);
+  --bg-soft: var(--paper-2);
+  --bg-page: var(--paper);
+  --bg-surface: var(--paper);
+  --bg-surface-subtle: var(--paper-2);
+  --bg-input: #FFFFFF;
+  --surface-glass: var(--paper);
+  --glass-fallback: var(--paper);
+  --text-heading: var(--ink);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-2);
+  --text-accent: var(--vermilion);
+  --primary: var(--peacock);
+  --primary-ink: #FFFFFF;
+  --accent: var(--vermilion);
+  --border: var(--rule);
+  --border-subtle: var(--rule);
+  --border-strong: var(--ink);
+  --focus: var(--peacock);
+  --cta-bg: var(--ink);
+  --cta-hover: var(--vermilion);
+  --cta-text: #F6F1E7;
+}
+
+[data-theme="dark"],
+html:not(.light) {
+  --paper: #0D1526;
+  --paper-2: #141F38;
+  --ink: #F6F1E7;
+  --ink-2: #C2C9D6;
+  --vermilion: #E0533C;
+  --peacock: #4DB6AC;
+  --saffron-soft: #E9B872;
+  --rule: rgba(246, 241, 231, 0.16);
+  --card-shadow: 4px 4px 0 rgba(233, 184, 114, 0.35);
+
+  --bg: var(--paper);
+  --bg-soft: var(--paper-2);
+  --bg-page: var(--paper);
+  --bg-surface: var(--paper);
+  --bg-surface-subtle: var(--paper-2);
+  --bg-input: #09101E;
+  --surface-glass: var(--paper);
+  --glass-fallback: var(--paper);
+  --text-heading: var(--ink);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-2);
+  --text-accent: var(--vermilion);
+  --primary: var(--peacock);
+  --primary-ink: #0D1526;
+  --accent: var(--vermilion);
+  --border: var(--rule);
+  --border-subtle: var(--rule);
+  --border-strong: rgba(246, 241, 231, 0.45);
+  --focus: var(--peacock);
+  --cta-bg: var(--vermilion);
+  --cta-hover: #C9412B;
+  --cta-text: #FFFFFF;
+}
+
 @layer base {
   html, body {
     margin: 0;
@@ -9,7 +94,7 @@
     min-height: 100%;
     height: auto;
     overflow-x: clip;
-    background-color: var(--bg);
+    background-color: var(--paper);
     color: var(--ink);
     font-family: 'Source Sans 3', 'Noto Sans Devanagari', sans-serif;
     font-size: 16px;
@@ -27,9 +112,131 @@
     line-height: 1.7;
   }
 
+  h1, h2, h3, .font-serif {
+    font-family: 'Fraunces', 'Noto Sans Devanagari', Georgia, serif;
+    font-optical-sizing: auto;
+  }
+
   *:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: 2px solid var(--peacock);
     outline-offset: 2px;
+  }
+}
+
+/* Subtle 3% SVG Paper-Grain Noise Overlay */
+.paper-grain-bg {
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+/* Printed Law Book Tactile Surfaces */
+.printed-card {
+  background-color: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: var(--card-shadow);
+  border-radius: 12px;
+}
+
+.printed-bar {
+  background-color: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: var(--card-shadow);
+}
+
+.glass-panel {
+  background-color: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: var(--card-shadow);
+  border-radius: 14px;
+}
+
+.glass-panel-subtle {
+  background-color: var(--paper-2);
+  border: 1px solid var(--rule);
+}
+
+.glass-pill {
+  background-color: var(--paper-2);
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+}
+
+.glass-floating-bar {
+  background-color: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: var(--card-shadow);
+}
+
+/* Duotone Supreme Court Photo Treatment */
+.duotone-court-img {
+  mix-blend-mode: multiply;
+  filter: grayscale(100%) contrast(1.08) brightness(1.04);
+  opacity: 0.28;
+}
+
+[data-theme="dark"] .duotone-court-img,
+html:not(.light) .duotone-court-img {
+  mix-blend-mode: screen;
+  filter: grayscale(100%) contrast(1.1);
+  opacity: 0.16;
+}
+
+/* Hero Scrims */
+.cinematic-text-readability {
+  background: linear-gradient(95deg, rgba(246, 241, 231, 0.94) 0%, rgba(246, 241, 231, 0.72) 48%, transparent 82%);
+}
+[data-theme="dark"] .cinematic-text-readability,
+html:not(.light) .cinematic-text-readability {
+  background: linear-gradient(95deg, rgba(13, 21, 38, 0.92) 0%, rgba(13, 21, 38, 0.6) 52%, transparent 85%);
+}
+
+/* Motion & Reduced Motion Guards */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes wordRise {
+    from { opacity: 0; transform: translateY(105%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .word-reveal {
+    display: inline-block;
+    animation: wordRise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes clipRevealDown {
+    from { opacity: 0; clip-path: inset(0 0 100% 0); }
+    to { opacity: 1; clip-path: inset(0 0 0 0); }
+  }
+  .dropdown-clip-reveal {
+    animation: clipRevealDown 220ms ease-out both;
+  }
+
+  @keyframes docFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-4px); }
+  }
+  @media (min-width: 768px) {
+    .doc-float {
+      animation: docFloat 6s ease-in-out infinite;
+    }
+  }
+
+  @keyframes dotTravel {
+    0% { transform: translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translateY(34px); opacity: 0; }
+  }
+  .scroll-dot {
+    animation: dotTravel 1.8s ease-in-out infinite;
+  }
+
+  .reveal-section {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 500ms ease-out, transform 500ms ease-out;
+  }
+  .reveal-section.is-visible {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -39,394 +246,58 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .reveal-section {
+    opacity: 1 !important;
     transform: none !important;
   }
 }
 
-/* Scroll Reveal & Flip Card Helpers */
-.reveal-section {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 400ms ease-out, transform 400ms ease-out;
-}
-.reveal-section.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.flip-card-inner {
-  transform-style: preserve-3d;
-  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.flip-card.is-flipped .flip-card-inner {
-  transform: rotateY(180deg);
-}
-.flip-card-face {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-.flip-card-back {
-  transform: rotateY(180deg);
-}
-
-/* Restrained Glassmorphism (Nav, Dropdowns, Drawer, Hero Cards, Ask Vidhi Modal) */
-.glass-panel {
-  background: var(--glass-fallback);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: var(--shadow-panel);
-  border-radius: 20px;
-}
-
-.glass-panel-subtle {
-  background: var(--glass-fallback);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: var(--shadow-subtle);
-}
-
-.glass-pill {
-  background: var(--glass-fallback);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: var(--shadow-subtle);
-  border-radius: 999px;
-}
-
-.glass-floating-bar {
-  background: var(--glass-fallback);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: var(--shadow-floating);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-panel,
-  .glass-panel-subtle,
-  .glass-pill,
-  .glass-floating-bar {
-    background: var(--surface-glass);
-    backdrop-filter: blur(14px) saturate(130%);
-    -webkit-backdrop-filter: blur(14px) saturate(130%);
-  }
-}
-
-/* Soft Warm Sand, Pale Teal & Faint Terracotta Mesh Background */
-.warm-mesh-bg {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(at 14% 18%, rgba(14, 92, 90, 0.10) 0px, transparent 52%),
-    radial-gradient(at 86% 22%, rgba(196, 85, 58, 0.08) 0px, transparent 48%),
-    radial-gradient(at 52% 78%, rgba(233, 228, 216, 0.85) 0px, transparent 60%);
-}
-
-[data-theme="dark"] .warm-mesh-bg,
-html:not(.light) .warm-mesh-bg {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(at 16% 18%, rgba(14, 92, 90, 0.22) 0px, transparent 50%),
-    radial-gradient(at 85% 24%, rgba(196, 85, 58, 0.14) 0px, transparent 46%);
-}
-
-/* Safe-area padding helper for notched mobile devices */
-.safe-area-inset {
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-}
-
-/* Hero Scrims: Light-to-transparent on text side in light mode */
-.cinematic-vignette-subtle {
-  background: radial-gradient(circle at 62% 45%, transparent 42%, rgba(244, 241, 234, 0.42) 78%, rgba(244, 241, 234, 0.82) 100%);
-}
-
-.cinematic-text-readability {
-  background: linear-gradient(95deg, rgba(244, 241, 234, 0.94) 0%, rgba(244, 241, 234, 0.78) 44%, rgba(244, 241, 234, 0.22) 76%, transparent 100%);
-}
-
-.cinematic-bottom-subtle {
-  background: linear-gradient(to top, rgba(244, 241, 234, 0.92) 0%, rgba(244, 241, 234, 0.35) 35%, transparent 70%);
-}
-
-.cinematic-top-subtle {
-  background: linear-gradient(to bottom, rgba(244, 241, 234, 0.65) 0%, rgba(244, 241, 234, 0.2) 25%, transparent 50%);
-}
-
-[data-theme="dark"] .cinematic-vignette-subtle,
-html:not(.light) .cinematic-vignette-subtle {
-  background: radial-gradient(circle at 55% 45%, transparent 38%, rgba(18, 26, 27, 0.38) 78%, rgba(18, 26, 27, 0.78) 100%);
-}
-
-[data-theme="dark"] .cinematic-text-readability,
-html:not(.light) .cinematic-text-readability {
-  background: linear-gradient(95deg, rgba(18, 26, 27, 0.88) 0%, rgba(18, 26, 27, 0.55) 48%, transparent 78%);
-}
-
-[data-theme="dark"] .cinematic-bottom-subtle,
-html:not(.light) .cinematic-bottom-subtle {
-  background: linear-gradient(to top, rgba(18, 26, 27, 0.88) 0%, rgba(18, 26, 27, 0.35) 30%, transparent 65%);
-}
-
-[data-theme="dark"] .cinematic-top-subtle,
-html:not(.light) .cinematic-top-subtle {
-  background: linear-gradient(to bottom, rgba(18, 26, 27, 0.60) 0%, rgba(18, 26, 27, 0.18) 22%, transparent 45%);
-}
-
-/* 3D Depth Helpers */
-.perspective-container {
-  perspective: 1200px;
-}
-
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-
-/* Custom Scrollbar for Modals */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(10, 15, 25, 0.8);
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(197, 168, 128, 0.3);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(197, 168, 128, 0.6);
-}
-
-/* ──────────────────────────────────────────────────────────── */
-/* THEME TOKENS & Z-INDEX SCALE: :root (Warm Light) & [data-theme=dark] */
-/* ──────────────────────────────────────────────────────────── */
-:root {
-  --z-base: 0;
-  --z-content: 10;
-  --z-sticky: 50;
-  --z-nav: 60;
-  --z-drawer: 70;
-  --z-modal: 80;
-  --z-toast: 90;
-
-  --bg: #F4F1EA;
-  --bg-soft: #E9E4D8;
-  --surface-glass: rgba(255, 253, 248, 0.62);
-  --glass-fallback: rgba(255, 253, 248, 0.94);
-  --ink: #1D2A2B;
-  --ink-muted: #4F5C5D;
-  --primary: #0E5C5A;
-  --primary-ink: #FFFFFF;
-  --accent: #C4553A;
-  --border: rgba(29, 42, 43, 0.12);
-  --focus: #0E5C5A;
-
-  /* Compatibility aliases */
-  --bg-page: var(--bg);
-  --bg-surface: rgba(255, 253, 248, 0.92);
-  --bg-surface-subtle: var(--bg-soft);
-  --bg-input: rgba(255, 255, 255, 0.85);
-  --text-heading: #141E1F;
-  --text-primary: var(--ink);
-  --text-secondary: #374546;
-  --text-muted: var(--ink-muted);
-  --text-accent: var(--primary);
-  --cta-bg: var(--primary);
-  --cta-hover: #0A4644;
-  --cta-text: var(--primary-ink);
-  --border-subtle: var(--border);
-  --border-strong: rgba(29, 42, 43, 0.22);
-  --shadow-panel: 0 18px 40px -16px rgba(29, 42, 43, 0.14);
-  --shadow-subtle: 0 8px 20px -10px rgba(29, 42, 43, 0.10);
-  --shadow-floating: 0 14px 34px -12px rgba(29, 42, 43, 0.16);
-}
-
-[data-theme="dark"],
-html:not(.light) {
-  --bg: #121A1B;
-  --bg-soft: #1B2627;
-  --surface-glass: rgba(24, 34, 35, 0.65);
-  --glass-fallback: rgba(24, 34, 35, 0.94);
-  --ink: #F4F1EA;
-  --ink-muted: #B6C0BF;
-  --primary: #39A39E;
-  --primary-ink: #0B1212;
-  --accent: #E27D62;
-  --border: rgba(244, 241, 234, 0.14);
-  --focus: #39A39E;
-
-  --bg-page: var(--bg);
-  --bg-surface: rgba(24, 34, 35, 0.92);
-  --bg-surface-subtle: var(--bg-soft);
-  --bg-input: rgba(12, 18, 19, 0.60);
-  --text-heading: #F4F1EA;
-  --text-primary: var(--ink);
-  --text-secondary: #D4DCDB;
-  --text-muted: var(--ink-muted);
-  --text-accent: var(--primary);
-  --cta-bg: var(--primary);
-  --cta-hover: #52B9B4;
-  --cta-text: var(--primary-ink);
-  --border-subtle: var(--border);
-  --border-strong: rgba(244, 241, 234, 0.24);
-  --shadow-panel: 0 20px 40px -15px rgba(0, 0, 0, 0.50);
-  --shadow-subtle: 0 10px 25px -10px rgba(0, 0, 0, 0.35);
-  --shadow-floating: 0 16px 36px -12px rgba(0, 0, 0, 0.45);
-}
-
-html.light,
-html.light body {
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-}
-
-/* Surface & Background overrides for hardcoded dark classes */
+/* Light-mode overrides for legacy dark utility classes inside modals */
 html.light [class*="bg-[#070A0F]"],
 html.light [class*="bg-[#080C14]"],
 html.light [class*="bg-[#0B0F17]"],
 html.light [class*="bg-[#0E1626]"],
 html.light [class*="bg-[#06090F]"],
-html.light [class*="bg-[#161B26]"],
-html.light [class*="bg-[#1E2534]"],
 html.light .bg-legal-dark,
 html.light .bg-legal-obsidian,
 html.light .bg-legal-navy {
-  background-color: var(--bg-surface) !important;
+  background-color: var(--paper) !important;
 }
-
-/* Modal gradient containers in light mode */
 html.light [class*="from-[#080C14]"],
-html.light [class*="from-blue-950/25"],
 html.light [class*="from-amber-950/25"],
 html.light [class*="via-[#0B0F17]"],
 html.light [class*="to-[#06090F]"],
 html.light [class*="to-[#070A0F]"] {
   background-image: none !important;
-  background-color: var(--bg-surface) !important;
+  background-color: var(--paper) !important;
 }
-
-/* Non-backdrop dark containers (inputs, code blocks, image frames, badges) */
 html.light [class*="bg-black/"]:not(.fixed) {
-  background-color: var(--bg-input) !important;
+  background-color: var(--paper-2) !important;
 }
-
-html.light input,
-html.light textarea,
-html.light select {
-  color: var(--text-primary);
-}
-
-html.light input::placeholder,
-html.light textarea::placeholder {
-  color: var(--text-muted) !important;
-}
-
-html.light .bg-white\/5 {
-  background-color: rgba(15, 23, 42, 0.05) !important;
-}
-
-html.light .bg-white\/10,
-html.light .hover\:bg-white\/10:hover,
-html.light .hover\:bg-white\/5:hover {
-  background-color: rgba(15, 23, 42, 0.08) !important;
-}
-
-/* Text & Contrast overrides (WCAG AA+ on light surfaces) */
 html.light [class*="text-legal-ivory"] {
-  color: var(--text-primary) !important;
+  color: var(--ink) !important;
 }
-
 html.light .text-legal-ivory\/70,
 html.light .text-legal-ivory\/60,
-html.light .text-legal-ivory\/80 {
-  color: var(--text-secondary) !important;
-}
-
+html.light .text-legal-ivory\/80,
 html.light .text-legal-ivory\/50,
 html.light .text-legal-ivory\/40 {
-  color: var(--text-muted) !important;
+  color: var(--ink-2) !important;
 }
-
 html.light .text-legal-gold,
 html.light [class*="text-legal-gold/"] {
-  color: var(--text-accent) !important;
+  color: var(--vermilion) !important;
 }
-
-html.light .hover\:text-white:hover {
-  color: #0F172A !important;
-}
-
-/* Ensure solid colored CTA buttons keep white text on hover/default */
-html.light [class*="from-amber-500"] .text-white,
-html.light [class*="bg-amber-600"],
-html.light [class*="bg-emerald-600"],
-html.light [class*="bg-blue-600"],
-html.light [class*="bg-indigo-600"],
-html.light [class*="bg-red-600"] {
-  color: #FFFFFF !important;
-}
-
-/* Darken pastel badge/icon colors for WCAG AA contrast on light surfaces */
 html.light .text-amber-200,
-html.light .text-amber-300,
-html.light [class*="text-amber-200/"] {
-  color: #9A3F29 !important;
+html.light .text-amber-300 {
+  color: var(--vermilion) !important;
 }
 html.light .text-emerald-300 {
-  color: #047857 !important;
+  color: var(--peacock) !important;
 }
-html.light .text-cyan-300 {
-  color: #0E7490 !important;
-}
-html.light .text-indigo-300 {
-  color: #4338CA !important;
-}
-html.light .text-purple-300 {
-  color: #6D28D9 !important;
-}
-html.light .text-red-300 {
-  color: #B91C1C !important;
-}
-html.light .text-blue-300 {
-  color: #1D4ED8 !important;
-}
-
-/* Soften dark text-shadows in light mode */
-html.light [class*="text-shadow"] {
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.75) !important;
-}
-
-/* Border & Divider overrides */
+html.light .border-white\/10,
+html.light .border-white\/15,
 html.light .border-white\/5 {
-  border-color: rgba(15, 23, 42, 0.08) !important;
-}
-
-html.light .border-white\/10 {
-  border-color: var(--border-subtle) !important;
-}
-
-html.light .border-white\/15 {
-  border-color: rgba(15, 23, 42, 0.16) !important;
-}
-
-html.light .border-white\/20 {
-  border-color: var(--border-strong) !important;
-}
-
-/* Focus rings & Disabled states */
-html.light *:focus-visible {
-  outline-color: #B45309;
-}
-
-html.light button:disabled {
-  opacity: 0.45;
-}
-
-/* Scrollbar in light mode */
-html.light ::-webkit-scrollbar-track {
-  background: rgba(229, 224, 213, 0.9);
-}
-
-html.light ::-webkit-scrollbar-thumb {
-  background: rgba(120, 91, 55, 0.38);
-}
-
-html.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 91, 55, 0.65);
+  border-color: var(--rule) !important;
 }
