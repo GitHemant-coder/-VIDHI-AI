@@ -32,8 +32,8 @@ logger = logging.getLogger("vidhi-gemini")
 # ---------------------------------------------------------------------------
 _backend_dir = Path(__file__).resolve().parent.parent.parent
 _env_path = _backend_dir / ".env"
-if _env_path.exists():
-    load_dotenv(dotenv_path=_env_path, override=True)
+if _env_path.exists() and os.getenv("ENV", "development").strip().lower() != "production":
+    load_dotenv(dotenv_path=_env_path, override=False)
 
 # Clear any conflicting ambient environment variables
 os.environ.pop("GOOGLE_API_KEY", None)

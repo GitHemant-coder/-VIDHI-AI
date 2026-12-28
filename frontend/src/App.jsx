@@ -21,6 +21,7 @@ import { EvidenceTimelineModal } from './components/EvidenceTimelineModal';
 import { ActionChecklistsModal } from './components/ActionChecklistsModal';
 import { Sidebar } from './components/Sidebar';
 import { authService } from './services/auth';
+import { onColdStartNotice } from './services/apiClient';
 import { Landmark } from 'lucide-react';
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
   const [authModalMessage, setAuthModalMessage] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [askVidhiTab, setAskVidhiTab] = useState('ask');
+  const [coldStartMessage, setColdStartMessage] = useState(null);
 
   // Theme state (light mode by default)
   const [theme, setTheme] = useState(() => {
@@ -228,9 +230,10 @@ export default function App() {
       }
     });
 
-    // Handle Google OAuth Callback in URL (e.g. ?code=... or ?error=...)
+    // Handle Google OAuth Callback in URL (e.g. ?code=...&state=... or ?error=...)
     const urlParams = new URLSearchParams(window.location.search);
     const oauthCode = urlParams.get('code');
+    const oauthState = urlParams.get('state');
     const oauthError = urlParams.get('error');
     const oauthErrorDesc = urlParams.get('error_description');
 
@@ -242,7 +245,7 @@ export default function App() {
       setAuthModalMessage(msg);
       setIsAuthModalOpen(true);
     } else if (oauthCode) {
-      authService.exchangeGoogleCode(oauthCode)
+      authService.exchangeGoogleCode(oauthCode, oauthState)
         .then((authenticatedUser) => {
           setUser(authenticatedUser);
           window.history.replaceState({}, document.title, window.location.pathname);
@@ -258,9 +261,14 @@ export default function App() {
         });
     }
 
+    const unsubscribeColdStart = onColdStartNotice((msg) => {
+      setColdStartMessage(msg);
+    });
+
     return () => {
       clearTimeout(timer);
       unsubscribe();
+      unsubscribeColdStart();
     };
   }, []);
 
@@ -667,6 +675,17 @@ export default function App() {
         onOpenEFIRAssistant={handleOpenEFIRAssistant}
         onOpenAskVidhi={handleOpenAskVidhi}
       />
+
+      {/* Cold-Start Waking Up Banner */}
+      {coldStartMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 right-4 z-[9999] max-w-sm rounded-xl border border-amber-500/30 bg-slate-900/95 px-4 py-3 text-sm text-amber-100 shadow-lg backdrop-blur"
+        >
+          {coldStartMessage}
+        </div>
+      )}
 
     </div>
   );

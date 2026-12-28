@@ -29,8 +29,9 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { authService } from '../services/auth';
+import { apiFetch } from '../services/apiClient';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+// Centralized API client handles base URL, timeouts, retries, and error mapping
 
 const DISCLAIMER =
   'VIDHI provides informational legal assistance based strictly on our indexed legal documents (Bharatiya Nyaya Sanhita, 2023) and is not a substitute for professional legal advice.';
@@ -246,18 +247,17 @@ export const AskVidhiModal = ({
 
       // 1. Instant scope check for UI Stage 2 routing feedback
       try {
-        const scopeRes = await fetch(`${API_BASE_URL}/api/scope`, {
+        const scopeRes = await apiFetch('/api/scope', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question: q }),
-          signal: AbortSignal.timeout(4000),
+          timeoutMs: 4000,
+          retries: 0,
         });
-        if (scopeRes.ok) {
-          const scopeData = await scopeRes.json();
-          setDetectedScope(scopeData);
-          setLoadingStage(2); // Stage 2: Scope Selected
-          await new Promise(r => setTimeout(r, 450));
-        }
+        const scopeData = await scopeRes.json();
+        setDetectedScope(scopeData);
+        setLoadingStage(2); // Stage 2: Scope Selected
+        await new Promise(r => setTimeout(r, 450));
       } catch (scopeErr) {
         console.warn('Scope API call non-blocking fallback:', scopeErr);
       }
@@ -265,18 +265,11 @@ export const AskVidhiModal = ({
       // 2. Stage 3: Retrieving provisions
       setLoadingStage(3);
 
-      const response = await fetch(`${API_BASE_URL}/api/ask`, {
+      const response = await apiFetch('/api/ask', {
         method: 'POST',
         headers,
         body: JSON.stringify({ question: q, language: selectedLang }),
-        signal: AbortSignal.timeout(60000),
       });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        const detail = errData.detail || `Server error ${response.status}`;
-        throw new Error(detail);
-      }
 
       // 3. Stage 4: Preparing grounded explanation
       setLoadingStage(4);

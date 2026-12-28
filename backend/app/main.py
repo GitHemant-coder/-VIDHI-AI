@@ -13,7 +13,7 @@ if str(backend_dir) not in sys.path:
 
 import pypdf
 from fastapi import FastAPI, HTTPException, Depends, Header, Request, status, UploadFile, File, Query, Form
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -32,6 +32,12 @@ from app.services.gemini_service import (
     analyze_uploaded_legal_document
 )
 from app.services.auth_service import (
+    ENV,
+    IS_PRODUCTION,
+    FRONTEND_URL,
+    GOOGLE_REDIRECT_URI,
+    is_google_oauth_configured,
+    validate_and_consume_oauth_state,
     get_google_auth_url,
     verify_google_id_token,
     exchange_google_code_for_user,
@@ -114,21 +120,30 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("vidhi-backend")
 
 # ================================================================
-# Rate Limiter Setup
+# Rate Limiter Setup (configurable via env)
 # ================================================================
-limiter = Limiter(key_func=get_remote_address, default_limits=["200/minute"])
+RATE_LIMIT_DEFAULT = os.getenv("RATE_LIMIT_DEFAULT", "200/minute")
+RATE_LIMIT_LOGIN = os.getenv("RATE_LIMIT_LOGIN", "5/minute")
+RATE_LIMIT_REGISTER = os.getenv("RATE_LIMIT_REGISTER", "3/minute")
+RATE_LIMIT_OAUTH = os.getenv("RATE_LIMIT_OAUTH", "10/minute")
+RATE_LIMIT_ASK = os.getenv("RATE_LIMIT_ASK", "20/minute")
+
+limiter = Limiter(key_func=get_remote_address, default_limits=[RATE_LIMIT_DEFAULT])
 
 # ================================================================
 # Security Configuration from Environment
 # ================================================================
-ENABLE_DOCS = os.getenv("ENABLE_DOCS", "false").lower() == "true"
-_raw_origins = os.getenv(
-    "ALLOWED_ORIGINS",
-    "http://localhost:5174,http://127.0.0.1:5174"
-)
-ALLOWED_ORIGINS: List[str] = [o.strip() for o in _raw_origins.split(",") if o.strip()]
-if "https://vidhi-ai-rcdt.onrender.com" not in ALLOWED_ORIGINS:
-    ALLOWED_ORIGINS.append("https://vidhi-ai-rcdt.onrender.com")
+ENABLE_DOCS = (not IS_PRODUCTION) and (os.getenv("ENABLE_DOCS", "true").lower() == "true")
+
+_raw_origins = os.getenv("CORS_ORIGINS") or os.getenv("ALLOWED_ORIGINS", "")
+CORS_ORIGINS: List[str] = [
+    o.strip().rstrip("/")
+    for o in _raw_origins.split(",")
+    if o.strip() and o.strip() != "*"
+]
+
+MAX_JSON_BODY_BYTES = int(os.getenv("MAX_JSON_BODY_BYTES", str(1 * 1024 * 1024)))       # 1 MB
+MAX_UPLOAD_BODY_BYTES = int(os.getenv("MAX_UPLOAD_BODY_BYTES", str(10 * 1024 * 1024))) # 10 MB
 
 # Allowed languages for API requests
 ALLOWED_LANGUAGES = {"en", "hi", "mr"}
@@ -176,21 +191,53 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-XSS-Protection"] = "1; mode=block"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
-        # Only send HSTS when running over HTTPS (not localhost dev)
-        if request.url.scheme == "https":
+        # Send HSTS when running over HTTPS (direct or behind Render reverse proxy)
+        forwarded_proto = request.headers.get("x-forwarded-proto", "").lower()
+        if request.url.scheme == "https" or forwarded_proto == "https":
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
+
+# ── Request Body Size Limit Middleware ────────────────────────────
+class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                size = int(content_length)
+            except ValueError:
+                return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+            content_type = request.headers.get("content-type", "").lower()
+            limit = MAX_UPLOAD_BODY_BYTES if "multipart/form-data" in content_type else MAX_JSON_BODY_BYTES
+            if size > limit:
+                return JSONResponse(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    content={"detail": "Request payload too large."}
+                )
+        return await call_next(request)
+
+
+app.add_middleware(RequestSizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 
-# ── CORS — explicit origins only, no wildcard regex ───────────────
+# ── CORS — explicit origins only, no wildcard ─────────────────────
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
+
+
+# ── Global Exception Handler ──────────────────────────────────────
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled server error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error"}
+    )
 
 
 # ================================================================
@@ -198,7 +245,7 @@ app.add_middleware(
 # ================================================================
 
 class SearchRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="Legal search query in English, Hindi, or Marathi")
+    query: str = Field(..., min_length=1, max_length=500, description="Legal search query in English, Hindi, or Marathi")
     top_k: Optional[int] = Field(5, ge=1, le=20, description="Maximum number of sections to retrieve")
 
 
@@ -305,8 +352,8 @@ class LoginRequest(BaseModel):
 
 
 class GoogleCodeRequest(BaseModel):
-    code: str = Field(..., description="Google OAuth authorization code")
-    redirect_uri: Optional[str] = None
+    code: str = Field(..., min_length=1, max_length=2048, description="Google OAuth authorization code")
+    state: str = Field(..., min_length=1, max_length=512, description="OAuth CSRF state parameter")
 
 
 class GoogleTokenRequest(BaseModel):
@@ -441,31 +488,44 @@ def gemini_health_check():
 # ================================================================
 
 @app.get("/api/auth/google/url")
-def get_google_login_url(redirect_uri: Optional[str] = None):
+@limiter.limit(RATE_LIMIT_OAUTH)
+def get_google_login_url(request: Request):
     """
-    Returns Google OAuth2 authorization URL.
+    Returns Google OAuth2 authorization URL with server-controlled redirect_uri and CSRF state.
     """
-    is_configured = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID != "your_google_client_id_here.apps.googleusercontent.com")
-    auth_url = get_google_auth_url(redirect_uri=redirect_uri)
+    is_configured = is_google_oauth_configured()
+    if not is_configured:
+        return {
+            "url": "",
+            "client_id": GOOGLE_CLIENT_ID,
+            "is_configured": False
+        }
+    auth_url = get_google_auth_url()
     return {
         "url": auth_url,
         "client_id": GOOGLE_CLIENT_ID,
-        "is_configured": is_configured
+        "is_configured": True
     }
 
 
 @app.post("/api/auth/google/callback", response_model=AuthResponse)
-@limiter.limit("10/minute")
+@limiter.limit(RATE_LIMIT_OAUTH)
 async def google_oauth_callback(request: Request, req: GoogleCodeRequest):
     """
-    Exchanges Google authorization code for tokens, extracts user info,
-    and returns a VIDHI JWT session token.
+    Validates OAuth CSRF state, exchanges Google authorization code for tokens,
+    extracts user info, and returns a VIDHI JWT session token.
     """
-    user_info = await exchange_google_code_for_user(req.code, redirect_uri=req.redirect_uri)
+    if not validate_and_consume_oauth_state(req.state):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OAuth state. Please try signing in again."
+        )
+
+    user_info = await exchange_google_code_for_user(req.code)
     if not user_info:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to authenticate with Google. Verify Google Client ID and Secret in backend/.env"
+            detail="Failed to authenticate with Google. Please try again."
         )
     
     email = user_info.get("email")
@@ -495,7 +555,7 @@ async def google_oauth_callback(request: Request, req: GoogleCodeRequest):
 
 
 @app.post("/api/auth/google/token", response_model=AuthResponse)
-@limiter.limit("10/minute")
+@limiter.limit(RATE_LIMIT_OAUTH)
 async def google_token_login(request: Request, req: GoogleTokenRequest):
     """
     Direct Google ID token verification (for Google One Tap / SDK sign-in).
@@ -528,7 +588,7 @@ async def google_token_login(request: Request, req: GoogleTokenRequest):
 
 
 @app.post("/api/auth/register", response_model=AuthResponse)
-@limiter.limit("5/minute")
+@limiter.limit(RATE_LIMIT_REGISTER)
 def register_user(request: Request, req: RegisterRequest):
     """
     Register a new user with email, name, and password.
@@ -562,7 +622,7 @@ def register_user(request: Request, req: RegisterRequest):
 
 
 @app.post("/api/auth/login", response_model=AuthResponse)
-@limiter.limit("10/minute")
+@limiter.limit(RATE_LIMIT_LOGIN)
 def login_user(request: Request, req: LoginRequest):
     """
     Log in an existing user with email and password.
@@ -897,7 +957,7 @@ def check_scope_endpoint(request: Request, scope_request: ScopeRequest):
 
 
 @app.post("/api/ask", response_model=AskResponse)
-@limiter.limit("20/minute")
+@limiter.limit(RATE_LIMIT_ASK)
 def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[UserResponse] = Depends(get_current_user_optional)):
     """
     Full Document-Grounded RAG pipeline:
@@ -1578,4 +1638,6 @@ def retrieve_timeline_provisions_endpoint(request: Request, req: TimelineProvisi
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run("app.main:app", host=host, port=port, reload=not IS_PRODUCTION)

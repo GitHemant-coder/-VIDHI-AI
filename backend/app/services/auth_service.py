@@ -1,10 +1,14 @@
 import os
+import secrets
 import sqlite3
+import threading
+import time
 import uuid
 import datetime
 import logging
 from pathlib import Path
 from typing import Optional, Dict, Any
+from urllib.parse import urlencode
 import bcrypt
 import jwt
 import httpx
@@ -12,31 +16,79 @@ from dotenv import load_dotenv
 
 logger = logging.getLogger("vidhi-auth")
 
-# Load environment variables
+# Load environment variables (never load .env in production)
 backend_dir = Path(__file__).resolve().parent.parent.parent
 env_path = backend_dir / ".env"
-if env_path.exists():
-    load_dotenv(dotenv_path=env_path)
+if env_path.exists() and os.getenv("ENV", "development").strip().lower() != "production":
+    load_dotenv(dotenv_path=env_path, override=False)
 
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
-GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
-STANDARD_OAUTH_REDIRECT_URI = "http://localhost:5174"
-GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", STANDARD_OAUTH_REDIRECT_URI)
+ENV = os.getenv("ENV", "development").strip().lower()
+IS_PRODUCTION = ENV == "production"
 
-def get_standard_redirect_uri(redirect_uri: Optional[str] = None) -> str:
-    """
-    Standardizes the development OAuth redirect URI to EXACTLY http://localhost:5174.
-    Replaces 127.0.0.1, removes trailing slashes, and defaults to http://localhost:5174.
-    """
-    target = (redirect_uri or os.getenv("GOOGLE_REDIRECT_URI", STANDARD_OAUTH_REDIRECT_URI)).strip()
-    target = target.rstrip("/")
-    if "127.0.0.1:5174" in target or not target:
-        target = STANDARD_OAUTH_REDIRECT_URI
-    return target
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip().rstrip("/")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
 
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "vidhi_default_secure_secret_key_change_me")
-JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "").strip()
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256").strip() or "HS256"
+if JWT_ALGORITHM != "HS256":
+    raise RuntimeError("JWT_ALGORITHM must be 'HS256'.")
+
+if IS_PRODUCTION and (not JWT_SECRET_KEY or len(JWT_SECRET_KEY) < 32):
+    raise RuntimeError(
+        "JWT_SECRET_KEY must be set and at least 32 characters long when ENV=production."
+    )
+
+if not JWT_SECRET_KEY:
+    # Ephemeral per-process key for local dev/tests when .env omits JWT_SECRET_KEY; never used in production.
+    JWT_SECRET_KEY = secrets.token_urlsafe(32)
+    logger.warning("JWT_SECRET_KEY is not set; generated an ephemeral key for non-production use.")
+
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+
+# Server-side short-lived OAuth state store (CSRF protection, single-use, 5-minute TTL)
+OAUTH_STATE_TTL_SECONDS = 300
+_oauth_states: Dict[str, float] = {}
+_oauth_states_lock = threading.Lock()
+
+
+def create_oauth_state() -> str:
+    """Generates a cryptographically random OAuth state and stores it with a short TTL."""
+    state = secrets.token_urlsafe(32)
+    now = time.time()
+    with _oauth_states_lock:
+        expired = [k for k, exp in _oauth_states.items() if exp <= now]
+        for k in expired:
+            del _oauth_states[k]
+        _oauth_states[state] = now + OAUTH_STATE_TTL_SECONDS
+    return state
+
+
+def validate_and_consume_oauth_state(state: Optional[str]) -> bool:
+    """Validates and consumes a single-use OAuth state token."""
+    if not state or not isinstance(state, str):
+        return False
+    now = time.time()
+    with _oauth_states_lock:
+        expired = [k for k, exp in _oauth_states.items() if exp <= now]
+        for k in expired:
+            del _oauth_states[k]
+        expires_at = _oauth_states.pop(state, None)
+    return expires_at is not None and expires_at > now
+
+
+def is_google_oauth_configured() -> bool:
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+    return bool(
+        client_id
+        and client_secret
+        and redirect_uri
+        and "your_google_client_id" not in client_id
+        and "your_google_client_secret" not in client_secret
+    )
 
 # Database path
 project_root = backend_dir.parent
@@ -135,32 +187,39 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(user_data: Dict[str, Any], expires_delta: Optional[datetime.timedelta] = None) -> str:
     """
-    Creates a signed JWT access token.
+    Creates a signed JWT access token with iat and exp claims.
     """
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if expires_delta:
+        expire = now + expires_delta
+    else:
+        expire = now + datetime.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+
     to_encode = {
         "sub": user_data["id"],
         "email": user_data["email"],
         "name": user_data.get("name", ""),
         "picture": user_data.get("picture", ""),
-        "provider": user_data.get("provider", "email")
+        "provider": user_data.get("provider", "email"),
+        "iat": now,
+        "exp": expire,
     }
-    
-    if expires_delta:
-        expire = datetime.datetime.now(datetime.timezone.utc) + expires_delta
-    else:
-        expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    
-    to_encode["exp"] = expire
+
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
     return encoded_jwt
 
 
 def verify_access_token(token: str) -> Optional[Dict[str, Any]]:
     """
-    Decodes and validates a JWT access token.
+    Decodes and validates a JWT access token, enforcing HS256 and required claims (exp, iat, sub).
     """
     try:
-        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(
+            token,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM],
+            options={"require": ["exp", "iat", "sub"]},
+        )
         return payload
     except Exception as e:
         logger.warning(f"Invalid or expired JWT token: {e}")
@@ -236,26 +295,27 @@ def update_google_user(email: str, name: str, picture: Optional[str] = None) -> 
         return create_user(email=email, name=name, picture=picture, provider="google")
 
 
-def get_google_auth_url(redirect_uri: Optional[str] = None, state: Optional[str] = None) -> str:
+def get_google_auth_url() -> str:
     """
-    Generates the Google OAuth authorization URL.
+    Generates the Google OAuth authorization URL using GOOGLE_REDIRECT_URI from environment
+    and a cryptographically random, short-lived server-side state token.
     """
-    client_id = os.getenv("GOOGLE_CLIENT_ID", "")
-    target_redirect = get_standard_redirect_uri(redirect_uri)
-    state_param = state or str(uuid.uuid4())
-    logger.info(f"Generated Google OAuth URL with redirect_uri: {target_redirect}")
-    
-    url = (
-        f"https://accounts.google.com/o/oauth2/v2/auth?"
-        f"client_id={client_id}&"
-        f"redirect_uri={target_redirect}&"
-        f"response_type=code&"
-        f"scope=openid%20email%20profile&"
-        f"access_type=offline&"
-        f"prompt=select_account&"
-        f"state={state_param}"
-    )
-    return url
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    target_redirect = os.getenv("GOOGLE_REDIRECT_URI", "").strip().rstrip("/")
+    if not target_redirect:
+        raise ValueError("GOOGLE_REDIRECT_URI is not configured on the server.")
+
+    state_param = create_oauth_state()
+    params = urlencode({
+        "client_id": client_id,
+        "redirect_uri": target_redirect,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "access_type": "offline",
+        "prompt": "select_account",
+        "state": state_param,
+    })
+    return f"https://accounts.google.com/o/oauth2/v2/auth?{params}"
 
 
 async def verify_google_id_token(id_token: str) -> Optional[Dict[str, Any]]:
@@ -279,16 +339,16 @@ async def verify_google_id_token(id_token: str) -> Optional[Dict[str, Any]]:
         return None
 
 
-async def exchange_google_code_for_user(code: str, redirect_uri: Optional[str] = None) -> Optional[Dict[str, Any]]:
+async def exchange_google_code_for_user(code: str) -> Optional[Dict[str, Any]]:
     """
-    Exchanges authorization code for Google userinfo.
+    Exchanges authorization code for Google userinfo using GOOGLE_REDIRECT_URI from environment.
     """
-    client_id = os.getenv("GOOGLE_CLIENT_ID", "")
-    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    target_redirect = get_standard_redirect_uri(redirect_uri)
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+    target_redirect = os.getenv("GOOGLE_REDIRECT_URI", "").strip().rstrip("/")
 
-    if not client_id or not client_secret:
-        logger.error("GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET not configured in .env")
+    if not client_id or not client_secret or not target_redirect:
+        logger.error("GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, or GOOGLE_REDIRECT_URI not configured.")
         return None
 
     logger.info(f"Exchanging Google OAuth code with redirect_uri: {target_redirect}")
