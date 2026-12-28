@@ -27,21 +27,21 @@ export const ConstitutionCard = ({
         className="relative group/card cursor-pointer preserve-3d"
       >
         
-        {/* Printed Act Document Card */}
+        {/* Frosted Slate Hero Card (20px radius, Soft Stone border) */}
         <div 
           onClick={onOpenConstitutionDoc}
-          className="doc-float relative w-full max-w-[320px] sm:w-72 md:w-80 printed-card p-3.5 transition-transform duration-200 md:hover:rotate-[0.5deg] overflow-hidden"
+          className="doc-float relative w-full max-w-[320px] sm:w-72 md:w-80 frosted-glass p-3.5 transition-transform duration-200 md:hover:rotate-[0.5deg] overflow-hidden"
         >
           {/* Card Top Label & Verified Stamp */}
-          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[var(--rule)]">
+          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[var(--soft-stone)]">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[var(--vermilion)]" aria-hidden="true" />
-              <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.06em] text-[var(--ink)]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--sage)]" aria-hidden="true" />
+              <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.06em] text-[var(--ivory)]">
                 Constitution of India
               </span>
             </div>
             
-            <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 border border-[var(--vermilion)] text-[var(--vermilion)] rounded">
+            <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 border border-[var(--sage)] text-[var(--sage-text)] rounded">
               Verified source
             </span>
           </div>
@@ -74,9 +74,9 @@ export const ConstitutionCard = ({
                 e.stopPropagation();
                 onOpenConstitutionDoc();
               }}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-legal-gold text-xs font-medium border border-amber-400/25 transition-all duration-200 shadow-sm"
+              className="flex-1 min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-full bg-[var(--brass)]/15 hover:bg-[var(--brass)]/25 text-[var(--ivory)] text-xs font-semibold border border-[var(--brass)] transition-all duration-200"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 text-[var(--brass)]" />
               <span>Read Document</span>
             </button>
 

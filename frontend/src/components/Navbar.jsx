@@ -200,7 +200,7 @@ export const Navbar = ({
       <header
         ref={navRef}
         style={{ zIndex: 'var(--z-nav)' }}
-        className="fixed top-3 left-3 right-3 min-h-[56px] px-3 sm:px-5 rounded-xl printed-bar transition-colors duration-200 flex items-center justify-between gap-2"
+        className="fixed top-3 left-3 right-3 min-h-[56px] px-3 sm:px-5 rounded-[20px] frosted-bar transition-colors duration-200 flex items-center justify-between gap-2"
       >
         {/* LEFT: BRAND LOGO */}
         <button
@@ -316,7 +316,7 @@ export const Navbar = ({
                 aria-label="Statutory Codes"
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'codes', codesTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
-                className="dropdown-clip-reveal absolute left-0 mt-2 w-64 p-2 rounded-xl printed-card"
+                className="dropdown-clip-reveal absolute left-0 mt-2 w-64 p-2 rounded-[20px] frosted-glass"
               >
                 {statutoryItems.map((item) => (
                   <button
@@ -377,7 +377,7 @@ export const Navbar = ({
                 aria-label="Analysis and Tools"
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'tools', toolsTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
-                className="dropdown-clip-reveal absolute left-0 mt-2 w-72 p-2 rounded-xl printed-card"
+                className="dropdown-clip-reveal absolute left-0 mt-2 w-72 p-2 rounded-[20px] frosted-glass"
               >
                 {toolItems.map((item) => (
                   <button
@@ -570,11 +570,12 @@ export const Navbar = ({
             )}
           </div>
 
-          {/* Ask Vidhi Primary Nav Button (Desktop & Tablet md+) */}
+          {/* Ask Vidhi Primary Nav Button (Ivory on Ink) */}
           <button
             type="button"
             onClick={() => triggerAction(onOpenAskVidhi)}
-            className="hidden md:flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-[var(--primary)] hover:opacity-95 text-[var(--primary-ink)] text-sm font-semibold shadow-sm transition-all duration-150"
+            style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-text)' }}
+            className="hidden md:flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--soft-stone)] hover:opacity-95 transition-all duration-150"
           >
             <span>Ask Vidhi</span>
             <ArrowRight className="w-4 h-4" />
@@ -603,7 +604,7 @@ export const Navbar = ({
           />
           <aside
             aria-label="Mobile Navigation"
-            className="relative w-80 max-w-[88vw] h-full glass-panel rounded-l-2xl rounded-r-none flex flex-col overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] pr-[env(safe-area-inset-right)]"
+            className="relative w-80 max-w-[88vw] h-full frosted-glass rounded-l-[20px] rounded-r-none flex flex-col overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] pr-[env(safe-area-inset-right)]"
           >
             <div className="p-4 border-b border-[var(--border)] flex items-center justify-between">
               <div className="flex items-center gap-2">
