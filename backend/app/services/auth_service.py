@@ -52,6 +52,124 @@ OAUTH_STATE_TTL_SECONDS = 300
 _oauth_states: Dict[str, float] = {}
 _oauth_states_lock = threading.Lock()
 
+# Progressive per-email failed-login lockout (in-memory)
+_LOGIN_LOCKOUT_THRESHOLD = int(os.getenv("LOGIN_LOCKOUT_THRESHOLD", "5"))
+_LOGIN_LOCKOUT_WINDOW_SECONDS = 900
+_failed_logins: Dict[str, Dict[str, float]] = {}
+_failed_logins_lock = threading.Lock()
+
+# Optional Cloudflare Turnstile CAPTCHA hook (disabled unless TURNSTILE_SECRET_KEY is set)
+TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+
+COMMON_WEAK_PASSWORDS = {
+    "password", "password123", "12345678", "123456789", "1234567890",
+    "qwerty123", "qwertyuiop", "admin123", "letmein123", "welcome123",
+    "iloveyou", "abc12345", "11111111", "00000000", "vidhi123",
+}
+
+
+# Server-side daily Gemini API quota per user/IP (in-memory UTC day bucket)
+DAILY_GEMINI_QUOTA = int(os.getenv("DAILY_GEMINI_QUOTA", "50"))
+_daily_quota_counts: Dict[str, int] = {}
+_daily_quota_lock = threading.Lock()
+
+
+def check_and_increment_gemini_quota(subject_key: str) -> Optional[int]:
+    """
+    Increments daily Gemini usage for subject_key (user_id or IP).
+    Returns None if within quota, or remaining seconds until UTC midnight if exceeded.
+    """
+    if DAILY_GEMINI_QUOTA <= 0:
+        return None
+    now = datetime.datetime.now(datetime.timezone.utc)
+    day_str = now.strftime("%Y-%m-%d")
+    bucket_key = f"{day_str}:{subject_key}"
+    with _daily_quota_lock:
+        # Prune old days
+        stale = [k for k in _daily_quota_counts if not k.startswith(day_str + ":")]
+        for k in stale:
+            del _daily_quota_counts[k]
+        current = _daily_quota_counts.get(bucket_key, 0)
+        if current >= DAILY_GEMINI_QUOTA:
+            tomorrow = (now + datetime.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+            return max(60, int((tomorrow - now).total_seconds()))
+        _daily_quota_counts[bucket_key] = current + 1
+    return None
+
+
+def delete_user_account(user_id: str) -> bool:
+    """Deletes a user and all cascaded chat_history and saved_bookmarks rows."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    deleted = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return deleted
+
+
+def is_common_password(password: str) -> bool:
+    return password.strip().lower() in COMMON_WEAK_PASSWORDS
+
+
+def check_login_lockout(email: str) -> Optional[int]:
+    """Returns remaining lockout seconds if the email is currently locked out, else None."""
+    key = email.lower().strip()
+    now = time.time()
+    with _failed_logins_lock:
+        rec = _failed_logins.get(key)
+        if not rec:
+            return None
+        if now - rec["last_attempt"] > _LOGIN_LOCKOUT_WINDOW_SECONDS:
+            del _failed_logins[key]
+            return None
+        locked_until = rec.get("locked_until", 0.0)
+        if locked_until > now:
+            return int(locked_until - now) + 1
+    return None
+
+
+def record_failed_login(email: str) -> None:
+    """Records a failed login attempt and applies progressive cooldown after threshold."""
+    key = email.lower().strip()
+    now = time.time()
+    with _failed_logins_lock:
+        rec = _failed_logins.get(key)
+        if not rec or (now - rec["last_attempt"] > _LOGIN_LOCKOUT_WINDOW_SECONDS):
+            rec = {"count": 1, "last_attempt": now, "locked_until": 0.0}
+        else:
+            rec["count"] += 1
+            rec["last_attempt"] = now
+        if rec["count"] >= _LOGIN_LOCKOUT_THRESHOLD:
+            delay = min(900, 30 * (2 ** (rec["count"] - _LOGIN_LOCKOUT_THRESHOLD)))
+            rec["locked_until"] = now + delay
+        _failed_logins[key] = rec
+
+
+def clear_failed_logins(email: str) -> None:
+    key = email.lower().strip()
+    with _failed_logins_lock:
+        _failed_logins.pop(key, None)
+
+
+async def verify_turnstile_token(token: Optional[str], remote_ip: Optional[str] = None) -> bool:
+    """Verifies Cloudflare Turnstile token if TURNSTILE_SECRET_KEY is configured; no-op otherwise."""
+    secret = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+    if not secret:
+        return True
+    if not token or not token.strip():
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.post(
+                "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                data={"secret": secret, "response": token.strip(), "remoteip": remote_ip or ""},
+            )
+            return resp.status_code == 200 and bool(resp.json().get("success"))
+    except Exception as e:
+        logger.warning(f"Turnstile verification error: {e}")
+        return False
+
 
 def create_oauth_state() -> str:
     """Generates a cryptographically random OAuth state and stores it with a short TTL."""

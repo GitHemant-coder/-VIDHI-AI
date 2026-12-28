@@ -38,6 +38,13 @@ from app.services.auth_service import (
     GOOGLE_REDIRECT_URI,
     is_google_oauth_configured,
     validate_and_consume_oauth_state,
+    is_common_password,
+    check_login_lockout,
+    record_failed_login,
+    clear_failed_logins,
+    verify_turnstile_token,
+    check_and_increment_gemini_quota,
+    delete_user_account,
     get_google_auth_url,
     verify_google_id_token,
     exchange_google_code_for_user,
@@ -343,12 +350,21 @@ class AuthResponse(BaseModel):
 class RegisterRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=255, description="User email address")
     name: str = Field(..., min_length=2, max_length=100, description="Full name")
-    password: str = Field(..., min_length=6, max_length=72, description="Password (6-72 chars)")
+    password: str = Field(..., min_length=8, max_length=72, description="Password (8-72 chars)")
+    turnstile_token: Optional[str] = Field(None, description="Optional Cloudflare Turnstile token")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_strength(cls, v: str) -> str:
+        if is_common_password(v):
+            raise ValueError("This password is too common. Please choose a stronger password.")
+        return v
 
 
 class LoginRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=255, description="User email address")
     password: str = Field(..., min_length=1, max_length=72, description="Password")
+    turnstile_token: Optional[str] = Field(None, description="Optional Cloudflare Turnstile token")
 
 
 class GoogleCodeRequest(BaseModel):
@@ -589,10 +605,17 @@ async def google_token_login(request: Request, req: GoogleTokenRequest):
 
 @app.post("/api/auth/register", response_model=AuthResponse)
 @limiter.limit(RATE_LIMIT_REGISTER)
-def register_user(request: Request, req: RegisterRequest):
+async def register_user(request: Request, req: RegisterRequest):
     """
     Register a new user with email, name, and password.
     """
+    client_ip = get_remote_address(request)
+    if not await verify_turnstile_token(req.turnstile_token, client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="CAPTCHA verification failed. Please try again."
+        )
+
     existing = get_user_by_email(req.email)
     if existing:
         raise HTTPException(
@@ -623,12 +646,28 @@ def register_user(request: Request, req: RegisterRequest):
 
 @app.post("/api/auth/login", response_model=AuthResponse)
 @limiter.limit(RATE_LIMIT_LOGIN)
-def login_user(request: Request, req: LoginRequest):
+async def login_user(request: Request, req: LoginRequest):
     """
     Log in an existing user with email and password.
     """
+    client_ip = get_remote_address(request)
+    if not await verify_turnstile_token(req.turnstile_token, client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="CAPTCHA verification failed. Please try again."
+        )
+
+    lockout_remaining = check_login_lockout(req.email)
+    if lockout_remaining:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed login attempts. Please wait {lockout_remaining} seconds before trying again.",
+            headers={"Retry-After": str(lockout_remaining)}
+        )
+
     user = get_user_by_email(req.email)
     if not user:
+        record_failed_login(req.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
@@ -641,11 +680,13 @@ def login_user(request: Request, req: LoginRequest):
         )
 
     if not verify_password(req.password, user["password_hash"]):
+        record_failed_login(req.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
 
+    clear_failed_logins(req.email)
     token = create_access_token(user)
     return AuthResponse(
         user=UserResponse(
@@ -666,6 +707,17 @@ def get_current_user_profile(user: UserResponse = Depends(get_current_user)):
     Returns the authenticated user's profile info.
     """
     return user
+
+
+@app.delete("/api/auth/me")
+def delete_current_user_account(user: UserResponse = Depends(get_current_user)):
+    """
+    Permanently deletes the authenticated user's account, chat history, and bookmarks (DPDP Act 2023).
+    """
+    deleted = delete_user_account(user.id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="User account not found.")
+    return {"message": "Your account and all associated data have been permanently deleted."}
 
 
 @app.post("/api/auth/logout")
@@ -838,6 +890,14 @@ async def analyze_document(
             detail="No readable text could be extracted from the document. Please ensure it contains selectable text."
         )
 
+    retry_after = check_and_increment_gemini_quota(f"user:{user.id}")
+    if retry_after:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily AI query quota reached. Please try again tomorrow.",
+            headers={"Retry-After": str(retry_after)}
+        )
+
     analysis_text = analyze_uploaded_legal_document(extracted_text, filename=safe_filename)
     if not analysis_text:
         analysis_text = (
@@ -902,7 +962,7 @@ def search_bns(request: Request, request_body: SearchRequest):
         )
 
     except Exception as e:
-        logger.error(f"Error executing semantic search for query '{query_str}': {e}", exc_info=True)
+        logger.error("Error executing semantic search: %s", e, exc_info=True)
         raise HTTPException(
             status_code=500,
             detail="Failed to retrieve legal sections from the vector database. Please check backend logs."
@@ -981,11 +1041,20 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
+    quota_key = f"user:{current_user.id}" if current_user else f"ip:{get_remote_address(request)}"
+    retry_after = check_and_increment_gemini_quota(quota_key)
+    if retry_after:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily AI query quota reached. Please try again tomorrow.",
+            headers={"Retry-After": str(retry_after)}
+        )
+
     t_req_start = time.perf_counter()
 
     # Determine target response language ('en', 'hi', 'mr')
     req_lang = detect_language(question, ask_request.language)
-    logger.info(f"Pipeline Step 1 [Language Detection]: Query='{question[:60]}', Lang='{req_lang}'")
+    logger.info("Pipeline Step 1 [Language Detection]: query_len=%d, Lang='%s'", len(question), req_lang)
 
     # ── Step 1b: Deterministic Query Scope Guard / Router ───────────────────────
     t_scope_start = time.perf_counter()
@@ -1009,7 +1078,7 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
                     sources=[]
                 )
             except Exception as eh:
-                logger.warning(f"Failed to record history for user {current_user.id}: {eh}")
+                logger.warning("Failed to record history: %s", eh)
 
         return AskResponse(
             question=question,
