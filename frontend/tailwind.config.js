@@ -9,19 +9,19 @@ export default {
       fontFamily: {
         serif: ['"Cormorant Garamond"', '"Playfair Display"', '"Noto Sans Devanagari"', 'Georgia', 'serif'],
         display: ['"Playfair Display"', '"Noto Sans Devanagari"', 'Georgia', 'serif'],
-        sans: ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', 'Manrope', 'Inter', 'sans-serif'],
+        sans: ['"Source Sans 3"', '"Noto Sans Devanagari"', 'Inter', 'sans-serif'],
       },
       colors: {
         legal: {
-          dark: '#070A0F',
-          obsidian: '#0B0F17',
-          navy: '#0E1626',
-          ivory: '#F7F4EB',
-          'ivory-muted': '#E4DDD0',
-          gold: '#C5A880',
-          'gold-light': '#DFC299',
-          'gold-dark': '#8A6D47',
-          amber: '#D4AF37',
+          dark: '#0E1718',
+          obsidian: '#152021',
+          navy: '#1B2A2B',
+          ivory: '#F4F1EA',
+          'ivory-muted': '#E9E4D8',
+          gold: '#0E5C5A',
+          'gold-light': '#177875',
+          'gold-dark': '#0A4644',
+          amber: '#C4553A',
         }
       },
       animation: {
