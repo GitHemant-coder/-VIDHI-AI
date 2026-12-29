@@ -407,7 +407,7 @@ export default function App() {
                   ? 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)' 
                   : 'transform 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
               }}
-              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%]"
+              className="w-full h-full object-cover object-[center_32%] sm:object-[center_35%] lg:object-[center_38%] brightness-[0.82] contrast-[1.06]"
               loading="eager"
             />
 
@@ -419,7 +419,7 @@ export default function App() {
               aria-hidden="true"
               viewBox="0 0 700 700"
               preserveAspectRatio="none"
-              className="pointer-events-none absolute -left-24 -top-12 w-[min(78vw,680px)] h-[min(92vh,680px)] opacity-85"
+              className="pointer-events-none absolute -left-24 -top-12 w-[min(78vw,680px)] h-[min(92vh,680px)] opacity-45"
             >
               <path
                 d="M95,60 C235,10 420,45 525,165 C625,280 610,465 490,575 C370,685 170,670 65,550 C-35,435 -25,115 95,60 Z"
