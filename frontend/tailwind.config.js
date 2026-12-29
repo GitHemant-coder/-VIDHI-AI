@@ -13,15 +13,15 @@ export default {
       },
       colors: {
         legal: {
-          dark: '#1F242D',
-          obsidian: '#242933',
-          navy: '#2B313D',
-          ivory: '#F2EFE9',
-          'ivory-muted': '#B4AFA6',
-          gold: '#C18A56',
-          'gold-light': '#D4A578',
-          'gold-dark': '#8E5B2D',
-          amber: '#B5533C',
+          dark: '#1F1B1B',
+          obsidian: '#282323',
+          navy: '#332C2C',
+          ivory: '#FFF7F5',
+          'ivory-muted': '#C4B8B4',
+          gold: '#E8A860',
+          'gold-light': '#F5E08A',
+          'gold-dark': '#C0503A',
+          amber: '#C0503A',
         }
       },
       animation: {
