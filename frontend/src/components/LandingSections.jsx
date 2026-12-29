@@ -81,28 +81,61 @@ function AnimatedCounter({ target }) {
   return <span ref={ref}>{count}</span>;
 }
 
-function SectionHeader({ number, label, title }) {
+function SectionHeader({ number, label, title, showSquiggle = false }) {
   const [headerRef, headerVisible] = useRevealOnScroll(0.2);
   const words = String(title).split(' ');
 
   return (
-    <div ref={headerRef} className={`mb-10 ${headerVisible ? 'is-visible' : ''}`}>
-      <div className="flex items-center gap-3 mb-3">
-        <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--primary)] bg-[var(--paper)] shrink-0" aria-hidden="true" />
-        <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.08em] text-[var(--text-accent)] tabular-nums">
+    <div ref={headerRef} className={`relative mb-10 ${headerVisible ? 'is-visible' : ''}`}>
+      {showSquiggle && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 140 28"
+          className="pointer-events-none absolute -top-6 -left-2 w-28 h-6 opacity-90 z-0"
+          fill="none"
+        >
+          <path
+            d="M4,18 Q18,4 32,16 T60,14 T88,16 T116,12 T136,16"
+            stroke="var(--accent-yellow)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+      <div className="relative z-10 flex items-center gap-3 mb-3">
+        <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--accent-clay)] bg-[var(--canvas)] shrink-0" aria-hidden="true" />
+        <span className="text-[13px] font-mono font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] tabular-nums">
           § {number} · {label}
         </span>
-        <span className="flex-1 h-px bg-[var(--primary)]/50 gold-rule-draw" aria-hidden="true" />
+        <span className="flex-1 h-px bg-[var(--border-ink)] gold-rule-draw" aria-hidden="true" />
       </div>
-      <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--ink)]">
+      <h2 className="relative z-10 font-serif text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--text)]">
         {words.map((word, idx) => (
-          <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em]">
-            <span
-              className="heading-word inline-block"
-              style={{ transitionDelay: `${idx * 50}ms` }}
-            >
-              {word}
+          <span key={`${word}-${idx}`} className="relative inline-block overflow-visible align-bottom mr-[0.26em]">
+            <span className="inline-block overflow-hidden align-bottom">
+              <span
+                className="heading-word inline-block"
+                style={{ transitionDelay: `${idx * 50}ms` }}
+              >
+                {word}
+              </span>
             </span>
+            {idx === 0 && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 10"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute left-0 -bottom-1.5 w-full h-2.5"
+              >
+                <path
+                  d="M2,7 Q30,2 60,6 T98,5"
+                  fill="none"
+                  stroke="var(--accent-clay)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
           </span>
         ))}
       </h2>
@@ -235,7 +268,7 @@ export const LandingSections = ({
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <SectionHeader number="01" label="Ask" title="How Vidhi answers you" />
+            <SectionHeader number="01" label="Ask" title="How Vidhi answers you" showSquiggle />
             <p className="text-base sm:text-[17px] text-[var(--ink-2)] leading-relaxed">
               Every answer is grounded in indexed statutory texts—explained clearly in everyday language without losing legal accuracy.
             </p>

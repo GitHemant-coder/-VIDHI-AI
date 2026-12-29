@@ -591,12 +591,11 @@ export const Navbar = ({
             )}
           </div>
 
-          {/* Ask Vidhi Primary Nav Button (Espresso and Gold, lg+) */}
+          {/* Ask Vidhi Primary Nav Button (Ink & Cream with Sandy Brown Hover, lg+) */}
           <button
             type="button"
             onClick={() => triggerAction(onOpenAskVidhi)}
-            style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-text)' }}
-            className="hidden lg:flex items-center justify-center gap-1.5 min-w-[116px] min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--soft-stone)] hover:opacity-95 transition-all duration-150 shrink-0 whitespace-nowrap"
+            className="btn-primary-blush hidden lg:flex items-center justify-center gap-1.5 min-w-[116px] min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--border-ink)] transition-all duration-150 shrink-0 whitespace-nowrap"
           >
             <span>Ask Vidhi</span>
             <ArrowRight className="w-4 h-4" />

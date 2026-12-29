@@ -188,21 +188,21 @@ html.dark {
 /* Frosted Slate Glass with High-Contrast Opacity & Solid Fallbacks */
 .frosted-glass {
   background: var(--frosted-fallback);
-  border: 1px solid var(--soft-stone);
+  border: 1px solid var(--border-ink);
   box-shadow: var(--card-shadow);
-  border-radius: 20px;
+  border-radius: 16px;
 }
 
 .frosted-panel {
   background: var(--frosted-fallback);
-  border: 1px solid var(--soft-stone);
+  border: 1px solid var(--border-ink);
   box-shadow: var(--card-shadow);
-  border-radius: 20px;
+  border-radius: 16px;
 }
 
 .frosted-bar {
   background: var(--frosted-fallback);
-  border: 1px solid var(--soft-stone);
+  border: 1px solid var(--border-ink);
   box-shadow: var(--card-shadow);
 }
 
@@ -258,10 +258,32 @@ html.dark {
 
 /* Solid / Non-glass surface cards for content sections */
 .printed-card {
-  background-color: var(--slate-surface);
-  border: 1px solid var(--soft-stone);
+  position: relative;
+  overflow: hidden;
+  background-color: var(--canvas);
+  border: 1px solid var(--border-ink);
   box-shadow: var(--card-shadow);
-  border-radius: 20px;
+  border-radius: 16px;
+}
+
+.printed-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.printed-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 100% 0%, rgba(232, 168, 96, 0.28) 0%, transparent 62%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.printed-card:hover::after {
+  opacity: 1;
 }
 
 .printed-bar {
