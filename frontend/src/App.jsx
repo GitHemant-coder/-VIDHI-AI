@@ -346,14 +346,14 @@ export default function App() {
   return (
     <div 
       onMouseMove={handleMouseMove}
-      style={{ backgroundColor: 'var(--slate-base)', color: 'var(--ivory)' }}
-      className="relative min-h-screen w-full overflow-x-clip paper-grain-bg font-sans selection:bg-[#C18A56]/25"
+      style={{ backgroundColor: 'var(--canvas)', color: 'var(--text)' }}
+      className="relative min-h-screen w-full overflow-x-clip paper-grain-bg font-sans selection:bg-[#E8A860]/30"
     >
-      {/* Top Brass Reading-Progress Bar */}
+      {/* Top Terracotta Reading-Progress Bar */}
       <div
         aria-hidden="true"
         style={{ width: `${scrollProgress}%`, zIndex: 'var(--z-toast)' }}
-        className="fixed top-0 left-0 h-[3px] bg-[var(--brass)] pointer-events-none transition-[width] duration-75"
+        className="fixed top-0 left-0 h-[3px] bg-[var(--accent-clay)] pointer-events-none transition-[width] duration-75"
       />
       {/* 
         ==================================================
@@ -411,8 +411,34 @@ export default function App() {
               loading="eager"
             />
 
-            {/* Neutral Warm-Charcoal Left-to-Right Scrim (Full Clarity on Right) */}
+            {/* Cream / Deep-Ink Left-to-Right Scrim */}
             <div className="absolute inset-0 hero-charcoal-scrim pointer-events-none" />
+
+            {/* Decorative Blush Organic Shape behind left hero text */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 700 700"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute -left-24 -top-12 w-[min(78vw,680px)] h-[min(92vh,680px)] opacity-85"
+            >
+              <path
+                d="M95,60 C235,10 420,45 525,165 C625,280 610,465 490,575 C370,685 170,670 65,550 C-35,435 -25,115 95,60 Z"
+                fill="var(--surface-tint)"
+              />
+            </svg>
+
+            {/* Decorative Sandy Brown Organic Shape at right edge */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 500 600"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute -right-24 top-16 w-[min(45vw,420px)] h-[min(75vh,520px)] opacity-35 dark:opacity-20"
+            >
+              <path
+                d="M280,35 C395,15 485,120 485,260 C485,410 410,555 275,575 C150,595 45,495 35,345 C25,195 165,55 280,35 Z"
+                fill="var(--accent-sand)"
+              />
+            </svg>
           </div>
 
           {/* Supreme Court Architectural Landmark Label */}

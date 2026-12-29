@@ -302,13 +302,13 @@ html.dark {
   box-shadow: var(--card-shadow);
 }
 
-/* Hero Photo Overlay: Warm Alabaster / Espresso Left-to-Right Gradient (No Blue) */
+/* Hero Photo Overlay: Cream / Deep-Ink Left-to-Right Scrim (No Blue) */
 .hero-charcoal-scrim {
   background: linear-gradient(
     90deg,
-    rgba(247, 244, 238, 0.94) 0%,
-    rgba(247, 244, 238, 0.74) 46%,
-    rgba(247, 244, 238, 0.16) 100%
+    rgba(255, 247, 245, 0.94) 0%,
+    rgba(255, 247, 245, 0.76) 46%,
+    rgba(255, 247, 245, 0.20) 100%
   );
 }
 
@@ -316,10 +316,20 @@ html.dark {
 html.dark .hero-charcoal-scrim {
   background: linear-gradient(
     90deg,
-    rgba(29, 25, 21, 0.92) 0%,
-    rgba(29, 25, 21, 0.68) 46%,
-    rgba(29, 25, 21, 0.22) 100%
+    rgba(31, 27, 27, 0.92) 0%,
+    rgba(31, 27, 27, 0.70) 46%,
+    rgba(31, 27, 27, 0.24) 100%
   );
+}
+
+.btn-primary-blush {
+  background-color: var(--primary-btn-bg);
+  color: var(--primary-btn-text);
+}
+
+.btn-primary-blush:hover {
+  background-color: var(--accent-sand);
+  color: #2B2626;
 }
 
 /* Motion & Reduced Motion Guards */

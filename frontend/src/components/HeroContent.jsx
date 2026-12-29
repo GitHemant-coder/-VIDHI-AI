@@ -60,15 +60,15 @@ export const HeroContent = ({
     >
       
       {/* Printed Legal Reference Eyebrow */}
-      <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-[var(--soft-stone)] bg-[var(--frosted-slate)] mb-5 text-[var(--ivory)]">
-        <span className="w-2 h-2 rounded-full bg-[var(--brass)]" aria-hidden="true" />
+      <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-[var(--border-ink)] bg-[var(--frosted-card)] mb-5 text-[var(--text)]">
+        <span className="w-2 h-2 rounded-full bg-[var(--accent-clay)]" aria-hidden="true" />
         <span className="text-[13px] font-mono font-semibold tracking-[0.08em] uppercase font-sans">
           § 00 · {text.eyebrow}
         </span>
       </div>
 
       {/* Two-Line Headline with Word-by-Word Masked Reveal */}
-      <h1 className="text-[clamp(2.5rem,5vw,3.5rem)] font-serif leading-[1.08] tracking-[-0.02em] text-[var(--ivory)] mb-5">
+      <h1 className="text-[clamp(2.5rem,5vw,3.5rem)] font-serif leading-[1.08] tracking-[-0.02em] text-[var(--text)] mb-5">
         <span className="block font-semibold">
           {text.heading1.split(' ').map((word, idx) => (
             <span key={idx} className="inline-block overflow-hidden align-bottom mr-[0.22em]">
@@ -77,18 +77,35 @@ export const HeroContent = ({
               </span>
             </span>
           ))}
-          {text.headingHighlight.split(' ').map((word, idx) => (
-            <span key={`h-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.22em]">
-              <span
-                className="word-reveal italic font-semibold text-[var(--brass)]"
-                style={{ animationDelay: `${(text.heading1.split(' ').length + idx) * 60}ms` }}
-              >
-                {word}
+          <span className="relative inline-block align-bottom">
+            {text.headingHighlight.split(' ').map((word, idx) => (
+              <span key={`h-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.22em]">
+                <span
+                  className="word-reveal italic font-semibold text-[var(--text)]"
+                  style={{ animationDelay: `${(text.heading1.split(' ').length + idx) * 60}ms` }}
+                >
+                  {word}
+                </span>
               </span>
-            </span>
-          ))}
+            ))}
+            {/* Hand-drawn Terracotta SVG Underline */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 14"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute left-0 -bottom-1.5 w-full h-3"
+            >
+              <path
+                d="M3,10 Q55,3 112,8 T217,6"
+                fill="none"
+                stroke="var(--accent-clay)"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
         </span>
-        <span className="block font-normal text-[var(--ivory)] mt-1">
+        <span className="block font-normal text-[var(--text)] mt-1">
           {text.heading2.split(' ').map((word, idx) => (
             <span key={`l2-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.22em]">
               <span
@@ -103,17 +120,16 @@ export const HeroContent = ({
       </h1>
 
       {/* Supporting Text */}
-      <p className={`text-base sm:text-[17px] text-[var(--muted-stone)] max-w-xl font-sans mb-7 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+      <p className={`text-base sm:text-[17px] text-[var(--text-muted)] max-w-xl font-sans mb-7 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
         {text.subtext}
       </p>
 
-      {/* Action Buttons (Ivory-on-Ink Primary) */}
+      {/* Action Buttons (Cream-on-Ink Primary with Sandy Brown Hover Fill) */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto mb-5">
         <button 
           type="button"
           onClick={onOpenAskVidhi}
-          style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-text)' }}
-          className="group flex items-center justify-center gap-3 min-h-[48px] w-full sm:w-auto px-7 py-3.5 rounded-full font-semibold text-base tracking-wide border border-[var(--soft-stone)] hover:opacity-95 transition-all duration-200"
+          className="btn-primary-blush group flex items-center justify-center gap-3 min-h-[48px] w-full sm:w-auto px-7 py-3.5 rounded-full font-semibold text-base tracking-wide border border-[var(--border-ink)] transition-all duration-200"
         >
           <span>{text.primaryCta}</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
@@ -122,9 +138,9 @@ export const HeroContent = ({
         <button 
           type="button"
           onClick={onOpenLegalSources}
-          className="group flex items-center justify-center gap-2.5 min-h-[48px] w-full sm:w-auto px-6 py-3.5 rounded-full frosted-bar text-[var(--ivory)] hover:border-[var(--brass)] font-medium text-base transition-colors duration-200"
+          className="group flex items-center justify-center gap-2.5 min-h-[48px] w-full sm:w-auto px-6 py-3.5 rounded-full frosted-bar text-[var(--text)] hover:border-[var(--accent-clay)] font-medium text-base transition-colors duration-200"
         >
-          <BookMarked className="w-4 h-4 text-[var(--brass)]" />
+          <BookMarked className="w-4 h-4 text-[var(--accent-clay)]" />
           <span>{text.secondaryCta}</span>
         </button>
       </div>
