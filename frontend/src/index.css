@@ -286,6 +286,11 @@ html.dark {
   opacity: 1;
 }
 
+[data-theme="dark"] .printed-card::after,
+html.dark .printed-card::after {
+  background: radial-gradient(circle at 100% 0%, rgba(232, 168, 96, 0.16) 0%, transparent 62%);
+}
+
 .printed-bar {
   background: var(--frosted-fallback);
   border: 1px solid var(--soft-stone);
