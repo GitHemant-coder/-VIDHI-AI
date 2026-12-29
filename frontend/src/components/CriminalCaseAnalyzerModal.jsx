@@ -118,7 +118,7 @@ export function CriminalCaseAnalyzerModal({ isOpen, onClose }) {
               onChange={(e) => setScenario(e.target.value)}
               placeholder="Describe the incident in your own words (e.g., actions, injuries, stolen property, witnesses, CCTV footage, or arrest)..."
               rows={4}
-              className="w-full px-4 py-3 rounded-xl bg-stone-900/80 border border-stone-700 text-stone-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 text-sm transition-all resize-y"
+              className="w-full px-4 py-3 rounded-xl bg-stone-900/80 border border-stone-700 text-stone-100 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 text-sm transition-all resize-y"
             />
             
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

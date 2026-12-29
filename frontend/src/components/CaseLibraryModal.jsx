@@ -426,7 +426,7 @@ export const CaseLibraryModal = ({
                     placeholder="Search criminal cases by title, court, issue, section (e.g. D.K. Basu, bail, 103)..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-stone-800/80 border border-stone-700 rounded-xl text-white placeholder-slate-400 text-sm focus:outline-none focus:border-purple-500 transition-colors"
+                    className="w-full pl-10 pr-4 py-2.5 bg-stone-800/80 border border-stone-700 rounded-xl text-white placeholder-stone-400 text-sm focus:outline-none focus:border-purple-500 transition-colors"
                   />
                   {searchQuery && (
                     <button
