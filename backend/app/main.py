@@ -13,7 +13,7 @@ if str(backend_dir) not in sys.path:
 
 import pypdf
 from fastapi import FastAPI, HTTPException, Depends, Header, Request, status, UploadFile, File, Query, Form
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -26,6 +26,20 @@ from app.services.retriever import search_legal_sections
 from app.services.bnss_retriever import retrieve_bnss
 from app.services.bsa_retriever import retrieve_bsa
 from app.services.query_scope import classify_query_scope, get_scope_response_message
+from app.services.legacy_law_mapper import detect_legacy_law_reference
+from app.services.draft_service import (
+    ALLOWED_DRAFT_TYPES,
+    DRAFT_TITLES,
+    generate_draft_text,
+    render_draft_pdf,
+)
+from app.services.notice_service import (
+    ALLOWED_NOTICE_EXTENSIONS,
+    MIME_BY_EXT,
+    validate_notice_magic_bytes,
+    analyze_uploaded_notice,
+    answer_notice_question,
+)
 from app.services.gemini_service import (
     gemini_health, 
     generate_legal_answer_pipeline,
@@ -321,6 +335,15 @@ class SourceSection(BaseModel):
     relevance_score: float = Field(..., description="Semantic similarity score (lower = more relevant)")
 
 
+class LegacyMapping(BaseModel):
+    old_act: str
+    old_section: str
+    new_act: str
+    new_section: str
+    new_title: Optional[str] = ""
+    change_note: str
+
+
 class AskResponse(BaseModel):
     question: str
     answer: str
@@ -334,6 +357,7 @@ class AskResponse(BaseModel):
         "(Bharatiya Nyaya Sanhita, 2023 and Bharatiya Nagarik Suraksha Sanhita, 2023) and is not a substitute for professional legal advice."
     )
     scope: str = "bns"
+    legacy_mapping: Optional[LegacyMapping] = None
 
 
 class ScopeRequest(BaseModel):
@@ -1092,13 +1116,24 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
     req_lang = detect_language(question, ask_request.language)
     logger.info("Pipeline Step 1 [Language Detection]: query_len=%d, Lang='%s'", len(question), req_lang)
 
-    # ── Step 1b: Deterministic Query Scope Guard / Router ───────────────────────
-    t_scope_start = time.perf_counter()
-    scope_res = classify_query_scope(question, req_lang)
-    t_scope = time.perf_counter() - t_scope_start
-    logger.info(f"Pipeline Step 1b [Query Scope in {t_scope:.4f}s]: Scope='{scope_res.scope}', Reason='{scope_res.reason}'")
+    # ── Step 1b: Legacy Law Detection FIRST, then Query Scope Guard / Router ───
+    legacy_hit = detect_legacy_law_reference(question)
+    if legacy_hit:
+        effective_scope = legacy_hit["new_act"].lower()
+        t_scope = 0.0
+        logger.info(
+            "Pipeline Step 1b [Legacy Law Auto-Mapper]: %s %s -> %s %s",
+            legacy_hit["old_act"], legacy_hit["old_section"],
+            legacy_hit["new_act"], legacy_hit["new_section"],
+        )
+    else:
+        t_scope_start = time.perf_counter()
+        scope_res = classify_query_scope(question, req_lang)
+        t_scope = time.perf_counter() - t_scope_start
+        effective_scope = scope_res.scope
+        logger.info(f"Pipeline Step 1b [Query Scope in {t_scope:.4f}s]: Scope='{effective_scope}', Reason='{scope_res.reason}'")
 
-    if scope_res.scope in ["constitution", "out_of_scope", "uncertain"]:
+    if effective_scope in ["constitution", "out_of_scope", "uncertain"]:
         # Non-retrieval queries (constitution, out_of_scope, uncertain) bypass retrieval and Gemini
         full_answer, short_answer, grounding_tag = get_scope_response_message(scope_res.scope, req_lang)
 
@@ -1129,17 +1164,25 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
 
     # ── Step 2: Semantic Retrieval from ChromaDB based on Scope ─────────────
     t_retrieval_start = time.perf_counter()
-    if scope_res.scope == "bnss":
+    retrieval_query = (
+        f"{question} {legacy_hit['new_act']} Section {legacy_hit['new_section']} {legacy_hit['new_title']}"
+        if legacy_hit
+        else question
+    )
+    if effective_scope == "bnss":
         try:
-            raw_results = retrieve_bnss(query=question, top_k=5)
+            raw_results = retrieve_bnss(query=retrieval_query, top_k=5)
         except Exception as e:
-            logger.error("BNSS retrieval failed for ask endpoint: %s", e, exc_info=True)
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to retrieve relevant BNSS sections. Please check backend logs."
-            )
+            if not legacy_hit:
+                logger.error("BNSS retrieval failed for ask endpoint: %s", e, exc_info=True)
+                raise HTTPException(
+                    status_code=500,
+                    detail="Failed to retrieve relevant BNSS sections. Please check backend logs."
+                )
+            logger.warning("BNSS retrieval error with legacy_hit active; falling back to direct section lookup: %s", e)
+            raw_results = []
 
-        if not raw_results:
+        if not raw_results and not legacy_hit:
             raise HTTPException(
                 status_code=404,
                 detail="No relevant BNSS sections found for this question. Try rephrasing."
@@ -1171,17 +1214,20 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
         fallback_act_text = "Bharatiya Nagarik Suraksha Sanhita, 2023"
         current_scope = "bnss"
 
-    elif scope_res.scope == "bsa":
+    elif effective_scope == "bsa":
         try:
-            raw_results = retrieve_bsa(query=question, top_k=5)
+            raw_results = retrieve_bsa(query=retrieval_query, top_k=5)
         except Exception as e:
-            logger.error("BSA retrieval failed for ask endpoint: %s", e, exc_info=True)
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to retrieve relevant BSA sections. Please check backend logs."
-            )
+            if not legacy_hit:
+                logger.error("BSA retrieval failed for ask endpoint: %s", e, exc_info=True)
+                raise HTTPException(
+                    status_code=500,
+                    detail="Failed to retrieve relevant BSA sections. Please check backend logs."
+                )
+            logger.warning("BSA retrieval error with legacy_hit active; falling back to direct section lookup: %s", e)
+            raw_results = []
 
-        if not raw_results:
+        if not raw_results and not legacy_hit:
             raise HTTPException(
                 status_code=404,
                 detail="No relevant BSA sections found for this question. Try rephrasing."
@@ -1211,17 +1257,20 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
         fallback_act_text = "Bharatiya Sakshya Adhiniyam, 2023"
         current_scope = "bsa"
 
-    else:  # scope_res.scope == "bns"
+    else:  # effective_scope == "bns"
         try:
-            raw_results = search_legal_sections(query=question, top_k=5)
+            raw_results = search_legal_sections(query=retrieval_query, top_k=5)
         except Exception as e:
-            logger.error("BNS retrieval failed for ask endpoint: %s", e, exc_info=True)
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to retrieve relevant BNS sections. Please check backend logs."
-            )
+            if not legacy_hit:
+                logger.error("BNS retrieval failed for ask endpoint: %s", e, exc_info=True)
+                raise HTTPException(
+                    status_code=500,
+                    detail="Failed to retrieve relevant BNS sections. Please check backend logs."
+                )
+            logger.warning("BNS retrieval error with legacy_hit active; falling back to direct section lookup: %s", e)
+            raw_results = []
 
-        if not raw_results:
+        if not raw_results and not legacy_hit:
             raise HTTPException(
                 status_code=404,
                 detail="No relevant BNS sections found for this question. Try rephrasing."
@@ -1250,6 +1299,43 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
         act_label = "BNS 2023"
         fallback_act_text = "Bharatiya Nyaya Sanhita, 2023"
         current_scope = "bns"
+
+    # Ensure mapped new section from legacy reference is prioritized at index 0
+    legacy_mapping_obj: Optional[LegacyMapping] = None
+    if legacy_hit:
+        rec = legacy_hit["section_record"]
+        mapped_sec_num = legacy_hit["new_section"]
+        mapped_act = legacy_hit["new_act"]
+        existing_idx = next((i for i, s in enumerate(sources) if str(s.section_number) == mapped_sec_num), None)
+        if existing_idx is not None:
+            if existing_idx > 0:
+                sources.insert(0, sources.pop(existing_idx))
+        else:
+            chap_num = rec.get("chapter_number") or ""
+            chap_title = rec.get("chapter_title") or ""
+            chap_str = f"{chap_num} – {chap_title}".strip(" – ") if (chap_num or chap_title) else f"{mapped_act} Provisions"
+            sources.insert(0, SourceSection(
+                section_number=mapped_sec_num,
+                section=mapped_sec_num,
+                section_title=legacy_hit["new_title"],
+                title=legacy_hit["new_title"],
+                chapter=chap_str,
+                content=str(rec.get("text", "")),
+                act=mapped_act,
+                act_name=rec.get("act_name") or fallback_act_text,
+                source_pages=rec.get("source_pages"),
+                relevance_score=0.0,
+            ))
+            sources = sources[:5]
+
+        legacy_mapping_obj = LegacyMapping(
+            old_act=legacy_hit["old_act"],
+            old_section=legacy_hit["old_section"],
+            new_act=mapped_act,
+            new_section=mapped_sec_num,
+            new_title=legacy_hit["new_title"],
+            change_note=legacy_hit["change_note"],
+        )
 
     t_retrieval = time.perf_counter() - t_retrieval_start
     retrieved_sec_nums = [s.section_number for s in sources]
@@ -1351,6 +1437,7 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
         sources=sources,
         gemini_used=gemini_used,
         scope=current_scope,
+        legacy_mapping=legacy_mapping_obj,
     )
 
 
@@ -1785,6 +1872,204 @@ def retrieve_timeline_provisions_endpoint(request: Request, req: TimelineProvisi
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve legal provisions. Please try again."
         )
+
+
+# ================================================================
+# ONE-CLICK LEGAL DRAFT GENERATOR ENDPOINTS
+# ================================================================
+
+class DraftGenerateRequest(BaseModel):
+    draft_type: str = Field(..., description="'police_complaint' | 'legal_notice' | 'rti_application'")
+    facts: str = Field(..., min_length=3, max_length=5000, description="Incident summary or facts")
+    language: Optional[str] = Field("English", description="'English' | 'Hindi' | 'Marathi'")
+    matched_sections: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
+    applicant_name: Optional[str] = Field(None, max_length=150)
+    recipient_name: Optional[str] = Field(None, max_length=200)
+    incident_date: Optional[str] = Field(None, max_length=100)
+    location: Optional[str] = Field(None, max_length=200)
+    relief_sought: Optional[str] = Field(None, max_length=500)
+    draft_text: Optional[str] = Field(None, max_length=15000, description="Optional pre-edited draft text for PDF rendering")
+
+    @field_validator("draft_type")
+    @classmethod
+    def validate_draft_type(cls, v: str) -> str:
+        val = (v or "").strip().lower()
+        if val not in ALLOWED_DRAFT_TYPES:
+            raise ValueError(f"Invalid draft_type '{v}'. Allowed: {', '.join(sorted(ALLOWED_DRAFT_TYPES))}")
+        return val
+
+
+class DraftPreviewResponse(BaseModel):
+    draft_type: str
+    title: str
+    draft_text: str
+    disclaimer: str
+
+
+@app.post("/api/drafts/preview", response_model=DraftPreviewResponse)
+@limiter.limit("10/minute")
+def preview_legal_draft_endpoint(
+    request: Request,
+    req: DraftGenerateRequest,
+    current_user: Optional[UserResponse] = Depends(get_current_user_optional),
+):
+    quota_key = f"user:{current_user.id}" if current_user else f"ip:{get_client_ip(request)}"
+    retry_after = check_and_increment_gemini_quota(quota_key)
+    if retry_after:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily AI query quota reached. Please try again tomorrow.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    return generate_draft_text(
+        draft_type=req.draft_type,
+        facts=req.facts,
+        language=req.language or "English",
+        matched_sections=req.matched_sections or [],
+        applicant_name=req.applicant_name,
+        recipient_name=req.recipient_name,
+        incident_date=req.incident_date,
+        location=req.location,
+        relief_sought=req.relief_sought,
+    )
+
+
+@app.post("/api/drafts/generate")
+@limiter.limit("10/minute")
+def generate_legal_draft_pdf_endpoint(
+    request: Request,
+    req: DraftGenerateRequest,
+    current_user: Optional[UserResponse] = Depends(get_current_user_optional),
+):
+    if req.draft_text and req.draft_text.strip():
+        title = DRAFT_TITLES.get(req.draft_type, "LEGAL DRAFT")
+        draft_text = req.draft_text.strip()
+    else:
+        quota_key = f"user:{current_user.id}" if current_user else f"ip:{get_client_ip(request)}"
+        retry_after = check_and_increment_gemini_quota(quota_key)
+        if retry_after:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Daily AI query quota reached. Please try again tomorrow.",
+                headers={"Retry-After": str(retry_after)},
+            )
+        generated = generate_draft_text(
+            draft_type=req.draft_type,
+            facts=req.facts,
+            language=req.language or "English",
+            matched_sections=req.matched_sections or [],
+            applicant_name=req.applicant_name,
+            recipient_name=req.recipient_name,
+            incident_date=req.incident_date,
+            location=req.location,
+            relief_sought=req.relief_sought,
+        )
+        title = generated["title"]
+        draft_text = generated["draft_text"]
+
+    pdf_bytes = render_draft_pdf(title=title, draft_text=draft_text)
+    filename = f"VIDHI_{req.draft_type}_Draft.pdf"
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# ================================================================
+# CHAT-WITH-UPLOADED-NOTICE ENDPOINTS (PDF / JPG / PNG)
+# ================================================================
+
+class NoticeAskRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=1000)
+    extracted_text: str = Field(..., min_length=1, max_length=30000)
+    language: Optional[str] = Field("en")
+
+
+@app.post("/api/notice/analyze")
+@limiter.limit("10/minute")
+async def analyze_notice_endpoint(
+    request: Request,
+    file: UploadFile = File(...),
+    language: Optional[str] = Form("en"),
+    current_user: Optional[UserResponse] = Depends(get_current_user_optional),
+):
+    raw_filename = file.filename or "uploaded_notice"
+    clean_base = Path(raw_filename).name
+    safe_filename = re.sub(r"[^\w\.-]", "_", clean_base) or "uploaded_notice"
+    ext = Path(safe_filename).suffix.lower()
+
+    if ext not in ALLOWED_NOTICE_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file format '{ext}'. Allowed formats: PDF (.pdf), JPG (.jpg/.jpeg), PNG (.png).",
+        )
+
+    expected_mime = MIME_BY_EXT.get(ext)
+    if file.content_type and file.content_type.lower() not in {expected_mime, "application/octet-stream"}:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid MIME type '{file.content_type}' for '{ext}' file.",
+        )
+
+    chunk_size = 1024 * 512
+    content = bytearray()
+    while True:
+        chunk = await file.read(chunk_size)
+        if not chunk:
+            break
+        content.extend(chunk)
+        if len(content) > MAX_UPLOAD_BODY_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail="File size exceeds 10MB limit. Please upload a smaller file.",
+            )
+
+    if len(content) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    raw_bytes = bytes(content)
+    if not validate_notice_magic_bytes(raw_bytes, ext):
+        raise HTTPException(status_code=400, detail="File content does not match its extension signature.")
+
+    quota_key = f"user:{current_user.id}" if current_user else f"ip:{get_client_ip(request)}"
+    retry_after = check_and_increment_gemini_quota(quota_key)
+    if retry_after:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily AI query quota reached. Please try again tomorrow.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    return analyze_uploaded_notice(
+        raw_bytes=raw_bytes,
+        ext=ext,
+        filename=safe_filename,
+        language=language or "en",
+    )
+
+
+@app.post("/api/notice/ask")
+@limiter.limit("20/minute")
+def ask_about_notice_endpoint(
+    request: Request,
+    req: NoticeAskRequest,
+    current_user: Optional[UserResponse] = Depends(get_current_user_optional),
+):
+    quota_key = f"user:{current_user.id}" if current_user else f"ip:{get_client_ip(request)}"
+    retry_after = check_and_increment_gemini_quota(quota_key)
+    if retry_after:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily AI query quota reached. Please try again tomorrow.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    answer = answer_notice_question(
+        question=req.question.strip(),
+        extracted_text=req.extracted_text,
+        language=req.language or "en",
+    )
+    return {"answer": answer}
 
 
 if __name__ == "__main__":

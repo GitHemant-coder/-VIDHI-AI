@@ -26,10 +26,20 @@ import {
   UploadCloud,
   FileUp,
   RefreshCw,
-  ExternalLink
+  ExternalLink,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  ArrowLeftRight,
+  Download,
+  Calendar,
+  CheckSquare,
+  Send
 } from 'lucide-react';
 import { authService } from '../services/auth';
 import { apiFetch } from '../services/apiClient';
+import { draftsAndNoticeService } from '../services/draftsAndNotice';
 
 // Centralized API client handles base URL, timeouts, retries, and error mapping
 
@@ -70,14 +80,165 @@ export const AskVidhiModal = ({
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isLoadingBookmarks, setIsLoadingBookmarks] = useState(false);
 
-  // Document Analysis state
+  // Document / Notice Analysis state
   const [selectedFile, setSelectedFile] = useState(null);
   const [docAnalysisResult, setDocAnalysisResult] = useState(null);
   const [isAnalyzingDoc, setIsAnalyzingDoc] = useState(false);
   const [docError, setDocError] = useState(null);
+  const [noticeQuestion, setNoticeQuestion] = useState('');
+  const [noticeQaList, setNoticeQaList] = useState([]);
+  const [isAskingNotice, setIsAskingNotice] = useState(false);
+
+  // Legal Draft Generator state
+  const [isDraftOpen, setIsDraftOpen] = useState(false);
+  const [draftType, setDraftType] = useState('police_complaint');
+  const [draftFacts, setDraftFacts] = useState('');
+  const [draftSections, setDraftSections] = useState([]);
+  const [draftForm, setDraftForm] = useState({
+    applicant_name: '',
+    recipient_name: '',
+    incident_date: '',
+    location: '',
+    relief_sought: '',
+  });
+  const [draftPreview, setDraftPreview] = useState(null);
+  const [isGeneratingDraft, setIsGeneratingDraft] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [draftError, setDraftError] = useState(null);
 
   const inputRef = useRef(null);
   const fileInputRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  // Voice Input & Output (Web Speech API)
+  const SpeechRecognitionAPI =
+    typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const speechSynthesisSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const [isListening, setIsListening] = useState(false);
+  const [speakingKey, setSpeakingKey] = useState(null);
+
+  const getSpeechLocale = (langCode) => {
+    if (langCode === 'hi') return 'hi-IN';
+    if (langCode === 'mr') return 'mr-IN';
+    return 'en-IN';
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch {}
+      }
+      setIsListening(false);
+      if (speechSynthesisSupported) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      setSpeakingKey(null);
+    }
+    return () => {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch {}
+      }
+      if (speechSynthesisSupported) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+    };
+  }, [isOpen, speechSynthesisSupported]);
+
+  const handleToggleVoiceInput = () => {
+    if (!SpeechRecognitionAPI) return;
+    if (isListening && recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang = getSpeechLocale(selectedLang);
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => setIsListening(true);
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i += 1) {
+          transcript += event.results[i][0].transcript;
+        }
+        setQuery(transcript.trim());
+        if (errorMessage) setErrorMessage(null);
+      };
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
+  };
+
+  const handleToggleSpeak = (key, textToSpeak) => {
+    if (!speechSynthesisSupported || !textToSpeak) return;
+    try {
+      if (speakingKey === key) {
+        window.speechSynthesis.cancel();
+        setSpeakingKey(null);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.lang = getSpeechLocale(selectedLang);
+      utterance.onend = () => setSpeakingKey(null);
+      utterance.onerror = () => setSpeakingKey(null);
+      setSpeakingKey(key);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setSpeakingKey(null);
+    }
+  };
+
+  const handleOpenCitation = (actCode, sectionNumber) => {
+    if (!onOpenExplorerSection || !sectionNumber) return;
+    onClose();
+    onOpenExplorerSection(actCode, String(sectionNumber));
+  };
+
+  const renderTextWithCitations = (text) => {
+    if (!text) return null;
+    const regex = /\b(BNS|BNSS|BSA)\s*(?:Section|Sec\.?|धारा|कलम)?\s*(\d+[A-Za-z]?)\b/gi;
+    const parts = [];
+    let lastIndex = 0;
+    let match;
+    let idx = 0;
+
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(text.slice(lastIndex, match.index));
+      }
+      const fullMatch = match[0];
+      const actCode = match[1].toUpperCase();
+      const secNum = match[2];
+      parts.push(
+        <button
+          key={`cit-${idx++}-${secNum}`}
+          type="button"
+          onClick={() => handleOpenCitation(actCode, secNum)}
+          title={`Open ${actCode} Section ${secNum} in Explorer`}
+          className="inline-flex items-center gap-1 mx-0.5 px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 border border-amber-400/35 text-xs font-mono font-semibold transition-all cursor-pointer align-baseline"
+        >
+          <span>{fullMatch}</span>
+          <ArrowRight className="w-3 h-3" />
+        </button>
+      );
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+      parts.push(text.slice(lastIndex));
+    }
+    return parts.length > 0 ? parts : text;
+  };
 
   // Sync initial tab when modal opens or tab changes
   useEffect(() => {
@@ -396,6 +557,8 @@ export const AskVidhiModal = ({
       setSelectedFile(file);
       setDocError(null);
       setDocAnalysisResult(null);
+      setNoticeQaList([]);
+      setNoticeQuestion('');
     }
   };
 
@@ -404,14 +567,104 @@ export const AskVidhiModal = ({
     setIsAnalyzingDoc(true);
     setDocError(null);
     setDocAnalysisResult(null);
+    setNoticeQaList([]);
 
     try {
-      const res = await authService.analyzeDocument(selectedFile);
+      const res = await draftsAndNoticeService.analyzeNotice(selectedFile, selectedLang);
       setDocAnalysisResult(res);
     } catch (e) {
-      setDocError(e.message || "Failed to analyze document.");
+      setDocError(e.message || "Failed to analyze notice.");
     } finally {
       setIsAnalyzingDoc(false);
+    }
+  };
+
+  const handleAskNotice = async (e) => {
+    e.preventDefault();
+    if (!noticeQuestion.trim() || !docAnalysisResult?.extracted_text || isAskingNotice) return;
+    const q = noticeQuestion.trim();
+    setNoticeQuestion('');
+    setIsAskingNotice(true);
+    try {
+      const res = await draftsAndNoticeService.askAboutNotice(q, docAnalysisResult.extracted_text, selectedLang);
+      setNoticeQaList((prev) => [...prev, { question: q, answer: res.answer }]);
+    } catch (err) {
+      setNoticeQaList((prev) => [...prev, { question: q, answer: err.message || 'Failed to answer question.' }]);
+    } finally {
+      setIsAskingNotice(false);
+    }
+  };
+
+  const handleOpenDraftGenerator = () => {
+    if (!askResult) return;
+    const summaryText = askResult.short_answer || askResult.answer || '';
+    setDraftFacts(`${askResult.question}\n\n${summaryText}`.trim());
+    setDraftSections(
+      (askResult.sources || []).slice(0, 3).map((s) => ({
+        act: (s.act || (askResult.scope === 'bnss' ? 'BNSS' : askResult.scope === 'bsa' ? 'BSA' : 'BNS')).toUpperCase(),
+        section: String(s.section || s.section_number || ''),
+        title: String(s.title || s.section_title || ''),
+      }))
+    );
+    setDraftType(askResult.scope === 'bnss' ? 'police_complaint' : 'legal_notice');
+    setDraftPreview(null);
+    setDraftError(null);
+    setIsDraftOpen(true);
+  };
+
+  const getDraftLanguageLabel = () => {
+    if (selectedLang === 'hi') return 'Hindi';
+    if (selectedLang === 'mr') return 'Marathi';
+    return 'English';
+  };
+
+  const handlePreviewDraft = async () => {
+    if (!draftFacts.trim()) {
+      setDraftError('Please enter incident facts or summary.');
+      return;
+    }
+    setIsGeneratingDraft(true);
+    setDraftError(null);
+    try {
+      const res = await draftsAndNoticeService.previewDraft({
+        draft_type: draftType,
+        facts: draftFacts,
+        language: getDraftLanguageLabel(),
+        matched_sections: draftSections,
+        ...draftForm,
+      });
+      setDraftPreview(res);
+    } catch (err) {
+      setDraftError(err.message || 'Failed to generate draft preview.');
+    } finally {
+      setIsGeneratingDraft(false);
+    }
+  };
+
+  const handleDownloadDraftPdf = async () => {
+    setIsDownloadingPdf(true);
+    setDraftError(null);
+    try {
+      const blob = await draftsAndNoticeService.downloadDraftPdf({
+        draft_type: draftType,
+        facts: draftFacts,
+        language: getDraftLanguageLabel(),
+        matched_sections: draftSections,
+        ...draftForm,
+        draft_text: draftPreview?.draft_text || undefined,
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `VIDHI_${draftType}_Draft.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setDraftError(err.message || 'Failed to download PDF.');
+    } finally {
+      setIsDownloadingPdf(false);
     }
   };
 
@@ -630,7 +883,38 @@ export const AskVidhiModal = ({
                         <X className="w-4 h-4" />
                       </button>
                     )}
+
+                    {/* Voice Input Mic Button (Web Speech API) */}
+                    <button
+                      type="button"
+                      onClick={handleToggleVoiceInput}
+                      disabled={!SpeechRecognitionAPI || isLoading}
+                      aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+                      title={
+                        !SpeechRecognitionAPI
+                          ? 'Voice input is not supported in this browser'
+                          : isListening
+                          ? 'Listening... Click to stop'
+                          : `Speak in ${selectedLang === 'hi' ? 'Hindi' : selectedLang === 'mr' ? 'Marathi' : 'English'}`
+                      }
+                      className={`p-2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-all shrink-0 ${
+                        !SpeechRecognitionAPI
+                          ? 'opacity-35 cursor-not-allowed text-legal-ivory/40'
+                          : isListening
+                          ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50 animate-pulse'
+                          : 'text-legal-gold/80 hover:text-legal-gold hover:bg-amber-500/10'
+                      }`}
+                    >
+                      {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    </button>
                   </div>
+
+                  {isListening && (
+                    <div className="px-3 pb-1 flex items-center gap-2 text-[11px] font-mono text-amber-300">
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                      <span>Listening ({getSpeechLocale(selectedLang)})... Speak now</span>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between pt-2 pb-1 px-3 border-t border-white/5 mt-1">
                     <div className="flex items-center gap-2 text-[11px] text-legal-ivory/50">
@@ -642,7 +926,7 @@ export const AskVidhiModal = ({
                       disabled={isLoading || !query.trim()}
                       className="flex items-center gap-2 px-5 py-2 rounded-xl bg-legal-ivory hover:bg-white disabled:opacity-40 text-legal-obsidian text-xs font-semibold shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
                     >
-                      <span>{isLoading ? 'Querying...' : `${t.buttonText} →`}</span>
+                      <span>{isLoading ? 'Querying...' : t.buttonText}</span>
                       {!isLoading && <ArrowRight className="w-3.5 h-3.5" />}
                     </button>
                   </div>
@@ -819,6 +1103,38 @@ export const AskVidhiModal = ({
                     </button>
                   </div>
 
+                  {/* ── Legacy Law Mapping Banner (IPC/CrPC/IEA -> BNS/BNSS/BSA) ── */}
+                  {askResult.legacy_mapping && (
+                    <div className="p-3.5 sm:p-4 rounded-2xl glass-panel border border-amber-400/45 bg-gradient-to-r from-amber-500/15 via-[#1D1915]/90 to-[#1A1612] flex flex-wrap items-center justify-between gap-3 shadow-md">
+                      <div className="space-y-1 flex-1 min-w-[220px]">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-amber-200">
+                          <ArrowLeftRight className="w-3.5 h-3.5 text-legal-gold shrink-0" />
+                          <span>
+                            Legacy mapping: {askResult.legacy_mapping.old_act} {askResult.legacy_mapping.old_section} → {askResult.legacy_mapping.new_act} {askResult.legacy_mapping.new_section}
+                          </span>
+                          {askResult.legacy_mapping.new_title && (
+                            <span className="font-sans font-semibold text-legal-ivory/90">
+                              ({askResult.legacy_mapping.new_title})
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-legal-ivory/80 leading-relaxed">
+                          {askResult.legacy_mapping.change_note}
+                        </p>
+                      </div>
+                      {onOpenExplorerSection && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCitation(askResult.legacy_mapping.new_act, askResult.legacy_mapping.new_section)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-semibold text-amber-200 transition-all shrink-0"
+                        >
+                          <span>Open {askResult.legacy_mapping.new_act} {askResult.legacy_mapping.new_section}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {/* ── Constitution Scope Notice & Document Access ───────────── */}
                   {askResult.scope === 'constitution' && (
                     <div className="p-4 rounded-2xl glass-panel border border-amber-400/40 bg-gradient-to-br from-amber-950/25 via-[#1D1915]/90 to-[#1A1612] shadow-lg shadow-amber-950/20 space-y-3">
@@ -927,7 +1243,7 @@ export const AskVidhiModal = ({
                                   </p>
                                   {primarySummary && (
                                     <p className={`text-sm text-legal-ivory/95 font-sans ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
-                                      {primarySummary}
+                                      {renderTextWithCitations(primarySummary)}
                                     </p>
                                   )}
                                   <p className="text-xs text-legal-gold/80 font-sans">
@@ -940,7 +1256,7 @@ export const AskVidhiModal = ({
                                 {onOpenExplorerSection && (
                                   <button
                                     type="button"
-                                    onClick={() => onOpenExplorerSection(primaryAct, primarySec)}
+                                    onClick={() => handleOpenCitation(primaryAct, primarySec)}
                                     className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs font-semibold text-amber-200 border border-amber-400/40 transition-all"
                                   >
                                     <span>Read full {primaryAct} Section {primarySec}</span>
@@ -953,6 +1269,38 @@ export const AskVidhiModal = ({
                                   className="px-3 py-1.5 min-h-[38px] rounded-lg glass-panel-subtle text-xs text-legal-ivory/80 hover:text-legal-gold border border-white/15 hover:border-amber-400/30 transition-all shrink-0"
                                 >
                                   {expandedSectionId === primarySec ? 'Hide Bare Act text' : 'Show Bare Act text'}
+                                </button>
+                                {primarySummary && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleSpeak('primary', primarySummary)}
+                                    disabled={!speechSynthesisSupported}
+                                    title={
+                                      !speechSynthesisSupported
+                                        ? 'Voice playback is not supported in this browser'
+                                        : speakingKey === 'primary'
+                                        ? 'Stop playback'
+                                        : 'Listen to summary'
+                                    }
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-lg border text-xs font-medium transition-all shrink-0 ${
+                                      !speechSynthesisSupported
+                                        ? 'opacity-35 cursor-not-allowed glass-panel-subtle border-white/10 text-legal-ivory/40'
+                                        : speakingKey === 'primary'
+                                        ? 'bg-amber-500/25 border-amber-400/50 text-amber-200'
+                                        : 'glass-panel-subtle border-white/15 text-legal-ivory/80 hover:text-legal-gold hover:border-amber-400/30'
+                                    }`}
+                                  >
+                                    {speakingKey === 'primary' ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                    <span>{speakingKey === 'primary' ? 'Stop' : 'Listen'}</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={handleOpenDraftGenerator}
+                                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-legal-ivory hover:bg-white text-legal-obsidian text-xs font-semibold shadow-sm transition-all shrink-0"
+                                >
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>Generate Draft →</span>
                                 </button>
                               </div>
                             </div>
@@ -1024,7 +1372,7 @@ export const AskVidhiModal = ({
 
                     {/* Answer Content (Full vs Short) */}
                     <div className={`px-4 sm:px-5 py-4 text-sm text-legal-ivory/95 whitespace-pre-wrap font-sans bg-black/30 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
-                      {isShortMode ? (askResult.short_answer || askResult.answer) : askResult.answer}
+                      {renderTextWithCitations(isShortMode ? (askResult.short_answer || askResult.answer) : askResult.answer)}
                     </div>
 
                     {/* Short Answer Toggle Button Bar */}
@@ -1118,9 +1466,33 @@ export const AskVidhiModal = ({
                                   </h3>
 
                                   {cardSummary && (
-                                    <p className={`text-sm text-legal-ivory/95 font-sans pt-0.5 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
-                                      {cardSummary}
-                                    </p>
+                                    <div className="flex items-start justify-between gap-2 pt-0.5">
+                                      <p className={`text-sm text-legal-ivory/95 font-sans flex-1 ${currentLang !== 'en' ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+                                        {renderTextWithCitations(cardSummary)}
+                                      </p>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleSpeak(`source-${secNum}`, cardSummary)}
+                                        disabled={!speechSynthesisSupported}
+                                        aria-label={speakingKey === `source-${secNum}` ? 'Stop reading summary' : 'Listen to summary'}
+                                        title={
+                                          !speechSynthesisSupported
+                                            ? 'Voice playback is not supported in this browser'
+                                            : speakingKey === `source-${secNum}`
+                                            ? 'Stop playback'
+                                            : 'Listen to summary'
+                                        }
+                                        className={`p-2 rounded-lg border transition-all shrink-0 ${
+                                          !speechSynthesisSupported
+                                            ? 'opacity-35 cursor-not-allowed glass-panel-subtle border-white/10 text-legal-ivory/40'
+                                            : speakingKey === `source-${secNum}`
+                                            ? 'bg-amber-500/25 border-amber-400/50 text-amber-200'
+                                            : 'glass-panel-subtle border-white/15 text-legal-gold/80 hover:text-legal-gold hover:border-amber-400/30'
+                                        }`}
+                                      >
+                                        {speakingKey === `source-${secNum}` ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                      </button>
+                                    </div>
                                   )}
 
                                   <p className="text-xs text-legal-gold/90 font-sans">{src.chapter}</p>
@@ -1213,32 +1585,43 @@ export const AskVidhiModal = ({
                   </div>
                   <div>
                     <h3 className="font-serif text-base font-bold text-legal-ivory">
-                      Upload Legal Document for Analytical Intelligence
+                      Chat with Uploaded Notice / FIR
                     </h3>
                     <p className="text-xs text-legal-ivory/50">
-                      Upload PDF contracts, charge sheets, notices, or text files (Max 5MB)
+                      Upload PDF, JPG, or PNG legal notices, court summons, or FIR copies (Max 10 MB)
                     </p>
                   </div>
                 </div>
 
                 {/* Upload box */}
-                <div 
+                <div
                   onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file) {
+                      setSelectedFile(file);
+                      setDocError(null);
+                      setDocAnalysisResult(null);
+                      setNoticeQaList([]);
+                    }
+                  }}
                   className="p-6 border-2 border-dashed border-white/15 hover:border-amber-500/40 rounded-2xl bg-black/30 flex flex-col items-center justify-center cursor-pointer transition-all hover:bg-black/50 text-center space-y-2"
                 >
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".pdf,.txt"
+                    accept=".pdf,.jpg,.jpeg,.png"
                     onChange={handleFileChange}
                     className="hidden"
                   />
                   <UploadCloud className="w-8 h-8 text-legal-gold/70" />
                   <p className="text-sm font-semibold text-legal-ivory">
-                    {selectedFile ? selectedFile.name : 'Click to select or drag & drop file'}
+                    {selectedFile ? selectedFile.name : 'Click to select or drag & drop notice'}
                   </p>
                   <p className="text-xs text-legal-ivory/40">
-                    Supported formats: PDF (.pdf), Plain Text (.txt) · Maximum 5 MB
+                    Supported formats: PDF, JPG, PNG · Maximum 10 MB
                   </p>
                 </div>
 
@@ -1279,20 +1662,123 @@ export const AskVidhiModal = ({
               {docAnalysisResult && (
                 <div className="space-y-4 animate-fade-in">
                   <div className="rounded-2xl glass-panel border border-amber-400/30 bg-[#1D1915]/90 overflow-hidden shadow-lg">
-                    <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between">
+                    <div className="px-5 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-legal-gold" />
                         <span className="font-serif text-sm font-bold text-legal-ivory">
-                          Document Analysis Report: {docAnalysisResult.filename}
+                          {docAnalysisResult.filename}
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-legal-ivory/40">
-                        {docAnalysisResult.extracted_character_count} chars processed
+                      <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40">
+                        {docAnalysisResult.document_type || 'Legal Document'}
                       </span>
                     </div>
 
-                    <div className="p-5 text-sm text-legal-ivory/90 leading-relaxed font-sans whitespace-pre-wrap bg-black/40">
-                      {docAnalysisResult.analysis}
+                    <div className="p-5 space-y-4 bg-black/40">
+                      {/* Plain Summary */}
+                      <p className="text-sm text-legal-ivory/95 leading-relaxed font-sans">
+                        {docAnalysisResult.plain_summary}
+                      </p>
+
+                      {/* Key Dates & Deadlines */}
+                      {(docAnalysisResult.key_dates?.length > 0 || docAnalysisResult.deadlines_and_actions?.length > 0) && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {docAnalysisResult.key_dates?.length > 0 && (
+                            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+                              <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-legal-gold font-semibold">
+                                <Calendar className="w-3.5 h-3.5" />
+                                <span>Key Dates</span>
+                              </div>
+                              <ul className="space-y-1.5 text-xs text-legal-ivory/85">
+                                {docAnalysisResult.key_dates.map((d, idx) => (
+                                  <li key={idx} className="flex items-center justify-between gap-2">
+                                    <span className="text-legal-ivory/65">{d.label}</span>
+                                    <span className="font-mono text-amber-200">{d.date}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {docAnalysisResult.deadlines_and_actions?.length > 0 && (
+                            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+                              <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
+                                <CheckSquare className="w-3.5 h-3.5" />
+                                <span>Deadlines &amp; Next Actions</span>
+                              </div>
+                              <ul className="space-y-1.5 text-xs text-legal-ivory/85">
+                                {docAnalysisResult.deadlines_and_actions.map((actItem, idx) => (
+                                  <li key={idx} className="flex items-start gap-2">
+                                    <span className="text-emerald-400">•</span>
+                                    <span>{actItem}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Clickable Cited Sections */}
+                      {docAnalysisResult.cited_sections?.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-legal-gold/80 block">
+                            Cited Sections (Click to inspect in Explorer):
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {docAnalysisResult.cited_sections.map((cs, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => handleOpenCitation(cs.act, cs.section)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 border border-amber-400/35 text-xs font-mono font-semibold transition-all"
+                              >
+                                <span>{cs.act} {cs.section}</span>
+                                {cs.title && <span className="font-sans font-normal text-legal-ivory/80">— {cs.title}</span>}
+                                <ArrowRight className="w-3 h-3" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Follow-up Q&A Chat */}
+                      {docAnalysisResult.extracted_text && (
+                        <div className="pt-3 border-t border-white/10 space-y-3">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-legal-gold block">
+                            Ask Follow-Up Questions About This Notice
+                          </span>
+
+                          {noticeQaList.length > 0 && (
+                            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                              {noticeQaList.map((qa, idx) => (
+                                <div key={idx} className="p-3 rounded-xl bg-black/50 border border-white/10 space-y-1.5">
+                                  <p className="text-xs font-semibold text-amber-200">Q: {qa.question}</p>
+                                  <p className="text-xs text-legal-ivory/90 whitespace-pre-wrap leading-relaxed">{renderTextWithCitations(qa.answer)}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          <form onSubmit={handleAskNotice} className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={noticeQuestion}
+                              onChange={(e) => setNoticeQuestion(e.target.value)}
+                              placeholder="Ask e.g., When do I need to appear? What is the penalty?"
+                              className="flex-1 px-3.5 py-2 rounded-xl bg-black/50 border border-white/15 focus:border-amber-400/50 text-xs text-legal-ivory placeholder:text-legal-ivory/40 outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={isAskingNotice || !noticeQuestion.trim()}
+                              className="px-4 py-2 rounded-xl bg-legal-ivory hover:bg-white disabled:opacity-40 text-legal-obsidian text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                            >
+                              {isAskingNotice ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                              <span>Ask</span>
+                            </button>
+                          </form>
+                        </div>
+                      )}
                     </div>
 
                     <div className="px-5 py-2.5 border-t border-white/10 bg-amber-950/15 flex items-center gap-2 text-[10px] text-legal-ivory/60">
@@ -1474,6 +1960,163 @@ export const AskVidhiModal = ({
             <span className="text-legal-gold font-medium">VIDHI Legal Tech</span>
           </div>
         </div>
+
+        {/* ═══════════════ ONE-CLICK LEGAL DRAFT GENERATOR OVERLAY ═══════════════ */}
+        {isDraftOpen && (
+          <div className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xl animate-fade-in">
+            <div className="relative w-full max-w-3xl max-h-[90vh] frosted-panel rounded-2xl border border-amber-400/40 shadow-2xl overflow-hidden flex flex-col bg-[#1D1915]">
+              {/* Header */}
+              <div className="px-5 py-3.5 border-b border-white/10 bg-[#1D1915]/95 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <FileText className="w-4 h-4 text-legal-gold" />
+                  <h3 className="font-serif text-base font-bold text-legal-ivory">
+                    One-Click Legal Draft Generator
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsDraftOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-white/10 text-legal-ivory/70 hover:text-white"
+                  aria-label="Close Draft Generator"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-5 overflow-y-auto space-y-4 bg-[#231F1A]/90">
+                {/* Draft Type Selector */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {[
+                    { id: 'police_complaint', label: 'e-FIR / Police Complaint' },
+                    { id: 'legal_notice', label: 'Legal Notice' },
+                    { id: 'rti_application', label: 'RTI Application' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setDraftType(opt.id);
+                        setDraftPreview(null);
+                      }}
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                        draftType === opt.id
+                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
+                          : 'bg-black/40 text-legal-ivory/70 border-white/10 hover:border-amber-400/30'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Optional Details */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <input
+                    type="text"
+                    value={draftForm.applicant_name}
+                    onChange={(e) => setDraftForm((p) => ({ ...p, applicant_name: e.target.value }))}
+                    placeholder="Your Name (optional)"
+                    className="px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-legal-ivory placeholder:text-legal-ivory/35 outline-none focus:border-amber-400/50"
+                  />
+                  <input
+                    type="text"
+                    value={draftForm.recipient_name}
+                    onChange={(e) => setDraftForm((p) => ({ ...p, recipient_name: e.target.value }))}
+                    placeholder="Recipient / Police Station / PIO (optional)"
+                    className="px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-legal-ivory placeholder:text-legal-ivory/35 outline-none focus:border-amber-400/50"
+                  />
+                  <input
+                    type="text"
+                    value={draftForm.incident_date}
+                    onChange={(e) => setDraftForm((p) => ({ ...p, incident_date: e.target.value }))}
+                    placeholder="Date of Incident (optional)"
+                    className="px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-legal-ivory placeholder:text-legal-ivory/35 outline-none focus:border-amber-400/50"
+                  />
+                  <input
+                    type="text"
+                    value={draftForm.location}
+                    onChange={(e) => setDraftForm((p) => ({ ...p, location: e.target.value }))}
+                    placeholder="Location / City (optional)"
+                    className="px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-legal-ivory placeholder:text-legal-ivory/35 outline-none focus:border-amber-400/50"
+                  />
+                </div>
+
+                {/* Facts / Summary */}
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-legal-gold">
+                    Incident Summary &amp; Facts
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={draftFacts}
+                    onChange={(e) => setDraftFacts(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-legal-ivory outline-none focus:border-amber-400/50"
+                  />
+                </div>
+
+                {/* Matched Sections */}
+                {draftSections.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {draftSections.map((s, idx) => (
+                      <span key={idx} className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/30">
+                        {s.act} Section {s.section}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {draftError && (
+                  <div className="p-3 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-200">
+                    {draftError}
+                  </div>
+                )}
+
+                {/* Draft Preview */}
+                {draftPreview && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 block">
+                      Draft Preview (Editable before PDF download)
+                    </span>
+                    <textarea
+                      rows={10}
+                      value={draftPreview.draft_text}
+                      onChange={(e) => setDraftPreview((p) => ({ ...p, draft_text: e.target.value }))}
+                      className="w-full p-3.5 rounded-xl bg-black/60 border border-amber-400/30 text-xs font-mono text-legal-ivory/95 leading-relaxed outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Footer Actions */}
+              <div className="px-5 py-3.5 border-t border-white/10 bg-[#1D1915]/95 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[10px] text-legal-ivory/50">
+                  Review with a qualified advocate before filing.
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePreviewDraft}
+                    disabled={isGeneratingDraft}
+                    className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
+                  >
+                    {isGeneratingDraft ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    <span>{isGeneratingDraft ? 'Generating...' : 'Generate Preview'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadDraftPdf}
+                    disabled={isDownloadingPdf || !draftFacts.trim()}
+                    className="px-4 py-2 rounded-xl bg-legal-ivory hover:bg-white text-legal-obsidian text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 shadow-lg"
+                  >
+                    {isDownloadingPdf ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                    <span>{isDownloadingPdf ? 'Rendering PDF...' : 'Download PDF'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
       </div>
     </div>
