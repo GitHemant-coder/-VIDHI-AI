@@ -52,10 +52,12 @@ OAUTH_STATE_TTL_SECONDS = 300
 _oauth_states: Dict[str, float] = {}
 _oauth_states_lock = threading.Lock()
 
-# Progressive per-email failed-login lockout (in-memory)
+# Progressive per-email and per-IP failed-login lockout (in-memory)
 _LOGIN_LOCKOUT_THRESHOLD = int(os.getenv("LOGIN_LOCKOUT_THRESHOLD", "5"))
+_IP_LOGIN_LOCKOUT_THRESHOLD = int(os.getenv("IP_LOGIN_LOCKOUT_THRESHOLD", "12"))
 _LOGIN_LOCKOUT_WINDOW_SECONDS = 900
 _failed_logins: Dict[str, Dict[str, float]] = {}
+_failed_ip_logins: Dict[str, Dict[str, float]] = {}
 _failed_logins_lock = threading.Lock()
 
 # Optional Cloudflare Turnstile CAPTCHA hook (disabled unless TURNSTILE_SECRET_KEY is set)
@@ -150,6 +152,40 @@ def clear_failed_logins(email: str) -> None:
     key = email.lower().strip()
     with _failed_logins_lock:
         _failed_logins.pop(key, None)
+
+
+def check_ip_login_lockout(ip_address: str) -> Optional[int]:
+    """Returns remaining lockout seconds if the IP has too many failed login attempts, else None."""
+    key = (ip_address or "unknown").strip()
+    now = time.time()
+    with _failed_logins_lock:
+        rec = _failed_ip_logins.get(key)
+        if not rec:
+            return None
+        if now - rec["last_attempt"] > _LOGIN_LOCKOUT_WINDOW_SECONDS:
+            del _failed_ip_logins[key]
+            return None
+        locked_until = rec.get("locked_until", 0.0)
+        if locked_until > now:
+            return int(locked_until - now) + 1
+    return None
+
+
+def record_ip_failed_login(ip_address: str) -> None:
+    """Records a failed login attempt by IP and applies progressive cooldown after threshold."""
+    key = (ip_address or "unknown").strip()
+    now = time.time()
+    with _failed_logins_lock:
+        rec = _failed_ip_logins.get(key)
+        if not rec or (now - rec["last_attempt"] > _LOGIN_LOCKOUT_WINDOW_SECONDS):
+            rec = {"count": 1, "last_attempt": now, "locked_until": 0.0}
+        else:
+            rec["count"] += 1
+            rec["last_attempt"] = now
+        if rec["count"] >= _IP_LOGIN_LOCKOUT_THRESHOLD:
+            delay = min(900, 30 * (2 ** (rec["count"] - _IP_LOGIN_LOCKOUT_THRESHOLD)))
+            rec["locked_until"] = now + delay
+        _failed_ip_logins[key] = rec
 
 
 async def verify_turnstile_token(token: Optional[str], remote_ip: Optional[str] = None) -> bool:
@@ -439,19 +475,40 @@ def get_google_auth_url() -> str:
 async def verify_google_id_token(id_token: str) -> Optional[Dict[str, Any]]:
     """
     Verifies a Google ID token using Google's tokeninfo API endpoint.
+    Strictly enforces audience (aud == GOOGLE_CLIENT_ID), issuer, and email_verified.
     """
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        logger.error("GOOGLE_CLIENT_ID is not configured; rejecting Google ID token.")
+        return None
+    if not id_token or not id_token.strip():
+        return None
+
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(f"https://oauth2.googleapis.com/tokeninfo?id_token={id_token}")
-            if resp.status_code == 200:
-                data = resp.json()
-                client_id = os.getenv("GOOGLE_CLIENT_ID", "")
-                if client_id and data.get("aud") != client_id:
-                    logger.warning(f"Google token audience mismatch: {data.get('aud')} != {client_id}")
-                return data
-            else:
-                logger.error(f"Google token verification failed: {resp.status_code} {resp.text}")
+            resp = await client.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": id_token.strip()},
+            )
+            if resp.status_code != 200:
+                logger.error(f"Google token verification failed: {resp.status_code}")
                 return None
+
+            data = resp.json()
+            if data.get("aud") != client_id:
+                logger.warning("Google token audience mismatch; rejecting token.")
+                return None
+
+            issuer = data.get("iss", "")
+            if issuer and issuer not in {"accounts.google.com", "https://accounts.google.com"}:
+                logger.warning("Google token issuer mismatch; rejecting token.")
+                return None
+
+            if str(data.get("email_verified", "")).lower() != "true":
+                logger.warning("Google account email is not verified; rejecting token.")
+                return None
+
+            return data
     except Exception as e:
         logger.error(f"Error during Google ID token verification: {e}")
         return None
@@ -499,10 +556,15 @@ async def exchange_google_code_for_user(code: str) -> Optional[Dict[str, Any]]:
             )
 
             if user_resp.status_code != 200:
-                logger.error(f"Failed to fetch Google user profile: {user_resp.status_code} {user_resp.text}")
+                logger.error(f"Failed to fetch Google user profile: {user_resp.status_code}")
                 return None
 
-            return user_resp.json()
+            profile = user_resp.json()
+            if profile.get("email_verified") is not True:
+                logger.warning("Google OAuth userinfo email is not verified; rejecting sign-in.")
+                return None
+
+            return profile
 
     except Exception as e:
         logger.error(f"Error during Google OAuth exchange: {e}", exc_info=True)

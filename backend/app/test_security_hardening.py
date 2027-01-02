@@ -112,6 +112,52 @@ def test_security_headers_present():
     assert r.headers.get("x-content-type-options") == "nosniff"
     assert r.headers.get("x-frame-options") == "DENY"
     assert r.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert "frame-ancestors 'none'" in (r.headers.get("content-security-policy") or "")
+
+    auth_r = client.get("/api/auth/google/url")
+    assert "no-store" in (auth_r.headers.get("cache-control") or "")
+
+
+def test_ip_login_lockout_triggers():
+    from app.services.auth_service import check_ip_login_lockout, record_ip_failed_login, _IP_LOGIN_LOCKOUT_THRESHOLD
+    test_ip = "203.0.113.99"
+    assert check_ip_login_lockout(test_ip) is None
+    for _ in range(_IP_LOGIN_LOCKOUT_THRESHOLD):
+        record_ip_failed_login(test_ip)
+    remaining = check_ip_login_lockout(test_ip)
+    assert remaining is not None and remaining > 0
+
+
+def test_google_id_token_rejects_missing_client_id_or_aud_mismatch():
+    import asyncio
+    from unittest.mock import AsyncMock, patch
+    from app.services.auth_service import verify_google_id_token
+
+    class FakeResp:
+        def __init__(self, status_code, data):
+            self.status_code = status_code
+            self._data = data
+        def json(self):
+            return self._data
+
+    with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "expected-client-id"}):
+        with patch("httpx.AsyncClient.get", new=AsyncMock(return_value=FakeResp(200, {
+            "aud": "wrong-client-id",
+            "iss": "https://accounts.google.com",
+            "email": "user@example.com",
+            "email_verified": "true",
+        }))):
+            res = asyncio.run(verify_google_id_token("fake-token"))
+            assert res is None, "Expected audience mismatch to be rejected"
+
+        with patch("httpx.AsyncClient.get", new=AsyncMock(return_value=FakeResp(200, {
+            "aud": "expected-client-id",
+            "iss": "https://accounts.google.com",
+            "email": "user@example.com",
+            "email_verified": "false",
+        }))):
+            res = asyncio.run(verify_google_id_token("fake-token"))
+            assert res is None, "Expected unverified email to be rejected"
 
 
 if __name__ == "__main__":
@@ -124,6 +170,8 @@ if __name__ == "__main__":
         test_common_password_rejected_on_register,
         test_login_rate_limit_triggers_429,
         test_security_headers_present,
+        test_ip_login_lockout_triggers,
+        test_google_id_token_rejects_missing_client_id_or_aud_mismatch,
     ]
     for t in tests:
         t()

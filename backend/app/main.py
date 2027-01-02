@@ -43,6 +43,8 @@ from app.services.auth_service import (
     check_login_lockout,
     record_failed_login,
     clear_failed_logins,
+    check_ip_login_lockout,
+    record_ip_failed_login,
     verify_turnstile_token,
     check_and_increment_gemini_quota,
     delete_user_account,
@@ -128,15 +130,29 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("vidhi-backend")
 
 # ================================================================
-# Rate Limiter Setup (configurable via env)
+# Rate Limiter Setup (configurable via env, proxy-aware for Render)
 # ================================================================
-RATE_LIMIT_DEFAULT = os.getenv("RATE_LIMIT_DEFAULT", "200/minute")
-RATE_LIMIT_LOGIN = os.getenv("RATE_LIMIT_LOGIN", "5/minute")
-RATE_LIMIT_REGISTER = os.getenv("RATE_LIMIT_REGISTER", "3/minute")
-RATE_LIMIT_OAUTH = os.getenv("RATE_LIMIT_OAUTH", "10/minute")
-RATE_LIMIT_ASK = os.getenv("RATE_LIMIT_ASK", "20/minute")
+def get_client_ip(request: Request) -> str:
+    """Extracts the real client IP behind reverse proxies (e.g. Render) safely."""
+    forwarded_for = request.headers.get("x-forwarded-for", "").strip()
+    if forwarded_for:
+        first_ip = forwarded_for.split(",")[0].strip()
+        if first_ip:
+            return first_ip
+    real_ip = request.headers.get("x-real-ip", "").strip()
+    if real_ip:
+        return real_ip
+    return get_remote_address(request)
 
-limiter = Limiter(key_func=get_remote_address, default_limits=[RATE_LIMIT_DEFAULT])
+
+RATE_LIMIT_DEFAULT = os.getenv("RATE_LIMIT_DEFAULT", "200/minute")
+RATE_LIMIT_LOGIN = os.getenv("RATE_LIMIT_LOGIN", "5/minute;20/hour")
+RATE_LIMIT_REGISTER = os.getenv("RATE_LIMIT_REGISTER", "3/minute;10/hour")
+RATE_LIMIT_OAUTH = os.getenv("RATE_LIMIT_OAUTH", "10/minute;30/hour")
+RATE_LIMIT_ASK = os.getenv("RATE_LIMIT_ASK", "20/minute;100/hour")
+RATE_LIMIT_ACCOUNT_DELETE = os.getenv("RATE_LIMIT_ACCOUNT_DELETE", "3/hour")
+
+limiter = Limiter(key_func=get_client_ip, default_limits=[RATE_LIMIT_DEFAULT])
 
 # ================================================================
 # Security Configuration from Environment
@@ -199,6 +215,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-XSS-Protection"] = "1; mode=block"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        if request.url.path.startswith("/api/auth"):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+            response.headers["Pragma"] = "no-cache"
         # Send HSTS when running over HTTPS (direct or behind Render reverse proxy)
         forwarded_proto = request.headers.get("x-forwarded-proto", "").lower()
         if request.url.scheme == "https" or forwarded_proto == "https":
@@ -614,7 +634,7 @@ async def register_user(request: Request, req: RegisterRequest):
     """
     Register a new user with email, name, and password.
     """
-    client_ip = get_remote_address(request)
+    client_ip = get_client_ip(request)
     if not await verify_turnstile_token(req.turnstile_token, client_ip):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -655,11 +675,19 @@ async def login_user(request: Request, req: LoginRequest):
     """
     Log in an existing user with email and password.
     """
-    client_ip = get_remote_address(request)
+    client_ip = get_client_ip(request)
     if not await verify_turnstile_token(req.turnstile_token, client_ip):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="CAPTCHA verification failed. Please try again."
+        )
+
+    ip_lockout = check_ip_login_lockout(client_ip)
+    if ip_lockout:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed login attempts from this network. Please wait {ip_lockout} seconds.",
+            headers={"Retry-After": str(ip_lockout)}
         )
 
     lockout_remaining = check_login_lockout(req.email)
@@ -673,6 +701,7 @@ async def login_user(request: Request, req: LoginRequest):
     user = get_user_by_email(req.email)
     if not user:
         record_failed_login(req.email)
+        record_ip_failed_login(client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
@@ -686,6 +715,7 @@ async def login_user(request: Request, req: LoginRequest):
 
     if not verify_password(req.password, user["password_hash"]):
         record_failed_login(req.email)
+        record_ip_failed_login(client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
@@ -715,7 +745,8 @@ def get_current_user_profile(user: UserResponse = Depends(get_current_user)):
 
 
 @app.delete("/api/auth/me")
-def delete_current_user_account(user: UserResponse = Depends(get_current_user)):
+@limiter.limit(RATE_LIMIT_ACCOUNT_DELETE)
+def delete_current_user_account(request: Request, user: UserResponse = Depends(get_current_user)):
     """
     Permanently deletes the authenticated user's account, chat history, and bookmarks (DPDP Act 2023).
     """
@@ -1046,7 +1077,7 @@ def ask_vidhi(request: Request, ask_request: AskRequest, current_user: Optional[
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
-    quota_key = f"user:{current_user.id}" if current_user else f"ip:{get_remote_address(request)}"
+    quota_key = f"user:{current_user.id}" if current_user else f"ip:{get_client_ip(request)}"
     retry_after = check_and_increment_gemini_quota(quota_key)
     if retry_after:
         raise HTTPException(
