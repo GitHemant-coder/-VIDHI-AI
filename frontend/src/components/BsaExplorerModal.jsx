@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   Search, 
@@ -16,6 +17,7 @@ import {
 import { bsaExplorerService } from '../services/bsaExplorer';
 
 export const BsaExplorerModal = ({ isOpen, onClose, initialSectionNumber = null }) => {
+  const { t } = useTranslation();
   const [sections, setSections] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSection, setSelectedSection] = useState(null);
@@ -131,13 +133,13 @@ export const BsaExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-serif font-bold text-legal-ivory flex items-center gap-2">
-                <span>BSA Section Explorer</span>
+                <span>{t('explorers.bsaTitle')}</span>
                 <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  BSA 2023 Directory
+                  {t('explorers.directDirectory')}
                 </span>
               </h2>
               <p className="text-[11px] text-legal-ivory/60">
-                Official statutory directory of the Bharatiya Sakshya Adhiniyam, 2023 · 170 Sections · Law of Evidence
+                {t('explorers.bsaSubtitle')}
               </p>
             </div>
           </div>
@@ -168,7 +170,7 @@ export const BsaExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by section number (23, 26, 63), title or keyword (electronic, confession, dying declaration, burden of proof)..."
+                  placeholder={t('explorers.bsaPlaceholder')}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-black/40 border border-white/15 focus:border-amber-400/60 focus:ring-1 focus:ring-amber-400/40 text-sm text-legal-ivory placeholder-legal-ivory/40 transition-all outline-none"
                 />
                 {searchQuery && (
@@ -188,14 +190,14 @@ export const BsaExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   <span>
                     {isLoading 
-                      ? 'Searching BSA directory...' 
-                      : `${sections.length} ${sections.length === 1 ? 'section' : 'sections'} available`}
+                      ? t('explorers.searching') 
+                      : `${sections.length} ${sections.length === 1 ? t('common.sectionSingle') : t('common.sections')} ${t('explorers.availableSuffix')}`}
                   </span>
                 </div>
 
                 {/* Convenient quick jump buttons */}
                 <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-legal-ivory/60">
-                  <span className="text-legal-ivory/40">Quick Jump:</span>
+                  <span className="text-legal-ivory/40">{t('explorers.quickJump')}</span>
                   <button 
                     onClick={() => setSearchQuery('23')} 
                     className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 hover:text-amber-300 transition-colors font-mono"
@@ -259,9 +261,9 @@ export const BsaExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
                   <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center text-legal-ivory/40">
                     <Search className="w-6 h-6" />
                   </div>
-                  <p className="text-sm text-legal-ivory font-medium">No BSA sections found</p>
+                  <p className="text-sm text-legal-ivory font-medium">{t('explorers.bsaNoResults')} "{searchQuery}"</p>
                   <p className="text-xs text-legal-ivory/50 max-w-sm">
-                    No results matched &ldquo;{searchQuery}&rdquo;. Try searching for section numbers (e.g. 23, 26, 63, 104) or evidence topics like admissibility, confession, expert, electronic.
+                    {t('explorers.noResultsHint')}
                   </p>
                 </div>
               ) : (
@@ -302,7 +304,7 @@ export const BsaExplorerModal = ({ isOpen, onClose, initialSectionNumber = null 
                       )}
 
                       <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-amber-400/70 group-hover:text-amber-300 font-medium">
-                        <span>Read Statutory Provision</span>
+                        <span>{t('common.viewSection')}</span>
                         <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                       </div>
                     </div>

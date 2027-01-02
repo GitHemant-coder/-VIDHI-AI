@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
   ChevronLeft,
@@ -8,10 +9,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  SAMPLE_QUESTIONS,
-  IPC_TO_BNS_COMPARISONS,
-  AUDIENCE_CARDS,
-  RIGHTS_TIPS,
+  SAMPLE_QUESTIONS_BY_LANG,
+  IPC_TO_BNS_COMPARISONS_BY_LANG,
+  AUDIENCE_CARDS_BY_LANG,
+  RIGHTS_TIPS_BY_LANG,
 } from '../data/landingContent';
 
 function useRevealOnScroll(threshold = 0.05) {
@@ -183,7 +184,16 @@ export const LandingSections = ({
   onOpenLegalSources,
   onOpenAbout,
 }) => {
-  const [selectedSampleId, setSelectedSampleId] = useState(SAMPLE_QUESTIONS[0].id);
+  const { t, i18n } = useTranslation();
+  const lang = ['en', 'hi', 'mr'].includes(i18n.language) ? i18n.language : 'en';
+  const sampleQuestions = SAMPLE_QUESTIONS_BY_LANG[lang] || SAMPLE_QUESTIONS_BY_LANG.en;
+  const comparisons = IPC_TO_BNS_COMPARISONS_BY_LANG[lang] || IPC_TO_BNS_COMPARISONS_BY_LANG.en;
+  const audienceCards = AUDIENCE_CARDS_BY_LANG[lang] || AUDIENCE_CARDS_BY_LANG.en;
+  const rightsTips = RIGHTS_TIPS_BY_LANG[lang] || RIGHTS_TIPS_BY_LANG.en;
+  const rawSteps = t('landing.steps', { returnObjects: true });
+  const landingSteps = Array.isArray(rawSteps) ? rawSteps : [];
+
+  const [selectedSampleId, setSelectedSampleId] = useState(sampleQuestions[0].id);
   const [typedLength, setTypedLength] = useState(0);
   const [timelineProgress, setTimelineProgress] = useState(0);
   const [stripProgress, setStripProgress] = useState(0);
@@ -197,7 +207,7 @@ export const LandingSections = ({
   const [audienceRef, audienceVisible] = useRevealOnScroll();
   const [rightsRef, rightsVisible] = useRevealOnScroll();
 
-  const activeSample = SAMPLE_QUESTIONS.find((q) => q.id === selectedSampleId) || SAMPLE_QUESTIONS[0];
+  const activeSample = sampleQuestions.find((q) => q.id === selectedSampleId) || sampleQuestions[0];
 
   // Scroll-driven timeline progress for "How Vidhi answers"
   useEffect(() => {
@@ -268,9 +278,9 @@ export const LandingSections = ({
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <SectionHeader number="01" label="Ask" title="How Vidhi answers you" showSquiggle />
+            <SectionHeader number="01" label={t('landing.sec01Label')} title={t('landing.sec01Title')} showSquiggle />
             <p className="text-base sm:text-[17px] text-[var(--ink-2)] leading-relaxed">
-              Every answer is grounded in indexed statutory texts—explained clearly in everyday language without losing legal accuracy.
+              {t('landing.sec01Desc')}
             </p>
           </div>
 
@@ -283,23 +293,7 @@ export const LandingSections = ({
               className="absolute left-3 top-2 bottom-2 w-0.5 bg-[var(--primary)] origin-top transition-transform duration-150"
             />
 
-            {[
-              {
-                num: '01',
-                title: 'Ask in your language',
-                desc: 'Write your question in English, हिन्दी, or मराठी in plain everyday words.',
-              },
-              {
-                num: '02',
-                title: 'Vidhi locates the exact section',
-                desc: 'Retrieves matching provisions across BNS 2023, BNSS 2023, BSA 2023, and the Constitution.',
-              },
-              {
-                num: '03',
-                title: 'Plain summary + verified source',
-                desc: 'Get a concise explanation first, with a direct link to inspect the full Bare Act text.',
-              },
-            ].map((step, idx) => {
+            {landingSteps.map((step, idx) => {
               const lit = idx + 1 <= activeStepCount;
               return (
                 <div
@@ -317,7 +311,7 @@ export const LandingSections = ({
                     }`}
                   />
                   <span className="text-[13px] font-mono font-bold text-[var(--vermilion)] tabular-nums">
-                    STEP {step.num}
+                    {t('landing.stepPrefix')} {step.num}
                   </span>
                   <h3 className="font-serif text-xl sm:text-2xl font-bold text-[var(--ink)] mt-1 mb-2">
                     {step.title}
@@ -336,12 +330,12 @@ export const LandingSections = ({
         className={`py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-[var(--paper-2)] border-y border-[var(--rule)] reveal-section ${tryVisible ? 'is-visible' : ''}`}
       >
         <div className="max-w-6xl mx-auto">
-          <SectionHeader number="02" label="Try" title="Try a real question" />
+          <SectionHeader number="02" label={t('landing.sec02Label')} title={t('landing.sec02Title')} />
 
           <div className="printed-card p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Left: 3 question chips */}
             <div className="lg:col-span-5 flex flex-col gap-3" role="tablist" aria-label="Sample legal questions">
-              {SAMPLE_QUESTIONS.map((item) => {
+              {sampleQuestions.map((item) => {
                 const isSelected = item.id === activeSample.id;
                 return (
                   <button
@@ -366,7 +360,7 @@ export const LandingSections = ({
             <div
               onClick={() => setTypedLength(activeSample.sampleAnswer.length)}
               className="lg:col-span-7 p-5 sm:p-6 rounded-lg bg-[var(--paper-2)] border border-[var(--rule)] flex flex-col justify-between cursor-pointer"
-              title="Click to reveal full sample answer"
+              title={t('landing.clickReveal')}
             >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -374,7 +368,7 @@ export const LandingSections = ({
                     {activeSample.sectionRef}
                   </span>
                   <span className="text-[13px] text-[var(--ink-2)] font-medium">
-                    Sample answer. Ask Vidhi for a verified answer.
+                    {t('landing.sampleBadgeNote')}
                   </span>
                 </div>
                 <p className="text-base sm:text-[17px] text-[var(--ink)] leading-relaxed min-h-[4.5rem]">
@@ -395,7 +389,7 @@ export const LandingSections = ({
                   className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--ink)] hover:bg-[var(--vermilion)] text-[var(--paper)] text-sm font-semibold inline-flex items-center gap-2 transition-colors duration-150"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Ask this in Vidhi</span>
+                  <span>{t('landing.askThisInVidhi')}</span>
                 </button>
                 <button
                   type="button"
@@ -407,7 +401,7 @@ export const LandingSections = ({
                   }}
                   className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--paper)] border border-[var(--ink)] text-[var(--ink)] hover:text-[var(--vermilion)] text-sm font-medium inline-flex items-center gap-1.5"
                 >
-                  <span>Read {activeSample.sectionRef}</span>
+                  <span>{t('landing.readPrefix')} {activeSample.sectionRef}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -422,9 +416,9 @@ export const LandingSections = ({
         className={`py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto reveal-section ${compareVisible ? 'is-visible' : ''}`}
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeader number="03" label="Compare" title="Old law to new law" />
+          <SectionHeader number="03" label={t('landing.sec03Label')} title={t('landing.sec03Title')} />
           <p className="text-[13px] font-medium text-[var(--ink-2)] mb-10">
-            Sample comparison. Verify with the official text.
+            {t('landing.sampleComparisonNote')}
           </p>
         </div>
 
@@ -433,14 +427,14 @@ export const LandingSections = ({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--ink)] bg-[var(--paper-2)] text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink)]">
-                <th className="py-3.5 px-5">Former IPC</th>
-                <th className="py-3.5 px-5">New BNS 2023</th>
-                <th className="py-3.5 px-5">Key Summary</th>
-                <th className="py-3.5 px-5 text-right">Action</th>
+                <th className="py-3.5 px-5">{t('landing.tableFormerIpc')}</th>
+                <th className="py-3.5 px-5">{t('landing.tableNewBns')}</th>
+                <th className="py-3.5 px-5">{t('landing.tableSummary')}</th>
+                <th className="py-3.5 px-5 text-right">{t('landing.tableAction')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rule)]">
-              {IPC_TO_BNS_COMPARISONS.map((row) => (
+              {comparisons.map((row) => (
                 <tr
                   key={row.ipcCode}
                   className="group transition-colors duration-150 hover:bg-[var(--paper-2)]/70 border-l-4 border-l-transparent hover:border-l-[var(--vermilion)]"
@@ -458,7 +452,7 @@ export const LandingSections = ({
                       onClick={() => onOpenBnsExplorer?.(row.bnsSectionNumber)}
                       className="min-h-[44px] px-3 text-sm font-semibold text-[var(--peacock)] hover:text-[var(--vermilion)] underline underline-offset-4"
                     >
-                      Open →
+                      {t('landing.openArrow')}
                     </button>
                   </td>
                 </tr>
@@ -469,7 +463,7 @@ export const LandingSections = ({
 
         {/* Mobile Stacked Ledger Cards (< md) */}
         <div className="md:hidden space-y-4">
-          {IPC_TO_BNS_COMPARISONS.map((row) => (
+          {comparisons.map((row) => (
             <div key={row.ipcCode} className="printed-card p-4 space-y-2 border-l-4 border-l-[var(--vermilion)]">
               <div className="font-mono text-[13px] text-[var(--ink-2)] tabular-nums">
                 {row.ipcCode} ({row.ipcTitle})
@@ -483,7 +477,7 @@ export const LandingSections = ({
                 onClick={() => onOpenBnsExplorer?.(row.bnsSectionNumber)}
                 className="min-h-[44px] inline-flex items-center text-sm font-semibold text-[var(--peacock)] underline underline-offset-4"
               >
-                Open {row.bnsCode} →
+                {t('common.open')} {row.bnsCode} →
               </button>
             </div>
           ))}
@@ -505,7 +499,7 @@ export const LandingSections = ({
               <AnimatedCounter target={358} />
             </div>
             <div className="text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink-2)] mt-1">
-              BNS Sections
+              {t('landing.bnsSections')}
             </div>
           </button>
 
@@ -518,7 +512,7 @@ export const LandingSections = ({
               <AnimatedCounter target={531} />
             </div>
             <div className="text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink-2)] mt-1">
-              BNSS Sections
+              {t('landing.bnssSections')}
             </div>
           </button>
 
@@ -531,7 +525,7 @@ export const LandingSections = ({
               <AnimatedCounter target={170} />
             </div>
             <div className="text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ink-2)] mt-1">
-              BSA Sections
+              {t('landing.bsaSections')}
             </div>
           </button>
         </div>
@@ -542,10 +536,10 @@ export const LandingSections = ({
         ref={audienceRef}
         className={`py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto reveal-section ${audienceVisible ? 'is-visible' : ''}`}
       >
-        <SectionHeader number="04" label="Audience" title="Built for everyone" />
+        <SectionHeader number="04" label={t('landing.sec04Label')} title={t('landing.sec04Title')} />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {AUDIENCE_CARDS.map((card, idx) => (
+          {audienceCards.map((card, idx) => (
             <div
               key={card.id}
               style={{ transitionDelay: `${Math.min(idx, 4) * 80}ms` }}
@@ -584,12 +578,12 @@ export const LandingSections = ({
       >
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeader number="05" label="Rights" title="Know your rights in 60 seconds" />
+            <SectionHeader number="05" label={t('landing.sec05Label')} title={t('landing.sec05Title')} />
             <div className="hidden sm:flex items-center gap-2 mb-10">
               <button
                 type="button"
                 onClick={() => scrollStrip(-1)}
-                aria-label="Scroll rights tips left"
+                aria-label={t('landing.scrollLeft')}
                 className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--paper)] border border-[var(--ink)] flex items-center justify-center text-[var(--ink)] hover:text-[var(--vermilion)]"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -597,7 +591,7 @@ export const LandingSections = ({
               <button
                 type="button"
                 onClick={() => scrollStrip(1)}
-                aria-label="Scroll rights tips right"
+                aria-label={t('landing.scrollRight')}
                 className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--paper)] border border-[var(--ink)] flex items-center justify-center text-[var(--ink)] hover:text-[var(--vermilion)]"
               >
                 <ChevronRight className="w-5 h-5" />
@@ -606,7 +600,7 @@ export const LandingSections = ({
           </div>
 
           <p className="text-[13px] font-medium text-[var(--ink-2)] mb-4">
-            General information, not legal advice.
+            {t('common.disclaimerShort')}
           </p>
 
           <div
@@ -614,7 +608,7 @@ export const LandingSections = ({
             onScroll={handleStripScroll}
             className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4"
           >
-            {RIGHTS_TIPS.map((tip, idx) => (
+            {rightsTips.map((tip, idx) => (
               <article
                 key={tip.id}
                 style={{ transitionDelay: `${Math.min(idx, 4) * 80}ms` }}
@@ -638,7 +632,7 @@ export const LandingSections = ({
                 </div>
                 <div className="mt-4 pt-3 border-t border-[var(--rule)] flex items-center gap-1.5 text-[13px] text-[var(--peacock)] font-medium">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>General information</span>
+                  <span>{t('common.generalInfo')}</span>
                 </div>
               </article>
             ))}
@@ -665,36 +659,36 @@ export const LandingSections = ({
               </span>
             </div>
             <p className="text-sm text-[var(--ink-2)] max-w-xl leading-relaxed">
-              Vidhi provides general legal information, not legal advice. For your specific situation, consult a qualified lawyer.
+              {t('common.disclaimerFull')}
             </p>
             <p className="text-[13px] font-medium text-[var(--ink)]">
-              Languages: English · हिन्दी · मराठी
+              {t('common.languagesLabel')}: English · हिन्दी · मराठी
             </p>
           </div>
 
           <div className="md:col-span-3 space-y-2">
             <h3 className="text-[13px] font-mono uppercase tracking-wider font-semibold text-[var(--ink-2)]">
-              Statutory Codes
+              {t('landing.footerStatutoryCodes')}
             </h3>
             <ul className="space-y-1 text-sm">
               <li>
                 <button type="button" onClick={() => onOpenBnsExplorer?.(null)} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
-                  BNS Explorer (358)
+                  {t('landing.footerBns')}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onOpenBnssExplorer?.(null)} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
-                  BNSS Explorer (531)
+                  {t('landing.footerBnss')}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onOpenBsaExplorer?.(null)} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
-                  BSA Explorer (170)
+                  {t('landing.footerBsa')}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onOpenCompare?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
-                  Compare Sections
+                  {t('landing.footerCompare')}
                 </button>
               </li>
             </ul>
@@ -702,27 +696,27 @@ export const LandingSections = ({
 
           <div className="md:col-span-3 space-y-2">
             <h3 className="text-[13px] font-mono uppercase tracking-wider font-semibold text-[var(--ink-2)]">
-              Tools &amp; Resources
+              {t('landing.footerToolsResources')}
             </h3>
             <ul className="space-y-1 text-sm">
               <li>
                 <button type="button" onClick={() => onOpenActionChecklists?.()} className="min-h-[44px] text-[var(--vermilion)] font-semibold hover:underline">
-                  SOS: What Should I Do Now?
+                  {t('landing.footerSos')}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onOpenCaseLibrary?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
-                  Case Library
+                  {t('landing.footerCaseLib')}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onOpenLegalSources?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
-                  Legal Sources
+                  {t('landing.footerSources')}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onOpenAbout?.()} className="min-h-[44px] text-[var(--ink)] hover:text-[var(--vermilion)]">
-                  About VIDHI
+                  {t('landing.footerAbout')}
                 </button>
               </li>
             </ul>

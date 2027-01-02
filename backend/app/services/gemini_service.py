@@ -434,4 +434,3 @@ def analyze_uploaded_legal_document(
         return None
 
     return clean_markdown_formatting(raw_response)
-

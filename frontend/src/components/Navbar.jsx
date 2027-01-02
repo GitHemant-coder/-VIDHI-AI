@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Scale,
   Globe,
@@ -38,6 +39,7 @@ export const Navbar = ({
   onOpenCaseLibrary,
   onOpenLegalSources,
 }) => {
+  const { t } = useTranslation();
   const [openMenu, setOpenMenu] = useState(null); // 'codes' | 'tools' | null
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -116,19 +118,19 @@ export const Navbar = ({
   };
 
   const statutoryItems = [
-    { id: 'bns', label: 'BNS Explorer', badge: '358', action: () => onOpenBnsExplorer?.(null) },
-    { id: 'bnss', label: 'BNSS Explorer', badge: '531', action: () => onOpenBnssExplorer?.(null) },
-    { id: 'bsa', label: 'BSA Explorer', badge: '170', action: () => onOpenBsaExplorer?.(null) },
-    { id: 'compare', label: 'Compare Sections', badge: null, action: onOpenCompare },
+    { id: 'bns', label: t('nav.bnsExplorer'), badge: '358', action: () => onOpenBnsExplorer?.(null) },
+    { id: 'bnss', label: t('nav.bnssExplorer'), badge: '531', action: () => onOpenBnssExplorer?.(null) },
+    { id: 'bsa', label: t('nav.bsaExplorer'), badge: '170', action: () => onOpenBsaExplorer?.(null) },
+    { id: 'compare', label: t('nav.compareSections'), badge: null, action: onOpenCompare },
   ];
 
   const toolItems = [
-    { id: 'checklists', label: 'What Should I Do Now?', badge: 'SOS', action: onOpenActionChecklists },
-    { id: 'analyzer', label: 'Criminal Case Analyzer', badge: null, action: onOpenCaseAnalyzer },
-    { id: 'timeline', label: 'Evidence Timeline Builder', badge: null, action: onOpenTimeline },
-    { id: 'efir', label: 'E-FIR Guide', badge: null, action: onOpenEFIRAssistant },
-    { id: 'caselib', label: 'Case Library', badge: null, action: onOpenCaseLibrary },
-    { id: 'sources', label: 'Legal Sources', badge: null, action: onOpenLegalSources },
+    { id: 'checklists', label: t('nav.checklists'), badge: t('nav.sos'), action: onOpenActionChecklists },
+    { id: 'analyzer', label: t('nav.caseAnalyzer'), badge: null, action: onOpenCaseAnalyzer },
+    { id: 'timeline', label: t('nav.timelineBuilder'), badge: null, action: onOpenTimeline },
+    { id: 'efir', label: t('nav.efirGuide'), badge: null, action: onOpenEFIRAssistant },
+    { id: 'caselib', label: t('nav.caseLibrary'), badge: null, action: onOpenCaseLibrary },
+    { id: 'sources', label: t('nav.legalSources'), badge: null, action: onOpenLegalSources },
   ];
 
   const isCodesActive = statutoryItems.some((i) => i.id === activeModule);
@@ -225,7 +227,7 @@ export const Navbar = ({
               </span>
             </div>
             <span className="text-xs text-[var(--ink-muted)] hidden 2xl:inline">
-              VIDHI · Legal Assistant
+              {t('nav.brandSub')}
             </span>
           </div>
         </button>
@@ -259,7 +261,7 @@ export const Navbar = ({
             onClick={() => triggerAction(onNavigateHome)}
             className={`${navLinkClass(activeModule === 'home')} hidden xl:flex`}
           >
-            <span>Home</span>
+            <span>{t('nav.home')}</span>
           </button>
 
           <button
@@ -269,7 +271,7 @@ export const Navbar = ({
             onClick={() => triggerAction(onOpenAskVidhi)}
             className={`${navLinkClass(activeModule === 'ask')} hidden xl:flex`}
           >
-            <span>Ask Vidhi</span>
+            <span>{t('nav.askVidhi')}</span>
           </button>
 
           <button
@@ -279,7 +281,7 @@ export const Navbar = ({
             onClick={() => triggerAction(onOpenAbout)}
             className={`${navLinkClass(activeModule === 'about')} hidden xl:flex`}
           >
-            <span>About</span>
+            <span>{t('nav.about')}</span>
           </button>
 
           {/* Statutory Codes Dropdown */}
@@ -306,14 +308,14 @@ export const Navbar = ({
               }}
               className={navLinkClass(isCodesActive)}
             >
-              <span>Statutory Codes</span>
+              <span>{t('nav.statutoryCodes')}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'codes' ? 'rotate-180' : ''}`} />
             </button>
 
             {openMenu === 'codes' && (
               <div
                 role="menu"
-                aria-label="Statutory Codes"
+                aria-label={t('nav.statutoryCodes')}
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'codes', codesTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
                 className="dropdown-clip-reveal absolute left-0 mt-2 w-64 p-2 rounded-[20px] frosted-panel"
@@ -367,14 +369,14 @@ export const Navbar = ({
               }}
               className={navLinkClass(isToolsActive)}
             >
-              <span>Analysis &amp; Tools</span>
+              <span>{t('nav.analysisTools')}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'tools' ? 'rotate-180' : ''}`} />
             </button>
 
             {openMenu === 'tools' && (
               <div
                 role="menu"
-                aria-label="Analysis and Tools"
+                aria-label={t('nav.analysisTools')}
                 onKeyDown={(e) => handleDropdownKeyDown(e, 'tools', toolsTriggerRef)}
                 style={{ zIndex: 'var(--z-nav)' }}
                 className="dropdown-clip-reveal absolute left-0 mt-2 w-72 p-2 rounded-[20px] frosted-panel"
@@ -387,7 +389,7 @@ export const Navbar = ({
                     onClick={() => triggerAction(onNavigateHome)}
                     className="w-full min-h-[44px] px-3 py-2 rounded-lg text-sm text-left text-[var(--ink)] hover:bg-[var(--paper-2)] hover:text-[var(--vermilion)]"
                   >
-                    Home
+                    {t('nav.home')}
                   </button>
                   <button
                     type="button"
@@ -395,7 +397,7 @@ export const Navbar = ({
                     onClick={() => triggerAction(onOpenAbout)}
                     className="w-full min-h-[44px] px-3 py-2 rounded-lg text-sm text-left text-[var(--ink)] hover:bg-[var(--paper-2)] hover:text-[var(--vermilion)]"
                   >
-                    About
+                    {t('nav.about')}
                   </button>
                 </div>
                 {toolItems.map((item) => (
@@ -432,10 +434,10 @@ export const Navbar = ({
             type="button"
             onClick={() => triggerAction(onOpenActionChecklists)}
             className="hidden lg:flex items-center justify-center gap-1 min-w-[64px] min-h-[36px] px-2.5 py-1 rounded-full bg-[var(--accent)] hover:opacity-90 text-white text-xs font-bold tracking-wide border border-black/15 transition-opacity duration-150 shrink-0 whitespace-nowrap"
-            title="What Should I Do Now?"
+            title={t('nav.checklists')}
           >
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>SOS</span>
+            <span>{t('nav.sos')}</span>
           </button>
 
           {/* Theme Toggle */}
@@ -443,8 +445,8 @@ export const Navbar = ({
             type="button"
             onClick={onToggleTheme}
             className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150 shrink-0"
-            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
+            title={theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
           >
             {theme === 'dark' ? (
               <Sun className="w-4 h-4 text-[var(--primary)]" />
@@ -459,7 +461,7 @@ export const Navbar = ({
               type="button"
               onClick={() => setLangDropdownOpen((prev) => !prev)}
               className="flex items-center justify-center gap-1.5 min-w-[44px] sm:min-w-[104px] min-h-[44px] px-3 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm text-[var(--ink)] hover:text-[var(--primary)] transition-colors duration-150 shrink-0 whitespace-nowrap"
-              aria-label="Select Language"
+              aria-label={t('nav.selectLanguage')}
               aria-haspopup="listbox"
               aria-expanded={langDropdownOpen}
             >
@@ -472,7 +474,7 @@ export const Navbar = ({
             {langDropdownOpen && (
               <div
                 role="listbox"
-                aria-label="Available languages"
+                aria-label={t('nav.availableLanguages')}
                 style={{ zIndex: 'var(--z-nav)' }}
                 className="absolute right-0 mt-2 w-40 py-1.5 rounded-[20px] frosted-panel shadow-xl"
               >
@@ -549,7 +551,7 @@ export const Navbar = ({
                         className="w-full min-h-[44px] px-4 py-2 text-left text-sm text-[var(--ink)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/8 flex items-center gap-2"
                       >
                         <User className="w-4 h-4 text-[var(--primary)]" />
-                        <span>View Profile &amp; Account</span>
+                        <span>{t('nav.viewProfile')}</span>
                       </button>
                       <button
                         type="button"
@@ -560,7 +562,7 @@ export const Navbar = ({
                         className="w-full min-h-[44px] px-4 py-2 text-left text-sm text-[var(--ink)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/8 flex items-center gap-2"
                       >
                         <Sparkles className="w-4 h-4 text-[var(--primary)]" />
-                        <span>Ask Vidhi Assistant</span>
+                        <span>{t('nav.askVidhiAssistant')}</span>
                       </button>
                     </div>
                     <div className="pt-1">
@@ -573,7 +575,7 @@ export const Navbar = ({
                         className="w-full min-h-[44px] px-4 py-2 text-left text-sm text-[var(--accent)] hover:bg-[var(--accent)]/10 flex items-center gap-2"
                       >
                         <LogOut className="w-4 h-4" />
-                        <span>Sign Out</span>
+                        <span>{t('nav.signOut')}</span>
                       </button>
                     </div>
                   </div>
@@ -586,7 +588,7 @@ export const Navbar = ({
                 className="flex items-center justify-center gap-1.5 min-w-[92px] min-h-[44px] px-3.5 py-2 rounded-full glass-panel-subtle text-xs sm:text-sm font-medium text-[var(--ink)] hover:text-[var(--primary)] transition-colors shrink-0 whitespace-nowrap"
               >
                 <User className="w-4 h-4 text-[var(--primary)]" />
-                <span>Sign In</span>
+                <span>{t('nav.signIn')}</span>
               </button>
             )}
           </div>
@@ -597,7 +599,7 @@ export const Navbar = ({
             onClick={() => triggerAction(onOpenAskVidhi)}
             className="btn-primary-blush hidden lg:flex items-center justify-center gap-1.5 min-w-[116px] min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--border-ink)] transition-all duration-150 shrink-0 whitespace-nowrap"
           >
-            <span>Ask Vidhi</span>
+            <span>{t('nav.askVidhi')}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
@@ -606,7 +608,7 @@ export const Navbar = ({
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
             className="flex lg:hidden items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-full glass-panel-subtle text-[var(--ink)] shrink-0"
-            aria-label="Open Navigation Menu"
+            aria-label={t('nav.openMenu')}
             aria-expanded={mobileDrawerOpen}
           >
             <Menu className="w-5 h-5 text-[var(--primary)]" />
@@ -649,21 +651,21 @@ export const Navbar = ({
                 onClick={() => triggerAction(onNavigateHome)}
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-base font-medium text-[var(--ink)] hover:bg-[var(--primary)]/10"
               >
-                Home
+                {t('nav.home')}
               </button>
               <button
                 type="button"
                 onClick={() => triggerAction(onOpenAskVidhi)}
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-base font-semibold bg-[var(--primary)] text-[var(--primary-ink)]"
               >
-                Ask Vidhi
+                {t('nav.askVidhi')}
               </button>
               <button
                 type="button"
                 onClick={() => triggerAction(onOpenAbout)}
                 className="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-base font-medium text-[var(--ink)] hover:bg-[var(--primary)]/10"
               >
-                About
+                {t('nav.about')}
               </button>
 
               {/* Accordion: Statutory Codes */}
@@ -674,7 +676,7 @@ export const Navbar = ({
                   onClick={() => setMobileAccordion((p) => ({ ...p, codes: !p.codes }))}
                   className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[var(--ink-muted)] font-semibold"
                 >
-                  <span>Statutory Codes</span>
+                  <span>{t('nav.statutoryCodes')}</span>
                   <ChevronDown className={`w-4 h-4 transition-transform ${mobileAccordion.codes ? 'rotate-180' : ''}`} />
                 </button>
                 {mobileAccordion.codes && (
@@ -706,7 +708,7 @@ export const Navbar = ({
                   onClick={() => setMobileAccordion((p) => ({ ...p, tools: !p.tools }))}
                   className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[var(--ink-muted)] font-semibold"
                 >
-                  <span>Analysis &amp; Tools</span>
+                  <span>{t('nav.analysisTools')}</span>
                   <ChevronDown className={`w-4 h-4 transition-transform ${mobileAccordion.tools ? 'rotate-180' : ''}`} />
                 </button>
                 {mobileAccordion.tools && (
@@ -738,7 +740,7 @@ export const Navbar = ({
                   className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-bold flex items-center justify-center gap-2"
                 >
                   <AlertCircle className="w-4 h-4" />
-                  <span>SOS: What Should I Do Now?</span>
+                  <span>{t('nav.sosFull')}</span>
                 </button>
                 {user ? (
                   <button
@@ -746,7 +748,7 @@ export const Navbar = ({
                     onClick={() => triggerAction(onOpenProfile)}
                     className="w-full min-h-[44px] px-4 py-2 rounded-xl glass-panel-subtle text-sm font-medium text-[var(--ink)]"
                   >
-                    Profile ({user.name.split(' ')[0]})
+                    {t('nav.profile')} ({user.name.split(' ')[0]})
                   </button>
                 ) : (
                   <button
@@ -754,7 +756,7 @@ export const Navbar = ({
                     onClick={() => triggerAction(onOpenAuth)}
                     className="w-full min-h-[44px] px-4 py-2 rounded-xl glass-panel-subtle text-sm font-medium text-[var(--ink)]"
                   >
-                    Sign In
+                    {t('nav.signIn')}
                   </button>
                 )}
               </div>

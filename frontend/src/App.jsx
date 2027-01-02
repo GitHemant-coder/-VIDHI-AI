@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navbar } from './components/Navbar';
 import { HeroContent } from './components/HeroContent';
 import { ConstitutionCard } from './components/ConstitutionCard';
@@ -25,7 +26,14 @@ import { onColdStartNotice } from './services/apiClient';
 import { Landmark, ChevronDown } from 'lucide-react';
 
 export default function App() {
-  const [currentLang, setCurrentLang] = useState('en');
+  const { t, i18n } = useTranslation();
+  const [currentLang, setCurrentLang] = useState(() => {
+    try {
+      const saved = localStorage.getItem('vidhi_lang');
+      if (saved && ['en', 'hi', 'mr'].includes(saved)) return saved;
+    } catch {}
+    return i18n.language || 'en';
+  });
   const [user, setUser] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -285,10 +293,17 @@ export default function App() {
     };
   }, []);
 
-  // Sync html lang attribute for Devanagari line-height and accessibility
+  // Sync html lang attribute, i18next language, and localStorage
   useEffect(() => {
-    document.documentElement.lang = currentLang || 'en';
-  }, [currentLang]);
+    const lang = currentLang || 'en';
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem('vidhi_lang', lang);
+    } catch {}
+    if (i18n.language !== lang) {
+      i18n.changeLanguage(lang);
+    }
+  }, [currentLang, i18n]);
 
   const handleMouseMove = useCallback((e) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -448,7 +463,7 @@ export default function App() {
           >
             <div className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-mono uppercase tracking-[0.16em] text-[var(--ink)]">
               <Landmark className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>Supreme Court of India</span>
+              <span>{t('hero.supremeCourt')}</span>
             </div>
           </div>
 
@@ -512,7 +527,7 @@ export default function App() {
               }`}
             >
               <div className="flex flex-col items-center gap-1.5 text-[13px] font-mono uppercase tracking-[0.08em] text-[var(--ink-2)]">
-                <span>Scroll</span>
+                <span>{t('hero.scroll')}</span>
                 <div className="relative w-px h-10 bg-[var(--vermilion)]/35" aria-hidden="true">
                   <span className="scroll-dot absolute -left-[3px] top-0 w-[7px] h-[7px] rounded-full bg-[var(--vermilion)]" />
                 </div>

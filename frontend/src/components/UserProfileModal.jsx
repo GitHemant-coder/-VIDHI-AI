@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   User, 
@@ -25,6 +26,7 @@ export const UserProfileModal = ({
   onOpenBookmarks, 
   onOpenHistory 
 }) => {
+  const { t } = useTranslation();
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
@@ -89,10 +91,10 @@ export const UserProfileModal = ({
           </div>
           <div>
             <h2 className="font-serif text-lg sm:text-xl font-bold tracking-tight text-legal-ivory">
-              User Profile & Account
+              {t('profile.title')}
             </h2>
             <p className="text-[11px] text-legal-ivory/50 font-sans">
-              VIDHI AI Legal Assistant • Verified Account
+              {t('profile.subtitle')}
             </p>
           </div>
         </div>
@@ -127,7 +129,7 @@ export const UserProfileModal = ({
                 </h3>
                 <span className="inline-flex items-center gap-1 text-[9px] uppercase font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 w-fit mx-auto sm:mx-0">
                   <CheckCircle2 className="w-2.5 h-2.5" />
-                  {user.provider === 'google' ? 'Google OAuth 2.0' : 'Verified Member'}
+                  {user.provider === 'google' ? t('profile.googleVerified') : t('profile.verifiedMember')}
                 </span>
               </div>
 
@@ -138,7 +140,7 @@ export const UserProfileModal = ({
 
               <div className="flex items-center justify-center sm:justify-start gap-1.5 text-[11px] text-legal-ivory/45 font-sans">
                 <Calendar className="w-3 h-3 text-legal-ivory/40 shrink-0" />
-                <span>Member since {formatJoinDate(user.created_at)}</span>
+                <span>{t('profile.memberSince')} {formatJoinDate(user.created_at)}</span>
               </div>
             </div>
 
@@ -148,30 +150,30 @@ export const UserProfileModal = ({
           <div className="p-4 rounded-2xl bg-gradient-to-br from-[#27221C] to-[#231F1A] border border-amber-500/20 space-y-3">
             <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-legal-gold">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Session & Security Status</span>
+              <span>{t('profile.sessionSecurity')}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs">
               <div className="p-3 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                <span className="text-[10px] font-mono text-legal-ivory/50 block">SESSION STATUS</span>
+                <span className="text-[10px] font-mono text-legal-ivory/50 block">{t('profile.sessionStatus')}</span>
                 <div className="flex items-center gap-1.5 text-emerald-300 font-semibold">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Active Session</span>
+                  <span>{t('profile.activeSession')}</span>
                 </div>
               </div>
 
               <div className="p-3 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                <span className="text-[10px] font-mono text-legal-ivory/50 block">ENCRYPTION</span>
+                <span className="text-[10px] font-mono text-legal-ivory/50 block">{t('profile.encryption')}</span>
                 <span className="text-legal-ivory/90 font-mono font-medium text-[11px]">256-Bit HS256 JWT</span>
               </div>
 
               <div className="p-3 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                <span className="text-[10px] font-mono text-legal-ivory/50 block">DATA PRIVACY</span>
-                <span className="text-legal-ivory/90 font-sans text-[11px]">Strict User Isolation</span>
+                <span className="text-[10px] font-mono text-legal-ivory/50 block">{t('profile.dataPrivacy')}</span>
+                <span className="text-legal-ivory/90 font-sans text-[11px]">{t('profile.strictIsolation')}</span>
               </div>
 
               <div className="p-3 rounded-xl bg-black/40 border border-white/5 space-y-1">
-                <span className="text-[10px] font-mono text-legal-ivory/50 block">AUTH PROVIDER</span>
+                <span className="text-[10px] font-mono text-legal-ivory/50 block">{t('profile.authProvider')}</span>
                 <span className="text-legal-ivory/90 font-mono uppercase text-[11px]">{user.provider || 'email'}</span>
               </div>
             </div>
@@ -180,7 +182,7 @@ export const UserProfileModal = ({
           {/* Quick Features Navigation */}
           <div className="space-y-2">
             <span className="text-[10px] font-mono uppercase tracking-widest text-legal-ivory/50 block px-1">
-              Quick Actions
+              {t('profile.quickActions')}
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -198,9 +200,9 @@ export const UserProfileModal = ({
                   </div>
                   <div>
                     <p className="text-xs font-bold text-legal-ivory group-hover:text-legal-gold transition-colors">
-                      Ask Vidhi Law
+                      {t('profile.askVidhiLaw')}
                     </p>
-                    <p className="text-[10px] text-legal-ivory/50">BNS 2023 Statutory RAG</p>
+                    <p className="text-[10px] text-legal-ivory/50">{t('profile.askVidhiSub')}</p>
                   </div>
                 </div>
               </button>
@@ -219,9 +221,9 @@ export const UserProfileModal = ({
                   </div>
                   <div>
                     <p className="text-xs font-bold text-legal-ivory group-hover:text-legal-gold transition-colors">
-                      Saved Bookmarks
+                      {t('profile.savedBookmarks')}
                     </p>
-                    <p className="text-[10px] text-legal-ivory/50">Bookmarked Provisions</p>
+                    <p className="text-[10px] text-legal-ivory/50">{t('profile.savedBookmarksSub')}</p>
                   </div>
                 </div>
               </button>
@@ -237,7 +239,7 @@ export const UserProfileModal = ({
             onClick={onClose}
             className="px-4 py-2 rounded-xl glass-panel-subtle hover:bg-white/10 text-xs font-medium text-legal-ivory transition-colors border border-white/10"
           >
-            Close
+            {t('profile.close')}
           </button>
 
           <button
@@ -249,7 +251,7 @@ export const UserProfileModal = ({
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 text-red-200 border border-red-500/40 text-xs font-semibold shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             <LogOut className="w-3.5 h-3.5 text-red-400" />
-            <span>Sign Out</span>
+            <span>{t('profile.signOut')}</span>
           </button>
         </div>
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   Search, 
@@ -18,6 +19,7 @@ import {
 import { bnsExplorerService } from '../services/bnsExplorer';
 
 export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initialSectionB = '' }) => {
+  const { t } = useTranslation();
   // Input fields
   const [inputA, setInputA] = useState(initialSectionA);
   const [inputB, setInputB] = useState(initialSectionB);
@@ -157,10 +159,10 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
   };
 
   const presets = [
-    { label: "103 vs 105", desc: "Murder vs Culpable Homicide", a: "103", b: "105" },
-    { label: "303 vs 304", desc: "Theft vs Snatching", a: "303", b: "304" },
-    { label: "63 vs 70", desc: "Rape vs Gang Rape", a: "63", b: "70" },
-    { label: "316 vs 318", desc: "Breach of Trust vs Cheating", a: "316", b: "318" },
+    { label: "103 vs 105", desc: t('compare.preset1'), a: "103", b: "105" },
+    { label: "303 vs 304", desc: t('compare.preset2'), a: "303", b: "304" },
+    { label: "63 vs 70", desc: t('compare.preset3'), a: "63", b: "70" },
+    { label: "316 vs 318", desc: t('compare.preset4'), a: "316", b: "318" },
   ];
 
   if (!isOpen) return null;
@@ -182,13 +184,13 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-serif font-bold text-legal-ivory flex items-center gap-2">
-                <span>Compare BNS Sections</span>
+                <span>{t('compare.title')}</span>
                 <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-amber-400/10 text-legal-gold border border-amber-400/20">
-                  Side-by-Side
+                  {t('compare.badge')}
                 </span>
               </h2>
               <p className="text-[11px] text-legal-ivory/60">
-                Direct statutory comparison · Bharatiya Nyaya Sanhita, 2023 · Official Structured Data
+                {t('compare.subtitle')}
               </p>
             </div>
           </div>
@@ -215,7 +217,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
             {/* Section A Searchable Input */}
             <div className="md:col-span-5 relative">
               <label className="block text-[11px] font-mono uppercase tracking-wider text-amber-300/80 mb-1">
-                Section A
+                {t('compare.sectionA')}
               </label>
               <div className="relative">
                 <Search className="absolute left-3 top-3 w-4 h-4 text-legal-ivory/40 pointer-events-none" />
@@ -227,7 +229,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
                     setShowSuggestionsA(true);
                   }}
                   onFocus={() => setShowSuggestionsA(true)}
-                  placeholder="Search section number or offence..."
+                  placeholder={t('compare.placeholder')}
                   className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-black/50 border border-white/15 focus:border-amber-400/60 focus:ring-1 focus:ring-amber-400/40 text-sm text-legal-ivory placeholder-legal-ivory/40 outline-none transition-all"
                 />
                 {inputA && (
@@ -271,18 +273,18 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
               <button
                 type="button"
                 onClick={handleSwap}
-                title="Swap Sections"
+                title={t('compare.swap')}
                 className="p-2.5 rounded-xl glass-panel hover:bg-white/10 text-legal-gold border border-white/10 hover:border-amber-400/40 transition-all flex items-center justify-center gap-1.5 text-xs font-medium w-full sm:w-auto"
               >
                 <ArrowLeftRight className="w-4 h-4" />
-                <span className="md:hidden">Swap A & B</span>
+                <span className="md:hidden">{t('compare.swapMobile')}</span>
               </button>
             </div>
 
             {/* Section B Searchable Input */}
             <div className="md:col-span-5 relative">
               <label className="block text-[11px] font-mono uppercase tracking-wider text-amber-300/80 mb-1">
-                Section B
+                {t('compare.sectionB')}
               </label>
               <div className="relative">
                 <Search className="absolute left-3 top-3 w-4 h-4 text-legal-ivory/40 pointer-events-none" />
@@ -294,7 +296,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
                     setShowSuggestionsB(true);
                   }}
                   onFocus={() => setShowSuggestionsB(true)}
-                  placeholder="Search section number or offence..."
+                  placeholder={t('compare.placeholder')}
                   className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-black/50 border border-white/15 focus:border-amber-400/60 focus:ring-1 focus:ring-amber-400/40 text-sm text-legal-ivory placeholder-legal-ivory/40 outline-none transition-all"
                 />
                 {inputB && (
@@ -340,7 +342,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
             
             {/* Preset Comparison Pairs */}
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="text-legal-ivory/40 text-[11px] mr-1">Popular Comparisons:</span>
+              <span className="text-legal-ivory/40 text-[11px] mr-1">{t('compare.quickPresets')}</span>
               {presets.map((p, idx) => (
                 <button
                   key={idx}
@@ -365,7 +367,7 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
                   className="px-3 py-2 rounded-xl glass-panel hover:bg-white/10 text-xs text-legal-ivory/70 hover:text-white transition-colors flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset</span>
+                  <span>{t('compare.reset')}</span>
                 </button>
               )}
 
@@ -375,11 +377,11 @@ export const BnsCompareModal = ({ isOpen, onClose, initialSectionA = '', initial
                 className="px-6 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-legal-obsidian font-semibold text-xs tracking-wide shadow-lg shadow-amber-900/30 transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 {isLoading ? (
-                  <span>Comparing...</span>
+                  <span>{t('compare.comparing')}</span>
                 ) : (
                   <>
                     <Scale className="w-3.5 h-3.5 text-legal-obsidian" />
-                    <span>Compare Sections</span>
+                    <span>{t('compare.compareBtn')}</span>
                   </>
                 )}
               </button>

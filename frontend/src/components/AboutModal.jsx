@@ -1,9 +1,14 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Scale } from 'lucide-react';
-import { ABOUT_CONTENT } from '../content/about';
+import { ABOUT_CONTENT_BY_LANG } from '../content/about';
 
 export const AboutModal = ({ isOpen, onClose }) => {
+  const { t, i18n } = useTranslation();
   if (!isOpen) return null;
+
+  const lang = ['en', 'hi', 'mr'].includes(i18n.language) ? i18n.language : 'en';
+  const aboutContent = ABOUT_CONTENT_BY_LANG[lang] || ABOUT_CONTENT_BY_LANG.en;
 
   return (
     <div
@@ -23,14 +28,14 @@ export const AboutModal = ({ isOpen, onClose }) => {
               id="about-vidhi-title"
               className="text-xl sm:text-2xl font-serif font-bold text-[var(--text-heading)] truncate"
             >
-              {ABOUT_CONTENT.title}
+              {aboutContent.title}
             </h1>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close About Vidhi"
+            aria-label={t('common.close')}
             className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
@@ -40,7 +45,7 @@ export const AboutModal = ({ isOpen, onClose }) => {
         {/* Content */}
         <div className="px-5 sm:px-8 py-6 overflow-y-auto bg-[var(--paper)]">
           <div className="max-w-[68ch] mx-auto space-y-6">
-            {ABOUT_CONTENT.sections.map((section) => (
+            {aboutContent.sections.map((section) => (
               <section key={section.id} className="space-y-2 pb-5 border-b border-[var(--rule)] last:border-b-0 last:pb-0">
                 <h2 className="font-serif text-lg sm:text-xl font-bold text-[var(--text-heading)]">
                   {section.heading}

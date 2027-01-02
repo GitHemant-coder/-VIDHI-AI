@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   FileText, 
   ShieldAlert, 
@@ -432,6 +433,7 @@ const getGuideSteps = (searchTerm, setSearchTerm, onJumpToStep) => [
 ];
 
 export const EFIRAssistantModal = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -459,13 +461,13 @@ export const EFIRAssistantModal = ({ isOpen, onClose }) => {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-serif font-bold text-legal-ivory uppercase tracking-widest">E-FIR Guide</h2>
+                <h2 className="text-lg font-serif font-bold text-legal-ivory uppercase tracking-widest">{t('efir.title')}</h2>
                 <span className="text-[10px] font-mono tracking-widest uppercase px-2 py-0.5 rounded bg-amber-400/10 text-legal-gold border border-amber-400/20">
-                  Guide
+                  {t('efir.badge')}
                 </span>
               </div>
               <p className="text-xs text-legal-ivory/60">
-                Step-by-step guidance for reporting a crime or complaint online
+                {t('efir.subtitle')}
               </p>
             </div>
           </div>
@@ -605,11 +607,11 @@ export const EFIRAssistantModal = ({ isOpen, onClose }) => {
                   className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-legal-ivory text-sm font-medium flex items-center gap-2 transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Previous</span>
+                  <span>{t('efir.prevStep')}</span>
                 </button>
                 
                 <div className="text-xs text-legal-ivory/50 font-mono hidden sm:block">
-                  Step {currentStep} / {guideSteps.length}
+                  {t('efir.stepOf', { current: currentStep, total: guideSteps.length })}
                 </div>
 
                 {currentStep < guideSteps.length ? (
@@ -617,7 +619,7 @@ export const EFIRAssistantModal = ({ isOpen, onClose }) => {
                     onClick={() => setCurrentStep(prev => Math.min(guideSteps.length, prev + 1))}
                     className="px-6 py-2 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-amber-300 text-sm font-medium flex items-center gap-2 transition-colors"
                   >
-                    <span>Next</span>
+                    <span>{t('efir.nextStep')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 ) : (

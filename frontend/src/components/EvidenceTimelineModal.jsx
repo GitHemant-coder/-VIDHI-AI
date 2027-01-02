@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   Calendar, 
@@ -53,6 +54,7 @@ const SAMPLE_INCIDENTS = [
 ];
 
 export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
+  const { t } = useTranslation();
   // Input states
   const [incidentDescription, setIncidentDescription] = useState('');
   const [notes, setNotes] = useState('');
@@ -353,14 +355,14 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-serif text-lg sm:text-xl font-bold tracking-wide text-legal-ivory">
-                  EVIDENCE TIMELINE BUILDER
+                  {t('timeline.title')}
                 </h2>
                 <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
-                  Chronology &amp; Discrepancy Analysis
+                  {t('timeline.tabTimeline')}
                 </span>
               </div>
               <p className="text-xs text-legal-ivory/60 font-sans">
-                Reconstruct chronological facts, trace document citations, and detect evidentiary inconsistencies.
+                {t('timeline.subtitle')}
               </p>
             </div>
           </div>
@@ -410,7 +412,7 @@ export function EvidenceTimelineModal({ isOpen, onClose, currentLang = 'en' }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-legal-gold font-medium flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Load Sample Incident:
+                  {t('timeline.trySample')}
                 </span>
                 {SAMPLE_INCIDENTS.map((sample, idx) => (
                   <button

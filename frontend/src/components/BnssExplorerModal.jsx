@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   Search, 
@@ -16,6 +17,7 @@ import {
 import { bnssExplorerService } from '../services/bnssExplorer';
 
 export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null }) => {
+  const { t } = useTranslation();
   const [sections, setSections] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSection, setSelectedSection] = useState(null);
@@ -131,13 +133,13 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-serif font-bold text-legal-ivory flex items-center gap-2">
-                <span>BNSS Section Explorer</span>
+                <span>{t('explorers.bnssTitle')}</span>
                 <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  BNSS 2023 Directory
+                  {t('explorers.directDirectory')}
                 </span>
               </h2>
               <p className="text-[11px] text-legal-ivory/60">
-                Official statutory directory of the Bharatiya Nagarik Suraksha Sanhita, 2023 · 531 Sections
+                {t('explorers.bnssSubtitle')}
               </p>
             </div>
           </div>
@@ -168,7 +170,7 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by section number (35, 36, 478), title or keyword (arrest, bail, summons)..."
+                  placeholder={t('explorers.bnssPlaceholder')}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-black/40 border border-white/15 focus:border-amber-400/60 focus:ring-1 focus:ring-amber-400/40 text-sm text-legal-ivory placeholder-legal-ivory/40 transition-all outline-none"
                 />
                 {searchQuery && (
@@ -188,14 +190,14 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <span>
                     {isLoading 
-                      ? 'Searching BNSS directory...' 
-                      : `${sections.length} ${sections.length === 1 ? 'section' : 'sections'} available`}
+                      ? t('explorers.searching') 
+                      : `${sections.length} ${sections.length === 1 ? t('common.sectionSingle') : t('common.sections')} ${t('explorers.availableSuffix')}`}
                   </span>
                 </div>
 
                 {/* Convenient quick jump buttons */}
                 <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-legal-ivory/60">
-                  <span className="text-legal-ivory/40">Quick Jump:</span>
+                  <span className="text-legal-ivory/40">{t('explorers.quickJump')}</span>
                   <button 
                     onClick={() => setSearchQuery('35')} 
                     className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 hover:text-legal-gold transition-colors font-mono"
@@ -252,16 +254,16 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
                 <div className="flex flex-col items-center justify-center h-64 text-center p-6 space-y-3">
                   <BookOpen className="w-10 h-10 text-legal-ivory/20" />
                   <p className="text-sm font-medium text-legal-ivory/80">
-                    No BNSS sections found matching "{searchQuery}"
+                    {t('explorers.bnssNoResults')} "{searchQuery}"
                   </p>
                   <p className="text-xs text-legal-ivory/50 max-w-sm">
-                    Try searching by section number (e.g. "36", "478") or procedure keywords (e.g. "arrest", "bail", "summons").
+                    {t('explorers.noResultsHint')}
                   </p>
                   <button
                     onClick={() => setSearchQuery('')}
                     className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-300 text-xs hover:bg-emerald-500/20 border border-emerald-500/30 transition-colors"
                   >
-                    View All 531 Sections
+                    {t('explorers.bnssViewAll')}
                   </button>
                 </div>
               ) : (
@@ -304,7 +306,7 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
                             : 'BNSS 2023'}
                         </span>
                         <span className="flex items-center gap-1 text-[11px] font-medium text-legal-gold group-hover:translate-x-0.5 transition-transform">
-                          <span>View Section</span>
+                          <span>{t('common.viewSection')}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </span>
                       </div>
@@ -316,8 +318,8 @@ export const BnssExplorerModal = ({ isOpen, onClose, initialSectionNumber = null
 
             {/* Bottom Status Bar */}
             <div className="px-6 py-2.5 border-t border-white/10 bg-[#0A0E17] flex items-center justify-between text-[11px] text-legal-ivory/50 shrink-0">
-              <span>Bharatiya Nagarik Suraksha Sanhita, 2023 · Official 531 Sections</span>
-              <span className="font-mono text-legal-gold/80">Direct JSON Dataset · Zero LLM Dependency</span>
+              <span>{t('explorers.bnssFooter')}</span>
+              <span className="font-mono text-legal-gold/80">{t('explorers.zeroLlm')}</span>
             </div>
 
           </div>

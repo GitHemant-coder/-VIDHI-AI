@@ -1,10 +1,12 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Database, ShieldCheck, ChevronRight } from 'lucide-react';
 
 export const LegalSourcesCard = ({ 
   onOpenLegalSources,
   mouseOffset = { x: 0, y: 0 }
 }) => {
+  const { t } = useTranslation();
   return (
     <div 
       onClick={onOpenLegalSources}
@@ -14,11 +16,11 @@ export const LegalSourcesCard = ({
         <div className="flex items-center gap-1.5">
           <Database className="w-3.5 h-3.5 text-[var(--brass)]" />
           <span className="text-[13px] font-mono uppercase tracking-[0.06em] text-[var(--ivory)] font-semibold">
-            Legal Sources
+            {t('cards.legalSourcesTitle')}
           </span>
         </div>
         <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 border border-[var(--sage)] text-[var(--sage-text)] rounded">
-          Verified source
+          {t('common.verifiedSource')}
         </span>
       </div>
 
@@ -34,14 +36,14 @@ export const LegalSourcesCard = ({
           BSA
         </span>
         <span className="px-2 py-0.5 rounded bg-[var(--sage)]/20 border border-[var(--sage)] text-[var(--sage-text)] text-[13px] font-mono">
-          Constitution
+          {t('cards.constitutionShort')}
         </span>
       </div>
 
       {/* Subtle Caption */}
       <div className="flex items-center gap-1.5 text-[13px] text-[var(--muted-stone)]">
         <ShieldCheck className="w-3.5 h-3.5 text-[var(--sage-text)] shrink-0" />
-        <span>Grounded in authoritative legal sources</span>
+        <span>{t('cards.groundedCaption')}</span>
       </div>
     </div>
   );

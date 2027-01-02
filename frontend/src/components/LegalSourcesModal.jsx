@@ -1,47 +1,49 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, BookOpen, Database, CheckCircle2, Shield, Layers, FileText, ArrowUpRight } from 'lucide-react';
 
 export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOpenBnsExplorer, onOpenBnssExplorer, onOpenBsaExplorer, onOpenCaseLibrary }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   const sources = [
     {
-      title: "Bharatiya Nyaya Sanhita, 2023 (BNS)",
-      status: "Validated & Vector Indexed",
-      sections: "358 Sections",
-      description: "Substantive criminal law of India, replacing the Indian Penal Code (IPC), 1860 with modernized categories and revised penalties.",
+      title: t('sources.bnsTitle'),
+      status: t('sources.validatedIndexed'),
+      sections: t('sources.bnsSections'),
+      description: t('sources.bnsDesc'),
       badgeColor: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
       hasBnsAction: true,
     },
     {
-      title: "Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS)",
-      status: "Validated & Vector Indexed",
-      sections: "531 Sections",
-      description: "Replaces the Code of Criminal Procedure (CrPC), 1973. Dictates arrest guidelines, investigation protocols, timeline requirements, and bail procedures.",
+      title: t('sources.bnssTitle'),
+      status: t('sources.validatedIndexed'),
+      sections: t('sources.bnssSections'),
+      description: t('sources.bnssDesc'),
       badgeColor: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
       hasBnssAction: true,
     },
     {
-      title: "Bharatiya Sakshya Adhiniyam, 2023 (BSA)",
-      status: "Validated & Vector Indexed",
-      sections: "170 Sections · Law of Evidence",
-      description: "Replaces the Indian Evidence Act, 1872. Expands rules of admissibility for digital records, server logs, electronic certificates (Sec 63), confessions, and burden of proof.",
+      title: t('sources.bsaTitle'),
+      status: t('sources.validatedIndexed'),
+      sections: t('sources.bsaSections'),
+      description: t('sources.bsaDesc'),
       badgeColor: "bg-amber-500/10 text-amber-300 border-amber-500/30",
       hasBsaAction: true,
     },
     {
-      title: "The Constitution of India",
-      status: "Primary Source Document",
-      sections: "Fundamental Rights & Articles",
-      description: "The supreme law of the Republic of India safeguarding constitutional remedies (Articles 32, 226), liberty (Article 21), and justice.",
+      title: t('sources.constTitle'),
+      status: t('sources.primarySource'),
+      sections: t('sources.constSections'),
+      description: t('sources.constDesc'),
       badgeColor: "bg-amber-500/10 text-amber-300 border-amber-500/30",
       hasAction: true,
     },
     {
-      title: "Criminal Case Library (Supreme Court)",
-      status: "Local Database & SC Verified",
-      sections: "Precedents & Holdings",
-      description: "Landmark Indian Supreme Court rulings on arrest, custody, FIR registration, bail guidelines, self-incrimination, and fair trial rights.",
+      title: t('sources.caseTitle'),
+      status: t('sources.localDbVerified'),
+      sections: t('sources.caseSections'),
+      description: t('sources.caseDesc'),
       badgeColor: "bg-purple-500/10 text-purple-300 border-purple-500/30",
       hasCaseAction: true,
     }
@@ -59,10 +61,10 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-serif font-bold text-legal-ivory">
-                Authoritative Legal Corpus
+                {t('sources.title')}
               </h2>
               <p className="text-[11px] text-legal-ivory/60">
-                Official statutory enactments and foundational constitutional documents
+                {t('sources.subtitle')}
               </p>
             </div>
           </div>
@@ -111,7 +113,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                       }}
                       className="flex items-center gap-1 text-legal-gold hover:text-amber-200 text-xs font-medium transition-colors"
                     >
-                      <span>Explore BNS</span>
+                      <span>{t('sources.exploreBns')}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -124,7 +126,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                       }}
                       className="flex items-center gap-1 text-emerald-300 hover:text-emerald-200 text-xs font-medium transition-colors"
                     >
-                      <span>Explore BNSS</span>
+                      <span>{t('sources.exploreBnss')}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -137,7 +139,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                       }}
                       className="flex items-center gap-1 text-amber-300 hover:text-amber-200 text-xs font-medium transition-colors"
                     >
-                      <span>Explore BSA</span>
+                      <span>{t('sources.exploreBsa')}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -150,7 +152,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                       }}
                       className="flex items-center gap-1 text-legal-gold hover:text-amber-200 text-xs font-medium transition-colors"
                     >
-                      <span>Read Constitution</span>
+                      <span>{t('sources.readConstitution')}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -163,7 +165,7 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
                       }}
                       className="flex items-center gap-1 text-purple-300 hover:text-purple-200 text-xs font-medium transition-colors"
                     >
-                      <span>Open Case Library</span>
+                      <span>{t('sources.openCaseLibrary')}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -176,9 +178,9 @@ export const LegalSourcesModal = ({ isOpen, onClose, onOpenConstitutionDoc, onOp
           <div className="p-4 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between text-xs text-legal-ivory/60">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-legal-gold" />
-              <span>Embedding Model: <strong className="text-legal-ivory">intfloat/multilingual-e5-small</strong></span>
+              <span>{t('sources.embeddingModel')} <strong className="text-legal-ivory">intfloat/multilingual-e5-small</strong></span>
             </div>
-            <span className="font-mono text-[11px] text-amber-300/80">384 Dimensions</span>
+            <span className="font-mono text-[11px] text-amber-300/80">{t('sources.dimensions')}</span>
           </div>
 
         </div>

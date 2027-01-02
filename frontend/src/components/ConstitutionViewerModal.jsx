@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Download, ExternalLink, BookOpen, Search, Shield, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 
 export const ConstitutionViewerModal = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
-  const quickChapters = [
-    { title: "Preamble", desc: "Sovereign Socialist Secular Democratic Republic" },
-    { title: "Part III", desc: "Fundamental Rights (Articles 12–35)" },
-    { title: "Part IV", desc: "Directive Principles of State Policy (Articles 36–51)" },
-    { title: "Part IVA", desc: "Fundamental Duties (Article 51A)" },
-    { title: "Part V", desc: "The Union Judiciary (Articles 124–147)" },
-  ];
+  const rawChapters = t('constitution.chapters', { returnObjects: true });
+  const quickChapters = Array.isArray(rawChapters) ? rawChapters : [];
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-xl animate-fade-in">
@@ -24,10 +21,10 @@ export const ConstitutionViewerModal = ({ isOpen, onClose }) => {
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-serif font-bold text-legal-ivory">
-                The Constitution of India
+                {t('constitution.viewerTitle')}
               </h2>
               <p className="text-[11px] text-legal-ivory/60 font-sans">
-                Official Legal Corpus Document · Vidhi Source Reference
+                {t('constitution.viewerSubtitle')}
               </p>
             </div>
           </div>
@@ -40,7 +37,7 @@ export const ConstitutionViewerModal = ({ isOpen, onClose }) => {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-panel hover:bg-white/10 text-xs text-legal-ivory/80 hover:text-white border border-white/10 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Open in New Tab</span>
+              <span className="hidden sm:inline">{t('common.openInNewTab')}</span>
             </a>
 
             <a 
@@ -49,13 +46,13 @@ export const ConstitutionViewerModal = ({ isOpen, onClose }) => {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-xs text-legal-gold border border-amber-400/30 transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Download</span>
+              <span className="hidden sm:inline">{t('common.download')}</span>
             </a>
 
             <button 
               onClick={onClose}
               className="p-1.5 rounded-lg hover:bg-white/10 text-legal-ivory/70 hover:text-white transition-colors ml-2"
-              aria-label="Close modal"
+              aria-label={t('common.close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -68,7 +65,7 @@ export const ConstitutionViewerModal = ({ isOpen, onClose }) => {
           {/* Quick Chapters Index Sidebar (Desktop) */}
           <div className="hidden lg:flex flex-col w-72 border-r border-white/10 p-4 bg-[#090D14]/80 overflow-y-auto">
             <span className="text-[10px] font-mono uppercase tracking-widest text-legal-gold mb-3">
-              Key Sections & Parts
+              {t('constitution.keySections')}
             </span>
             <div className="space-y-2">
               {quickChapters.map((item, i) => (
@@ -87,7 +84,7 @@ export const ConstitutionViewerModal = ({ isOpen, onClose }) => {
             </div>
 
             <div className="mt-auto pt-4 border-t border-white/10 text-[10px] text-legal-ivory/40">
-              <p>Primary constitutional source document indexed for Indian criminal law & fundamental rights protection.</p>
+              <p>{t('constitution.sourceNote')}</p>
             </div>
           </div>
 

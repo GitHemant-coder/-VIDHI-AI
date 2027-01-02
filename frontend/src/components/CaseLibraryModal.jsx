@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   Search, 
@@ -24,6 +25,7 @@ export const CaseLibraryModal = ({
   onOpenBnsSection = null,
   onOpenBnssSection = null
 }) => {
+  const { t } = useTranslation();
   const [cases, setCases] = useState([]);
   const [categories, setCategories] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -135,7 +137,7 @@ export const CaseLibraryModal = ({
                 className="p-2 text-stone-400 hover:text-white hover:bg-stone-800 rounded-lg transition-colors flex items-center gap-1.5 text-sm"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back to Cases
+                {t('caselib.backToCases')}
               </button>
             ) : (
               <div className="p-2.5 bg-gradient-to-br from-purple-600/30 to-amber-600/30 border border-purple-500/30 rounded-xl">
@@ -144,13 +146,13 @@ export const CaseLibraryModal = ({
             )}
             <div>
               <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                Criminal Case Library
+                {t('caselib.title')}
                 <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-medium">
-                  Landmark SC Precedents
+                  {t('caselib.badge')}
                 </span>
               </h2>
               <p className="text-xs text-stone-400">
-                Authoritative Supreme Court decisions on criminal offences, arrest, bail, FIR, & evidence
+                {t('caselib.subtitle')}
               </p>
             </div>
           </div>
@@ -194,7 +196,7 @@ export const CaseLibraryModal = ({
                       {selectedCase.verified === 1 && (
                         <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-xs border border-emerald-500/20 flex items-center gap-1">
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                          Official SC Verified
+                          {t('caselib.officialVerified')}
                         </span>
                       )}
                     </div>
@@ -203,7 +205,7 @@ export const CaseLibraryModal = ({
                       className="px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-lg text-xs flex items-center gap-1.5 border border-stone-700 transition-colors"
                     >
                       {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copied ? 'Copied Brief' : 'Copy Case Brief'}
+                      {copied ? t('caselib.copiedBrief') : t('caselib.copyBrief')}
                     </button>
                   </div>
 
@@ -218,7 +220,7 @@ export const CaseLibraryModal = ({
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Calendar className="w-4 h-4 text-purple-400" />
-                      <span className="text-stone-300 font-medium">Year: {selectedCase.year}</span>
+                      <span className="text-stone-300 font-medium">{t('caselib.year')}: {selectedCase.year}</span>
                     </div>
                     {selectedCase.citation && (
                       <div className="flex items-center gap-1.5 bg-stone-900/60 px-2.5 py-1 rounded-md border border-stone-700">
@@ -235,7 +237,7 @@ export const CaseLibraryModal = ({
                   <div className="p-5 bg-stone-800/40 border border-stone-700/60 rounded-xl space-y-2">
                     <h3 className="text-sm font-semibold text-stone-300 uppercase tracking-wider flex items-center gap-2">
                       <FileText className="w-4 h-4 text-purple-400" />
-                      Factual Background
+                      {t('caselib.factualBackground')}
                     </h3>
                     <p className="text-sm text-stone-300 leading-relaxed">
                       {selectedCase.facts_summary}
@@ -246,7 +248,7 @@ export const CaseLibraryModal = ({
                   <div className="p-5 bg-stone-800/40 border border-stone-700/60 rounded-xl space-y-2">
                     <h3 className="text-sm font-semibold text-stone-300 uppercase tracking-wider flex items-center gap-2">
                       <BookOpen className="w-4 h-4 text-amber-400" />
-                      Core Legal Question
+                      {t('caselib.legalQuestion')}
                     </h3>
                     <p className="text-sm text-stone-300 leading-relaxed italic">
                       "{selectedCase.legal_issue}"
@@ -258,7 +260,7 @@ export const CaseLibraryModal = ({
                 <div className="p-5 bg-purple-950/20 border border-purple-500/30 rounded-xl space-y-2">
                   <h3 className="text-sm font-semibold text-purple-300 uppercase tracking-wider flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-purple-400" />
-                    Supreme Court Decision & Holding
+                    {t('caselib.holding')}
                   </h3>
                   <p className="text-sm text-stone-200 leading-relaxed font-normal">
                     {selectedCase.decision_summary}
@@ -269,7 +271,7 @@ export const CaseLibraryModal = ({
                 <div className="p-5 bg-amber-950/20 border border-amber-500/30 rounded-xl space-y-2">
                   <h3 className="text-sm font-semibold text-amber-300 uppercase tracking-wider flex items-center gap-2">
                     <Bookmark className="w-4 h-4 text-amber-400" />
-                    Why This Case Matters (Precedent Value)
+                    {t('caselib.significance')}
                   </h3>
                   <p className="text-sm text-stone-300 leading-relaxed">
                     {selectedCase.significance}
@@ -280,14 +282,14 @@ export const CaseLibraryModal = ({
                 <div className="p-5 bg-stone-800/60 border border-stone-700/80 rounded-xl space-y-4">
                   <h3 className="text-sm font-semibold text-white uppercase tracking-wider flex items-center gap-2">
                     <Scale className="w-4 h-4 text-emerald-400" />
-                    Related Statutory & Constitutional Provisions
+                    {t('caselib.relatedProvisions')}
                   </h3>
 
                   {/* BNS Provisions */}
                   {selectedCase.relevant_bns_sections && selectedCase.relevant_bns_sections.length > 0 && (
                     <div className="space-y-2">
                       <div className="text-xs font-semibold text-purple-400 uppercase tracking-wide">
-                        Related BNS Provisions
+                        {t('caselib.relatedBns')}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {selectedCase.relevant_bns_sections.map(secNum => (

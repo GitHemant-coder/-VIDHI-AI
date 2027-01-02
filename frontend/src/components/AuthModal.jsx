@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   Scale, 
@@ -17,6 +18,7 @@ import {
 import { authService } from '../services/auth';
 
 export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null }) => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState('login'); // 'login' | 'register'
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -169,10 +171,10 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
           </div>
 
           <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-legal-ivory">
-            Welcome to VIDHI
+            {t('auth.welcome')}
           </h2>
           <p className="text-xs sm:text-sm text-legal-ivory/60 font-sans mt-1">
-            Your AI Legal Assistant for Indian Law
+            {t('auth.subtitle')}
           </p>
         </div>
 
@@ -209,7 +211,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
                 />
               </svg>
             )}
-            <span>{isGoogleLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
+            <span>{isGoogleLoading ? t('auth.connectingGoogle') : t('auth.continueGoogle')}</span>
           </button>
 
           {/* Configuration Hint if Google Client ID not yet set */}
@@ -217,7 +219,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/80 flex items-start gap-2">
               <Sparkles className="w-3.5 h-3.5 text-legal-gold shrink-0 mt-0.5" />
               <span>
-                Google OAuth is active. (To link your Google Cloud project, update <code>GOOGLE_CLIENT_ID</code> in <code>backend/.env</code>).
+                {t('auth.googleConfigHint')}
               </span>
             </div>
           )}
@@ -226,7 +228,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
           <div className="flex items-center gap-3 my-2">
             <div className="flex-1 h-[1px] bg-white/10" />
             <span className="text-[10px] uppercase font-mono tracking-widest text-legal-ivory/40">
-              or continue with email
+              {t('auth.orEmail')}
             </span>
             <div className="flex-1 h-[1px] bg-white/10" />
           </div>
@@ -246,7 +248,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
                   : 'text-legal-ivory/60 hover:text-legal-ivory'
               }`}
             >
-              Sign In
+              {t('auth.signIn')}
             </button>
 
             <button
@@ -262,7 +264,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
                   : 'text-legal-ivory/60 hover:text-legal-ivory'
               }`}
             >
-              Create Account
+              {t('auth.createAccount')}
             </button>
           </div>
 
@@ -280,7 +282,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
             {tab === 'register' && (
               <div>
                 <label className="block text-[11px] font-medium text-legal-ivory/70 mb-1 font-sans">
-                  Full Name
+                  {t('auth.fullName')}
                 </label>
                 <div className="relative flex items-center">
                   <User className="w-4 h-4 text-legal-ivory/40 absolute left-3 pointer-events-none" />
@@ -290,7 +292,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
                     disabled={isLoading || isGoogleLoading}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Advocate Rajesh Sharma"
+                    placeholder={t('auth.fullNamePlaceholder')}
                     className="w-full bg-black/50 border border-white/10 focus:border-amber-400/50 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-legal-ivory placeholder:text-legal-ivory/30 outline-none transition-colors disabled:opacity-50"
                   />
                 </div>
@@ -299,7 +301,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
 
             <div>
               <label className="block text-[11px] font-medium text-legal-ivory/70 mb-1 font-sans">
-                Email Address
+                {t('auth.emailAddress')}
               </label>
               <div className="relative flex items-center">
                 <Mail className="w-4 h-4 text-legal-ivory/40 absolute left-3 pointer-events-none" />
@@ -310,7 +312,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
                   disabled={isLoading || isGoogleLoading}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@lawfirm.in"
+                  placeholder={t('auth.emailPlaceholder')}
                   className="w-full bg-black/50 border border-white/10 focus:border-amber-400/50 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-legal-ivory placeholder:text-legal-ivory/30 outline-none transition-colors disabled:opacity-50"
                 />
               </div>
@@ -318,7 +320,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
 
             <div>
               <label className="block text-[11px] font-medium text-legal-ivory/70 mb-1 font-sans">
-                Password
+                {t('auth.password')}
               </label>
               <div className="relative flex items-center">
                 <Lock className="w-4 h-4 text-legal-ivory/40 absolute left-3 pointer-events-none" />
@@ -329,14 +331,14 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
                   disabled={isLoading || isGoogleLoading}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={tab === 'register' ? 'At least 6 characters' : '••••••••••••'}
+                  placeholder={tab === 'register' ? t('auth.passwordPlaceholderRegister') : '••••••••••••'}
                   className="w-full bg-black/50 border border-white/10 focus:border-amber-400/50 rounded-xl pl-9 pr-10 py-2.5 text-xs text-legal-ivory placeholder:text-legal-ivory/30 outline-none transition-colors disabled:opacity-50"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 p-1 text-legal-ivory/40 hover:text-legal-ivory transition-colors"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -357,8 +359,8 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
               )}
               <span>
                 {isLoading 
-                  ? 'Processing...' 
-                  : (tab === 'login' ? 'Sign In to VIDHI' : 'Create VIDHI Account')}
+                  ? t('common.processing') 
+                  : (tab === 'login' ? t('auth.signInSubmit') : t('auth.registerSubmit'))}
               </span>
               {!isLoading && <ArrowRight className="w-3.5 h-3.5" />}
             </button>
@@ -370,7 +372,7 @@ export const AuthModal = ({ isOpen, onClose, onSuccess, initialMessage = null })
         {/* Security Footnote */}
         <div className="px-6 py-3 border-t border-white/10 bg-[#1D1915]/95 flex items-center justify-center gap-2 text-[10px] text-legal-ivory/40">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400/80" />
-          <span>256-Bit Encrypted Session · Strict Privacy</span>
+          <span>{t('auth.securityFootnote')}</span>
         </div>
 
       </div>
